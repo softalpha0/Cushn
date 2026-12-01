@@ -244,7 +244,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 - `resolveMarket(market, "yes" | "no")` works **only after `end_ts`**. No early resolution.
 - **No pause.** Swaps work while not resolved and time remains.
 - Seed liquidity isn't required at creation (`l_zero = 0`); add with `deposit_liquidity` / `depositUsdc`.
-- Minimum market duration **300 s**. Names 1–64 bytes. Rent ≈ 0.04–0.05 SOL per market.
+- Minimum market duration **300 s** (in practice **≥ 330 s**: exactly 300 s fails with `InvalidDuration`, measured Dec 1). Names 1–64 bytes. Rent ≈ 0.04–0.05 SOL per market (measured: **0.0278 SOL** to create + seed, Dec 1).
 - Fees: 2% on the USDC leg, split 50% protocol / 50% market creator. YES↔NO swaps free. Redeem 1 winning token = 1 USDC, free.
 - No oracle, no dispute process, single-key upgrade authority, **no audit** → disclose in README and UI.
 - Market types: binary, multi-outcome group (2–32 legs), commitment vaults, bet vaults. No native touch/barrier type — Cushn uses binary markets with a touch rule.

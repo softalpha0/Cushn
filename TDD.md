@@ -145,7 +145,7 @@ Master list: `PRODUCT.md Part C` §2 (F-01 to F-17) with acceptance criteria AC-
 | One-week build, solo, beginner-guided | Few moving parts; no custom program; TypeScript everywhere | CONFIRMED |
 | pm-AMM: creator is the only resolver | Keeper and resolver share one authority key | CONFIRMED |
 | pm-AMM: resolve only after `end_ts`, no pause | Payout waits until expiry; post-touch pool drain risk (R-1) | CONFIRMED |
-| pm-AMM: ≥ 300 s duration, ~0.04–0.05 SOL rent per market | Market count drives cost (see D-1) | CONFIRMED |
+| pm-AMM: ≥ 300 s duration, ~0.04–0.05 SOL rent per market | Market count drives cost (see D-1). **Measured Dec 1 (Feature 2):** creating a market costs **0.0278 SOL** (rent + fee); in practice a market needs **≥ 330 s**, because the SDK sets `end_ts` from the local clock and transit time makes exactly 300 s fail with `InvalidDuration (6012)` | CONFIRMED |
 | Jupiter Perps is on **mainnet only** | Dev setup must read positions from mainnet while trading cover on devnet (D-4) | ASSUMED (no Jupiter Perps devnet found) |
 | Free tiers + small budget | Vercel, Railway/Render, Neon/Supabase free plans; small seed liquidity | ASSUMED budget |
 | Unaudited pm-AMM | Caps and disclosure | CONFIRMED |
@@ -559,8 +559,8 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 | Receive | Market accounts, pool state, tx results |
 | Credentials | Market-authority keypair on the worker only |
 | If unavailable | Can't trade: kill switch + banner; existing covers resolve once it's back |
-| Verified facts | Creator = resolver; resolve after `end_ts` only; no pause; min 300 s; 2% fee split 50/50; redeem 1:1; no audit, single-key upgrade authority — CONFIRMED |
-| Unverified | Who may create markets (docs show no restriction — ASSUMED open); rent reclaim on close (Q-2); redemption deadline (Q-4); price impact for 100-token buys at a given seed (Q-3) |
+| Verified facts | Creator = resolver; resolve after `end_ts` only; no pause; min 300 s; 2% fee split 50/50; redeem 1:1; no audit, single-key upgrade authority — CONFIRMED. **Verified on devnet Dec 1 (Feature 2, from our own code, twice):** create + seed, quote (matches the fill exactly), buy, resolve YES after `end_ts`, redeem 1 YES → 1 mUSDC |
+| Unverified | Who may create markets (docs show no restriction — ASSUMED open); rent reclaim on close (Q-2); redemption deadline (Q-4); ~~price impact (Q-3)~~ measured Dec 1, see Q-3 |
 
 ### 13.2a Phoenix (judging partner — venue)
 | | |
@@ -877,7 +877,7 @@ Rollback: redeploy the previous commit on Vercel/Railway; migrations are additiv
 | R-6 | Worker downtime | Missed touches | Backfill from Pyth history on boot |
 | R-7 | Hackathon rules unclear | Compliance | Questions sent (Q-8–Q-11) |
 | R-8 | Market count cost (v0.2 ladder ≈ 930 markets/day) | Budget blown | Solved by D-1: ≤ 10 new markets/day on mainnet |
-| R-9 | Thin seed → high price impact on 100-token buys | Cover looks expensive | Measure in Feature 2 (Q-3); tune seed |
+| R-9 | Thin seed → high price impact on 100-token buys | Cover looks expensive | **Confirmed Dec 1 (Q-3):** at $20 seed, 100 YES costs $81.63 (16× fair at 5%). Needs a decision on seed size / cover cap / budget before Feature 8 |
 | R-10 | Liquidation price computed wrong | Wrong strike suggested | Cross-check with jup.ag in Feature 6; show user the liq price to confirm |
 | R-11 | Free-tier worker sleeps | Missed touches | Always-on plan |
 | R-12 | Deadline: too many features | Unfinished demo | Cut line in `BUILD.md Part A` |
@@ -992,14 +992,14 @@ Maps this design to `BUILD.md Part A` features.
 3. Seed per market: **$20** → up to 10 × $20 = $200 on day 1
 4. Days 2 and 3: another $200/day goes in, but expired markets hand back part of their seed (pm-AMM LPs keep roughly half in expectation) → about $100 net new per day
 5. Seed total ≈ $200 + $100 + $100 = **$400 USDC**, which also covers the 2 long-expiry markets ($40) and the keeper's buy-on-touch
-6. Check after Feature 2: if a 100-YES buy moves the price too much at $20 seed (Q-3), raise the seed and lower the daily cap so the total stays ≈ $400
+6. Check after Feature 2: if a 100-YES buy moves the price too much at $20 seed (Q-3), raise the seed and lower the daily cap so the total stays ≈ $400. **Result (Dec 1): it does: 100 YES costs 16× fair at $20 seed. Budget and seed decision pending; see Q-3.**
 
 ### 24.2 Need answers from outside
 | # | Question | Ask | Affects |
 |---|---|---|---|
 | Q-1 | Can a market resolve early or stop swaps after the outcome is known? | @mathis_btc / GitHub issue | R-1, R-2 |
 | Q-2 | Can market accounts be closed to reclaim rent after resolution? | @mathis_btc | D-1 cost |
-| Q-3 | Price impact of a 100-YES buy at $25/$50 seed? | Measure on devnet in Feature 2 | Seed size, R-9 |
+| Q-3 | Price impact of a 100-YES buy at $25/$50 seed? | ✅ **Measured Dec 1** (`pnpm --filter pm-amm-client measure`, fresh 1h markets, fee included): 100 YES at 5% start (fair $5.10) costs $81.63 at $20 seed · $51.60 at $50 · $23.80 at $100 · $11.86 at $200 · $7.20 at $500 · $6.06 at $1,000. At 10% start (fair $10.20): $81.63 · $52.50 · $28.85 · $17.92 · $12.86 · $11.46. $20/$25/$50 are real devnet markets; larger seeds are scaled from the real $20 market (checked against the real ones: ≤ 0.11% off). **The approved $20 seed is too thin. Decision pending (Benjamin) before Feature 8: deeper/fewer markets, smaller cover cap, bigger budget, or a mix** | Seed size, R-9, §24.1 |
 | Q-4 | Is there a redemption deadline? | @mathis_btc | BR-12 |
 | Q-5 | Any limit on markets per creator? | @mathis_btc | D-1 |
 | Q-6 | Which oracle triggers Jupiter liquidations? | Jupiter dev Discord | R-3, BR-10 |

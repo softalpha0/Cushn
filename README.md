@@ -6,7 +6,7 @@
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1), live on Vercel. This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
+> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, live on Vercel), and `pm-amm-client`, which runs a full pm-AMM market cycle on devnet (Feature 2, in review). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
 
 ---
 
@@ -148,6 +148,15 @@ Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never con
 
 The worker arrives with Feature 7.
 
+**pm-AMM proof scripts (devnet only, need `keys/devnet-authority.json` with devnet SOL and mUSDC):**
+
+| What | Command |
+|---|---|
+| Full market cycle: create → quote → buy 100 YES → wait ~6 min → resolve → redeem | `pnpm --filter pm-amm-client demo` |
+| Cover cost by seed size (open question Q-3) | `pnpm --filter pm-amm-client measure` |
+
+Both refuse to run if `MARKETS_CLUSTER` is anything but `devnet`.
+
 ## Testing
 
 | Check | Command |
@@ -176,6 +185,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
 | Dec 1, 2026 | Feature 0 done: dev tools set up, devnet wallets funded, pm-AMM SDK tested with the official quickstart (created a devnet market and bought YES). |
 | Dec 1, 2026 | Feature 1 done: pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
+| Dec 1, 2026 | Feature 2 built (in review): `pm-amm-client` ran create → buy → resolve → redeem on devnet twice. Found that exactly-300 s markets fail (330 s minimum in practice) and that a $20 seed makes a 100-YES cover cost ~16× its fair price (seed-size decision pending). |
 
 ## Credits and disclosures
 
