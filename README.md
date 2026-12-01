@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml/badge.svg)](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml)
 
+**Live:** https://cushn-web-6euh.vercel.app (landing page only so far)
+
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, waiting for review). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
+> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1), live on Vercel. This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
 
 ---
 
@@ -173,7 +175,7 @@ These are design-level limits we already know about, and the app will show them 
 | Nov 17 – Dec 1, 2026 | Planning docs written **before the hackathon started**: `HACKATHON.md`, `PRODUCT.md`, `DESIGN.md`, `TDD.md`, `BUILD.md`. No code. |
 | Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
 | Dec 1, 2026 | Feature 0 done: dev tools set up, devnet wallets funded, pm-AMM SDK tested with the official quickstart (created a devnet market and bought YES). |
-| Dec 1, 2026 | Feature 1 built (in review): pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
+| Dec 1, 2026 | Feature 1 done: pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
 
 ## Credits and disclosures
 

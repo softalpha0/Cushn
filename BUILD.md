@@ -55,7 +55,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | # | Feature | Priority | Needs | Status |
 |---|---|---|---|---|
 | 0 | Environment, repo, README v1 | Must | — | ✅ |
-| 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | 🟦 |
+| 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ✅ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ⬜ |
 | 3 | `core` maths package with tests | Must | 1 | ⬜ |
 | 4 | Design tokens + base components | Must | 1 | ⬜ |
@@ -354,6 +354,7 @@ A feature is ✅ only when all of these are true:
 | Date | Feature | Result | Commit |
 |---|---|---|---|
 | Dec 1 | 0 | ✅ Approved. All tools verified on Benjamin's PC; devnet authority + trader wallets funded; pm-AMM quickstart created a devnet market and bought YES; repo files pushed to `claude/relaxed-ride-hmo9gk` | `1a00a63`, `59ae013`, + Feature 0 completion commit |
+| Dec 1 | 1 | ✅ Approved. Landing page live at https://cushn-web-6euh.vercel.app; CI green; tested on laptop, phone and Vercel | `c255a7e` (review) + approval commit |
 
 ---
 
@@ -1392,6 +1393,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | Feature | Approved | Section |
 |---|---|---|
 | 0 · Environment, repo, README v1 | Dec 1 | [Feature 0](#guide-feature-0--environment-repo-readme-v1) |
+| 1 · Monorepo skeleton + landing page | Dec 1 | [Feature 1](#guide-feature-1--monorepo-skeleton--landing-page) |
 
 
 ---
@@ -1436,3 +1438,53 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The quickstart's `npm install` reported 10 vulnerabilities in its dependencies (throwaway folder, devnet only). Cushn's own dependencies will be checked with `pnpm audit` in CI.
 
 **11. Before demoing to judges.** Nothing to demo yet. The commit history from Dec 1 is our evidence that all code was written during the hackathon.
+
+---
+
+## Guide: Feature 1 · Monorepo skeleton + landing page
+
+**Approved:** Dec 1, 2026 · **Live:** https://cushn-web-6euh.vercel.app
+
+**1. What was built.** The project's skeleton (a pnpm + Turborepo monorepo) and the first screen: a static version of the landing page (S-01). Plus automatic checks (tests, lint, type check, formatting, build) that run on every push.
+
+**2. Why it's needed.** Every later feature plugs into this structure, and the playbook says to be online early. Judges can already open a real link.
+
+**3. What happens when someone visits.** They see the headline, an example cushion meter, the 3 steps, true stats (all zero, since nothing has been sold yet) and "No results yet". The Connect buttons are greyed out with a note, because wallets arrive in Feature 5. "How it works" scrolls to the steps.
+
+**4. How it works behind the scenes.**
+- **Monorepo:** one repo holding several projects. `pnpm-workspace.yaml` lists them (`apps/*`, `packages/*`); `turbo.json` runs the same task (build, test…) in each and caches results.
+- **Next.js** builds the page ahead of time into plain HTML ("static"), so it loads fast and needs no server.
+- **Design tokens** (colours, fonts, sizes) live in one place, `apps/web/app/globals.css`, so every screen uses the same brand values.
+- **Copy and numbers:** all text comes from `lib/copy.ts` (keys from DESIGN Part E) and all numbers go through `lib/format.ts`. Money is stored as whole numbers of USDC base units (1 USDC = 1,000,000), so there are no rounding errors.
+- **CI:** `.github/workflows/ci.yml` makes GitHub run format → lint → typecheck → test → build on every push. The README badge shows the result.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `package.json`, `pnpm-workspace.yaml`, `turbo.json` | Monorepo setup and the root commands (`pnpm test`, `pnpm build`…) |
+| `packages/config/` | Shared TypeScript settings (strict mode) |
+| `apps/web/app/layout.tsx` | Wraps every page: loads the 3 fonts, sets the page title and colours |
+| `apps/web/app/page.tsx` | The landing page (S-01) |
+| `apps/web/app/globals.css` | Design tokens from DESIGN Part B |
+| `apps/web/components/` | The wordmark, the example meter and the stat tiles |
+| `apps/web/lib/copy.ts` · `format.ts` | All interface text · the one number formatter |
+| `*.test.ts(x)` | 20 automatic tests |
+| `.github/workflows/ci.yml` | The CI checks |
+
+**6–8. Frontend/backend, services, inputs/outputs.** No backend yet. Vercel hosts the page (settings: Root Directory `apps/web`, Framework Next.js; see TDD §19.3). No user input yet.
+
+**9. Terms.**
+- **Monorepo:** several apps and packages in one repo, sharing settings.
+- **Static page:** HTML built once at build time, served as-is.
+- **Design token:** a named design value (for example `accent` = #F2B36B) used everywhere instead of raw values.
+- **CI:** continuous integration, automatic checks on every push.
+- **Lint:** an automatic check for code mistakes and bad patterns.
+
+**10. Limitations / mock parts (each replaced later).**
+- 🧪 The Connect buttons are disabled (Feature 5).
+- 🧪 The meter is a fixed, labelled example (Feature 4 builds the live one).
+- The stats show true zeros (Feature 14 connects them to real data).
+- "How it works", Stats and "Open in Solflare" links come with their screens (Features 14 and 18 and the S-13 page).
+- `next dev` creates `apps/web/AGENTS.md` (notes for AI tools); it's git-ignored on purpose.
+
+**11. Before demoing to judges.** Say plainly that the Connect button and the meter are placeholders at this stage. The zero stats are real.

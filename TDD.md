@@ -835,7 +835,7 @@ PYTH_HERMES_URL=
 
 | Piece | Host | Deploy |
 |---|---|---|
-| Web | Vercel | Push to `main` → production; PRs → preview URLs |
+| Web | Vercel | Push to `main` → production; PRs → preview URLs. **Project settings (Dec 1):** Root Directory `apps/web`, Framework Preset Next.js, build/output/install on defaults. Without these Vercel builds as a static site and fails with `STATIC_BUILD_NO_OUT_DIR`. Live: https://cushn-web-6euh.vercel.app |
 | Worker | Railway or Render | Push to `main` → deploy; health check `/health` |
 | DB | Neon or Supabase | Drizzle migrations run on worker deploy |
 | CI | GitHub Actions | install → lint → typecheck → test → build on every push |
