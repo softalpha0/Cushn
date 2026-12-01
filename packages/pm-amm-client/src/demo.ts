@@ -9,7 +9,7 @@ import { explorerAddress, explorerTx } from './config';
 import { devnetConfig, loadAuthority, nowSecs, pct, sleep, sol, stamp, usd } from './script-utils';
 
 const SEED_USDC = 20; // approved seed per market (TDD §24.1)
-const DURATION_SECS = 300; // pm-AMM minimum
+const DURATION_SECS = 360; // 6 min: above the safe floor (300 s pm-AMM minimum + 30 s buffer)
 const INITIAL_PRICE_BPS = 1000; // 10% YES: in the range of real cover prices
 const TOKENS = 100; // a typical cover: 100 YES = $100 if hit
 const APP = 'https://pm-amm-devnet.vercel.app';

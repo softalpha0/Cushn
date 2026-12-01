@@ -7,6 +7,13 @@ import { marketState, minOutput, quoteSwap, type MarketState } from './helpers';
 
 /** pm-AMM on-chain limits (https://predict-pm-amm.dev/llms.txt, "Limits enforced on-chain"). */
 export const MIN_DURATION_SECS = 300;
+/**
+ * The SDK sets end_ts = local clock + duration when it builds the transaction, and the program
+ * checks end_ts against the chain clock when the transaction runs. Transit time eats into the
+ * margin, so exactly 300 s fails with InvalidDuration (6012), as seen on devnet Dec 1.
+ * Cushn never asks for less than 300 s + a 30 s buffer.
+ */
+export const MIN_SAFE_DURATION_SECS = MIN_DURATION_SECS + 30;
 export const MAX_NAME_BYTES = 64;
 
 export type Side = 'yes' | 'no';
@@ -42,9 +49,9 @@ export function validateCreateMarket(p: CreateMarketParams): void {
   if (nameBytes < 1 || nameBytes > MAX_NAME_BYTES) {
     throw new Error(`Market name must be 1-${MAX_NAME_BYTES} bytes (got ${nameBytes})`);
   }
-  if (!Number.isInteger(p.durationSecs) || p.durationSecs < MIN_DURATION_SECS) {
+  if (!Number.isInteger(p.durationSecs) || p.durationSecs < MIN_SAFE_DURATION_SECS) {
     throw new Error(
-      `Duration must be a whole number ≥ ${MIN_DURATION_SECS} s (got ${p.durationSecs})`,
+      `Duration must be a whole number ≥ ${MIN_SAFE_DURATION_SECS} s (pm-AMM minimum ${MIN_DURATION_SECS} s + transit buffer; got ${p.durationSecs})`,
     );
   }
   if (!Number.isInteger(p.initialPriceBps) || p.initialPriceBps < 100 || p.initialPriceBps > 9900) {

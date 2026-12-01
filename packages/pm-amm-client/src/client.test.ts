@@ -88,10 +88,12 @@ describe('quoteBuyYesFromAccount', () => {
 });
 
 describe('validateCreateMarket', () => {
-  const ok = { name: 'Cushn test', durationSecs: 300, initialPriceBps: 1000, seedUsdc: 20 };
+  const ok = { name: 'Cushn test', durationSecs: 330, initialPriceBps: 1000, seedUsdc: 20 };
   it('accepts valid input', () => expect(() => validateCreateMarket(ok)).not.toThrow());
   it('enforces the pm-AMM limits', () => {
-    expect(() => validateCreateMarket({ ...ok, durationSecs: 299 })).toThrow(/300/);
+    // 300 s is the on-chain minimum but fails in practice (transit time); 330 s is our floor.
+    expect(() => validateCreateMarket({ ...ok, durationSecs: 300 })).toThrow(/330/);
+    expect(() => validateCreateMarket({ ...ok, durationSecs: 329 })).toThrow(/330/);
     expect(() => validateCreateMarket({ ...ok, name: '' })).toThrow();
     expect(() => validateCreateMarket({ ...ok, name: 'x'.repeat(65) })).toThrow();
     expect(() => validateCreateMarket({ ...ok, initialPriceBps: 50 })).toThrow();
