@@ -1,0 +1,7 @@
+# Docs are hand-formatted; don't let Prettier rewrap them
+*.md
+pnpm-lock.yaml
+.next
+.turbo
+node_modules
+coverage

@@ -262,7 +262,7 @@ flowchart TB
 | Tech | Purpose / where | Why chosen | Alternatives | Limits | Installed? |
 |---|---|---|---|---|---|
 | TypeScript | All code | One language across web, worker, SDK | JS, Rust | Build step | Comes with Node tooling |
-| Node.js 20+ | Worker runtime, tooling | pm-AMM SDK is TS; long-running process | Bun, Deno | — | Check in Feature 0 |
+| Node.js 22.12+ (was 20+; Vitest 5 needs 22.12+, decision Dec 1) | Worker runtime, tooling | pm-AMM SDK is TS; long-running process | Bun, Deno | — | Check in Feature 0 |
 | pnpm + Turborepo | Monorepo | Shared packages, fast installs, cached builds | npm workspaces, Nx | Learning curve | Check in Feature 0 |
 | Next.js (App Router) | `apps/web` | Routing, SSR for public pages, Vercel-native | Vite + React | Hydration gotchas with wallet state | Installed by scaffold |
 | Tailwind CSS | Styling | Tokens from `DESIGN.md Part B` map directly | CSS modules | Long class strings | Scaffold |
@@ -337,7 +337,7 @@ S-02 (connect), S-05 (review) are bottom sheets; S-06 (tx status) is a full-scre
 - All maths through `packages/core` — the web app never re-implements fees or sizing.
 - Wallet/date-dependent UI renders client-side only (avoids hydration errors).
 - No secret ever in the browser. Only `NEXT_PUBLIC_*` env vars reach the bundle, and none of them may contain an API key.
-- Components follow `DESIGN.md Part B` (C-01–C-24) and `DESIGN.md Part D`; screens follow `DESIGN.md Part C`; text comes from `DESIGN.md Part E` keys; numbers via `apps/web/lib/format.ts` (design system §4); tokens in `tailwind.config.ts`.
+- Components follow `DESIGN.md Part B` (C-01–C-24) and `DESIGN.md Part D`; screens follow `DESIGN.md Part C`; text comes from `DESIGN.md Part E` keys; numbers via `apps/web/lib/format.ts` (design system §4); tokens in `apps/web/app/globals.css` as a Tailwind v4 `@theme` block (decision Dec 1: Tailwind v4 replaces `tailwind.config.ts`).
 - Custom breakpoints: `md` 480, `lg` 768, `xl` 1200, `2xl` 1536 (design system §3).
 - PWA: manifest, icons, service worker caching static assets only (never quotes or balances).
 

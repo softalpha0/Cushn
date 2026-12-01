@@ -288,7 +288,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 |---|---|
 | Monorepo | pnpm workspaces + Turborepo |
 | Frontend | Next.js (App Router) + Tailwind + Solana wallet adapter; PWA; Mobile Wallet Adapter |
-| Worker | Node.js 20+ / TypeScript (keeper, resolver, indexer, API) |
+| Worker | Node.js 22.12+ / TypeScript (keeper, resolver, indexer, API). 22.12+ because Vitest 5 requires it (Dec 1) |
 | Database | Postgres (Neon or Supabase) + Drizzle ORM |
 | Tests | Vitest |
 | Quality | ESLint, Prettier, GitHub Actions CI |
@@ -304,7 +304,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 |---|---|---|---|---|
 | 1 | Git | Tracks every change and lets us back up to GitHub | `git --version` | `winget install --id Git.Git -e` |
 | 2 | GitHub CLI | Logs in to GitHub and creates the repo from the terminal | `gh --version` then `gh auth status` | `winget install --id GitHub.cli -e` then `gh auth login` |
-| 3 | Node.js LTS (20 or newer) | Runs JavaScript/TypeScript, Next.js and the pm-AMM SDK | `node -v` and `npm -v` | `winget install --id OpenJS.NodeJS.LTS -e` |
+| 3 | Node.js LTS (22.12 or newer — Vitest 5 requires it) | Runs JavaScript/TypeScript, Next.js and the pm-AMM SDK | `node -v` and `npm -v` | `winget install --id OpenJS.NodeJS.LTS -e` |
 | 4 | pnpm | Faster package manager that handles the monorepo | `pnpm -v` | `corepack enable` then `corepack prepare pnpm@latest --activate`. **Note (Dec 1):** Node 25+ may no longer ship corepack; pnpm 10.28.0 was already installed here |
 | 5 | Solana CLI | Creates devnet keypairs, checks balances, airdrops devnet SOL | `solana --version` | Follow the official install guide for Windows at https://docs.anza.xyz/cli/install (read it first; don't guess the URL of the installer). **What worked (Dec 1):** the guide's installer version `v4.5.0-rc.1` returned 404 and the installer's own downloader couldn't connect, so we used the guide's "Download Prebuilt Binaries" method: `curl` the v4.3.2 `solana-release-x86_64-pc-windows-msvc.tar.bz2` from the Agave GitHub release → `tar -xjf … -C $HOME` → add `$HOME\solana-release\bin` to the **user** PATH |
 | 6 | Devnet wallet for the keeper | Server key that creates/resolves markets in development | `solana address -k .\keys\devnet-authority.json` | `solana-keygen new -o .\keys\devnet-authority.json` (folder `keys/` is git-ignored) |

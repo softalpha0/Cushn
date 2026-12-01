@@ -1,8 +1,10 @@
 # cushn
 
+[![CI](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml/badge.svg)](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml)
+
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done; **no application code exists yet**. This README describes the plan and will be updated as each feature is built and tested. Nothing below marked *planned* works today.
+> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, waiting for review). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
 
 ---
 
@@ -72,7 +74,7 @@ Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 |---|---|
 | Monorepo | pnpm workspaces + Turborepo |
 | Web app | Next.js (App Router), Tailwind, Solana wallet adapter, PWA |
-| Worker | Node.js 20+ / TypeScript (keeper, resolver, indexer, alerts, API) |
+| Worker | Node.js 22.12+ / TypeScript (keeper, resolver, indexer, alerts, API) |
 | Database | Postgres + Drizzle ORM |
 | On-chain | pm-AMM by PREDICT (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), no custom Solana program |
 | Venues | Phoenix (`@ellipsis-labs/rise`), Jupiter Perps |
@@ -85,7 +87,7 @@ Details and reasoning: [`TDD.md`](TDD.md).
 
 ## Project structure
 
-Today the repo holds only the docs. The planned layout (`TDD.md` §5.1):
+Built so far: `apps/web` (Next.js landing page) and `packages/config` (shared TypeScript settings). The other folders below are planned and get created by the feature that needs them. Planned layout (`TDD.md` §5.1):
 
 ```
 cushn/
@@ -111,14 +113,18 @@ cushn/
 
 ## Installation
 
-Requirements (set up in Feature 0, see `HACKATHON.md` §6): Git, Node.js 20+, pnpm, Solana CLI. On Windows, if the Solana one-click installer fails, use the prebuilt binaries from the [Agave releases](https://github.com/anza-xyz/agave/releases) and add their `bin` folder to your PATH. Devnet SOL comes from [faucet.solana.com](https://faucet.solana.com) and test USDC from the pm-AMM devnet faucet.
+Requirements (set up in Feature 0, see `HACKATHON.md` §6): Git, Node.js 22.12+, pnpm 10, Solana CLI. On Windows, if the Solana one-click installer fails, use the prebuilt binaries from the [Agave releases](https://github.com/anza-xyz/agave/releases) and add their `bin` folder to your PATH. Devnet SOL comes from [faucet.solana.com](https://faucet.solana.com) and test USDC from the pm-AMM devnet faucet.
 
 ```powershell
 git clone https://github.com/softalpha0/Cushn.git
 cd Cushn
 ```
 
-`pnpm install` will be added once the monorepo exists (Feature 1).
+Then install the dependencies (pnpm reads `pnpm-workspace.yaml` and installs every app and package):
+
+```powershell
+pnpm install
+```
 
 ## Environment variables
 
@@ -132,11 +138,24 @@ Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never con
 
 ## How to run
 
-Not runnable yet. Commands will be added with Feature 1 (web app) and Feature 7 (worker).
+| What | Command | Then open |
+|---|---|---|
+| Web app (laptop only) | `pnpm --filter web dev` | http://localhost:3000 |
+| Web app (reachable from your phone on the same Wi-Fi) | `pnpm --filter web dev:lan` | `http://<your-laptop-IP>:3000` (find the IP with `ipconfig` → IPv4 Address) |
+| Production build | `pnpm build` | — |
+
+The worker arrives with Feature 7.
 
 ## Testing
 
-Not set up yet. `pnpm test` (Vitest) arrives with Feature 1, and the `core` maths tests with Feature 3.
+| Check | Command |
+|---|---|
+| Unit + page tests (Vitest) | `pnpm test` |
+| Lint (ESLint, Next.js rules) | `pnpm lint` |
+| Type check (TypeScript strict) | `pnpm typecheck` |
+| Formatting (Prettier) | `pnpm format:check` (fix with `pnpm format`) |
+
+CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The `core` maths tests arrive with Feature 3.
 
 ## Known limitations
 
@@ -154,6 +173,7 @@ These are design-level limits we already know about, and the app will show them 
 | Nov 17 – Dec 1, 2026 | Planning docs written **before the hackathon started**: `HACKATHON.md`, `PRODUCT.md`, `DESIGN.md`, `TDD.md`, `BUILD.md`. No code. |
 | Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
 | Dec 1, 2026 | Feature 0 done: dev tools set up, devnet wallets funded, pm-AMM SDK tested with the official quickstart (created a devnet market and bought YES). |
+| Dec 1, 2026 | Feature 1 built (in review): pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
 
 ## Credits and disclosures
 

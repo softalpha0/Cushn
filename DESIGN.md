@@ -154,7 +154,7 @@ Flat surfaces with 1 px borders. Shadows only on sheets and modals. No glassmorp
 > Owner: Design system architect · Status: v1.0 (Nov 17, 2026) · Screen wireframes live in [Part C — UI specification](#part-c--ui-specification)
 > Related: [Brand Guidelines](#part-a--brand-guidelines) · [UI Spec](#part-c--ui-specification) · [Component Spec](#part-d--component-specification) · [UX Writing](#part-e--ux-writing) · [Accessibility](#part-f--accessibility-wcag-22-aa) · [Design QA](#part-g--design-qa) · [TDD §9](TDD.md#9-frontend-architecture)
 >
-> Home of `C-` (component) IDs. Implementation target: Tailwind theme in `apps/web/tailwind.config.ts` + CSS variables.
+> Home of `C-` (component) IDs. Implementation target: Tailwind v4 `@theme` block in `apps/web/app/globals.css` (decision Dec 1, replaces `tailwind.config.ts`). Class-name mapping: colours keep their token names (`bg-surface`, `text-accent`…) except `text-muted` → colour `muted` and `text-faint` → colour `faint`, so the classes read `text-muted` / `text-faint`. Spacing uses Tailwind's 4 px scale: `space-1…7` = steps 1, 2, 3, 4, 6, 8, 12. Mono figures use the `figure` utility (Geist Mono + tabular numbers).
 
 ---
 
@@ -995,6 +995,10 @@ interface Quote {
 | `landing.resolutionsTitle` | Latest results |
 | `landing.noResolutions` | No results yet. The first ones will show here with their proof. |
 | `landing.demoMeterLabel` | Example: SOL at {price}, covered at {strike} |
+| `landing.ctaSoon` | Wallet connection is coming in the next build. *(Temporary, Feature 1 only — removed in Feature 5)* |
+| `meter.liq` / `meter.strike` / `meter.now` | Liq · Strike · Now *(C-07 marker labels, added Dec 1)* |
+| `footer.github` | GitHub *(added Dec 1)* |
+| `footer.home` | Cushn home *(accessible name of the wordmark link, added Dec 1)* |
 
 ### S-02 Connect
 | Key | Text |

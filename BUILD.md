@@ -55,7 +55,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | # | Feature | Priority | Needs | Status |
 |---|---|---|---|---|
 | 0 | Environment, repo, README v1 | Must | — | ✅ |
-| 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ⬜ |
+| 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | 🟦 |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ⬜ |
 | 3 | `core` maths package with tests | Must | 1 | ⬜ |
 | 4 | Design tokens + base components | Must | 1 | ⬜ |
@@ -697,6 +697,8 @@ A feature is not considered fully completed until it has passed my acceptance ch
 
 If I explicitly ask for a different backup sequence, follow my instruction.
 
+**Agreed sequence for cloud sessions (Dec 1):** Claude Code runs in the cloud, so I can only test code that's on GitHub. For each feature: (1) after the technical checks pass, push a commit labelled **"Feature N for review (not yet approved)"**; (2) I pull and test; (3) after I say "approved", a second commit updates Part E and marks the feature ✅.
+
 ## PHASE 8 — MOVE TO THE NEXT FEATURE
 
 Only move forward after:
@@ -951,7 +953,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | Purpose | Command |
 |---|---|
 | Versions | `node -v`, `pnpm -v`, `git --version`, `solana --version` |
-| Run web app (phone-accessible) | `pnpm --filter web dev -- -H 0.0.0.0` |
+| Run web app (phone-accessible) | `pnpm --filter web dev:lan` (runs `next dev -H 0.0.0.0`) |
 | Laptop's Wi-Fi IP | `ipconfig` → "IPv4 Address" |
 | Run all tests | `pnpm test` |
 | Lint / build | `pnpm lint`, `pnpm build` |
