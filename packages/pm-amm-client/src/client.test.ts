@@ -1,0 +1,111 @@
+import { BN } from '@anchor-lang/core';
+import type { MarketAccount } from '@pm-amm/sdk';
+import { capitalPhi, phi, phiInv } from '@pm-amm/sdk/math';
+import { PublicKey } from '@solana/web3.js';
+import { describe, expect, it } from 'vitest';
+import { quoteBuyYesFromAccount, usdcForYes, validateCreateMarket } from './client';
+import { clusterConfig, explorerTx } from './config';
+import { quoteSwap } from './helpers';
+
+const NOW = 1_800_000_000;
+const MARKET = new PublicKey('11111111111111111111111111111111');
+
+/** Q64.64 fixed-point, as stored on-chain. */
+const q64 = (v: number) => new BN((BigInt(Math.round(v * 2 ** 32)) * 2n ** 32n).toString());
+
+/**
+ * A fresh market on the pm-AMM curve: x = L(uΦ(u)+φ(u)−u), y = L(uΦ(u)+φ(u)), price = Φ(u).
+ * Reserves are raw 6-dp units.
+ */
+function fakeMarket(
+  price: number,
+  lZero: number,
+  secondsLeft: number,
+  extra: Partial<MarketAccount> = {},
+): MarketAccount {
+  const L = lZero * Math.sqrt(secondsLeft);
+  const u = phiInv(price);
+  const y = L * (u * capitalPhi(u) + phi(u));
+  const x = y - L * u;
+  return {
+    endTs: new BN(NOW + secondsLeft),
+    lastAccrualTs: new BN(NOW),
+    lZero: q64(lZero),
+    reserveYes: q64(x),
+    reserveNo: q64(y),
+    resolved: false,
+    winningSide: 0,
+    ...extra,
+  } as unknown as MarketAccount;
+}
+
+describe('usdcForYes', () => {
+  const m = fakeMarket(0.1, 5_000, 3600);
+  for (const tokens of [1, 10, 100]) {
+    it(`finds the smallest input that buys ≥ ${tokens} YES`, () => {
+      const target = tokens * 1_000_000;
+      const usdcIn = usdcForYes(m, target, NOW);
+      expect(quoteSwap(m, 'usdcToYes', usdcIn, NOW).out).toBeGreaterThanOrEqual(target);
+      expect(quoteSwap(m, 'usdcToYes', usdcIn - 1, NOW).out).toBeLessThan(target);
+    });
+  }
+  it('rejects non-positive or fractional amounts', () => {
+    expect(() => usdcForYes(m, 0, NOW)).toThrow();
+    expect(() => usdcForYes(m, 1.5, NOW)).toThrow();
+  });
+});
+
+describe('quoteBuyYesFromAccount', () => {
+  const m = fakeMarket(0.1, 5_000, 3600);
+  const q = quoteBuyYesFromAccount(MARKET, m, 100, 100, NOW);
+
+  it('reports the starting price', () => {
+    expect(q.priceBefore).toBeCloseTo(0.1, 3);
+  });
+  it('includes the 2% fee on the USDC leg', () => {
+    expect(q.feeRaw).toBe(Math.floor(q.usdcInRaw * 0.02));
+  });
+  it('expects at least the tokens asked for, and allows 1% slippage', () => {
+    expect(q.expectedYesRaw).toBeGreaterThanOrEqual(100_000_000);
+    expect(q.minYesRaw).toBe(Math.floor(q.expectedYesRaw * 0.99));
+  });
+  it('costs more than price × tokens (fee + price impact) but less than the payout', () => {
+    expect(q.usdcInRaw).toBeGreaterThan(0.1 * 100_000_000);
+    expect(q.usdcInRaw).toBeLessThan(100_000_000);
+  });
+  it('refuses resolved or expired markets', () => {
+    expect(() =>
+      quoteBuyYesFromAccount(
+        MARKET,
+        fakeMarket(0.1, 5_000, 3600, { resolved: true }),
+        100,
+        100,
+        NOW,
+      ),
+    ).toThrow();
+    expect(() => quoteBuyYesFromAccount(MARKET, m, 100, 100, NOW + 3601)).toThrow();
+  });
+});
+
+describe('validateCreateMarket', () => {
+  const ok = { name: 'Cushn test', durationSecs: 300, initialPriceBps: 1000, seedUsdc: 20 };
+  it('accepts valid input', () => expect(() => validateCreateMarket(ok)).not.toThrow());
+  it('enforces the pm-AMM limits', () => {
+    expect(() => validateCreateMarket({ ...ok, durationSecs: 299 })).toThrow(/300/);
+    expect(() => validateCreateMarket({ ...ok, name: '' })).toThrow();
+    expect(() => validateCreateMarket({ ...ok, name: 'x'.repeat(65) })).toThrow();
+    expect(() => validateCreateMarket({ ...ok, initialPriceBps: 50 })).toThrow();
+    expect(() => validateCreateMarket({ ...ok, seedUsdc: 0 })).toThrow();
+  });
+});
+
+describe('config', () => {
+  it('requires an explicit RPC URL for mainnet', () => {
+    expect(() => clusterConfig('mainnet-beta')).toThrow();
+    expect(clusterConfig('devnet').rpcUrl).toBe('https://api.devnet.solana.com');
+  });
+  it('builds explorer links per cluster', () => {
+    expect(explorerTx('abc', 'devnet')).toBe('https://explorer.solana.com/tx/abc?cluster=devnet');
+    expect(explorerTx('abc', 'mainnet-beta')).toBe('https://explorer.solana.com/tx/abc');
+  });
+});

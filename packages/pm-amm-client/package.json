@@ -1,0 +1,27 @@
+{
+  "name": "pm-amm-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cushn's typed wrapper around @pm-amm/sdk: create, deposit, quote, buy, resolve, redeem",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "measure": "tsx src/measure.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@pm-amm/sdk": "0.2.0",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "config": "workspace:*",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
