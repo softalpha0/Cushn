@@ -305,16 +305,16 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 | 1 | Git | Tracks every change and lets us back up to GitHub | `git --version` | `winget install --id Git.Git -e` |
 | 2 | GitHub CLI | Logs in to GitHub and creates the repo from the terminal | `gh --version` then `gh auth status` | `winget install --id GitHub.cli -e` then `gh auth login` |
 | 3 | Node.js LTS (20 or newer) | Runs JavaScript/TypeScript, Next.js and the pm-AMM SDK | `node -v` and `npm -v` | `winget install --id OpenJS.NodeJS.LTS -e` |
-| 4 | pnpm | Faster package manager that handles the monorepo | `pnpm -v` | `corepack enable` then `corepack prepare pnpm@latest --activate` |
-| 5 | Solana CLI | Creates devnet keypairs, checks balances, airdrops devnet SOL | `solana --version` | Follow the official install guide for Windows at https://docs.anza.xyz/cli/install (read it first; don't guess the URL of the installer) |
+| 4 | pnpm | Faster package manager that handles the monorepo | `pnpm -v` | `corepack enable` then `corepack prepare pnpm@latest --activate`. **Note (Dec 1):** Node 25+ may no longer ship corepack; pnpm 10.28.0 was already installed here |
+| 5 | Solana CLI | Creates devnet keypairs, checks balances, airdrops devnet SOL | `solana --version` | Follow the official install guide for Windows at https://docs.anza.xyz/cli/install (read it first; don't guess the URL of the installer). **What worked (Dec 1):** the guide's installer version `v4.5.0-rc.1` returned 404 and the installer's own downloader couldn't connect, so we used the guide's "Download Prebuilt Binaries" method: `curl` the v4.3.2 `solana-release-x86_64-pc-windows-msvc.tar.bz2` from the Agave GitHub release → `tar -xjf … -C $HOME` → add `$HOME\solana-release\bin` to the **user** PATH |
 | 6 | Devnet wallet for the keeper | Server key that creates/resolves markets in development | `solana address -k .\keys\devnet-authority.json` | `solana-keygen new -o .\keys\devnet-authority.json` (folder `keys/` is git-ignored) |
-| 7 | Devnet SOL + mUSDC | Pays rent/fees and seeds markets on devnet | `solana balance -u devnet -k .\keys\devnet-authority.json` | `solana airdrop 2 -u devnet` (or faucet.solana.com), then the pm-AMM faucet (§5.1) |
+| 7 | Devnet SOL + mUSDC | Pays rent/fees and seeds markets on devnet | `solana balance -u devnet -k .\keys\devnet-authority.json` | **faucet.solana.com** (the RPC airdrop `solana airdrop` returns "faucet is closed on this cluster" as of Dec 1), then the pm-AMM faucet (§5.1). Extra test wallets can be funded from the authority with `solana transfer <address> <amount> -u devnet -k .\keys\devnet-authority.json --allow-unfunded-recipient` |
 | 8 | Browser wallet | To act as a trader | Open Phantom or Solflare, switch to devnet | Install the browser extension; create a **separate test wallet** |
 | 9 | VS Code (optional) | Editor | `code -v` | `winget install --id Microsoft.VisualStudioCode -e` |
 | 10 | pm-AMM quickstart | Proves the SDK works on my machine before we build | Script prints a market link | §5.1 quickstart, run in a scratch folder outside the repo |
 
 **Rules during setup**
-- After installing anything with winget, close and reopen PowerShell so the new command is found.
+- After installing anything with winget, close and reopen PowerShell so the new command is found. **If the terminal runs inside VS Code, quit VS Code completely and reopen it** — its terminals keep the old PATH until VS Code restarts (found Dec 1).
 - If a command isn't found, check `PATH` before reinstalling.
 - If PowerShell blocks scripts, explain `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` before suggesting it.
 - Never paste or print private keys or seed phrases. Keypair files stay in `keys/` (ignored).

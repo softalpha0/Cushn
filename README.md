@@ -111,7 +111,7 @@ cushn/
 
 ## Installation
 
-Requirements (set up in Feature 0, see `HACKATHON.md` §6): Git, Node.js 20+, pnpm, Solana CLI.
+Requirements (set up in Feature 0, see `HACKATHON.md` §6): Git, Node.js 20+, pnpm, Solana CLI. On Windows, if the Solana one-click installer fails, use the prebuilt binaries from the [Agave releases](https://github.com/anza-xyz/agave/releases) and add their `bin` folder to your PATH. Devnet SOL comes from [faucet.solana.com](https://faucet.solana.com) and test USDC from the pm-AMM devnet faucet.
 
 ```powershell
 git clone https://github.com/softalpha0/Cushn.git
@@ -153,6 +153,7 @@ These are design-level limits we already know about, and the app will show them 
 |---|---|
 | Nov 17 – Dec 1, 2026 | Planning docs written **before the hackathon started**: `HACKATHON.md`, `PRODUCT.md`, `DESIGN.md`, `TDD.md`, `BUILD.md`. No code. |
 | Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
+| Dec 1, 2026 | Feature 0 done: dev tools set up, devnet wallets funded, pm-AMM SDK tested with the official quickstart (created a devnet market and bought YES). |
 
 ## Credits and disclosures
 

@@ -54,7 +54,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 
 | # | Feature | Priority | Needs | Status |
 |---|---|---|---|---|
-| 0 | Environment, repo, README v1 | Must | — | 🟨 |
+| 0 | Environment, repo, README v1 | Must | — | ✅ |
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ⬜ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ⬜ |
 | 3 | `core` maths package with tests | Must | 1 | ⬜ |
@@ -108,7 +108,7 @@ flowchart LR
 | Does | Gets my Windows machine ready and creates the GitHub backup from hour one |
 | User can | Run `git`, `node`, `pnpm`, `solana`; see a private `cushn` repo on GitHub with a README |
 | Needs | — |
-| Test | Every check command in `HACKATHON.md` §6 prints a version; `git check-ignore .env` prints `.env`; `git log origin/main -1` shows the first commit |
+| Test | Every check command in `HACKATHON.md` §6 prints a version; `git check-ignore .env` prints `.env`; `git log origin/main -1` shows the first commit (decision Dec 1: work is pushed to the session's `claude/...` branch and merged to `main` later, so the check runs against that branch) |
 | Done when | All tools installed and verified; `.gitignore`, `.env.example`, README v1 pushed; push verified |
 | Refs | `HACKATHON.md` §6, §7 |
 
@@ -353,7 +353,7 @@ A feature is ✅ only when all of these are true:
 
 | Date | Feature | Result | Commit |
 |---|---|---|---|
-| Dec 1 | 0 | Repo part done: docs commit, `.gitignore`, `.env.example`, README v1, `CLAUDE.md` pushed to `claude/relaxed-ride-hmo9gk`. Tool checks on Benjamin's PC in progress | see git log |
+| Dec 1 | 0 | ✅ Approved. All tools verified on Benjamin's PC; devnet authority + trader wallets funded; pm-AMM quickstart created a devnet market and bought YES; repo files pushed to `claude/relaxed-ride-hmo9gk` | `1a00a63`, `59ae013`, + Feature 0 completion commit |
 
 ---
 
@@ -1383,11 +1383,54 @@ General guidance above; **confirmed project decisions** below come from the appr
 
 # Part E — Feature guide
 
-> Filled in **after each approved feature** (Part B, Phase 5). Nothing has been built yet, so there are no entries.
+> Filled in **after each approved feature** (Part B, Phase 5).
 
 For each feature, add a section with: what it does · why it's needed · what happens when a user uses it · how it works behind the scenes · important files and how they fit · frontend ↔ backend communication · tables/APIs/services used · inputs and outputs · terms to know · limitations · what to know before demoing to judges.
 
 | Feature | Approved | Section |
 |---|---|---|
-| — | — | — |
+| 0 · Environment, repo, README v1 | Dec 1 | [Feature 0](#guide-feature-0--environment-repo-readme-v1) |
 
+
+---
+
+## Guide: Feature 0 · Environment, repo, README v1
+
+**Approved:** Dec 1, 2026
+
+**1. What was built.** No app code. This feature got your Windows PC ready and started the GitHub backup: the 5 planning docs as the first commit, then `.gitignore`, `.env.example`, README v1 and `CLAUDE.md`.
+
+**2. Why it's needed.** Every later feature runs on these tools, and the hackathon rules want a backup, secret protection and a README from the first hour.
+
+**3. What you can do now.** Run `git`, `gh`, `node`, `pnpm` and `solana` in any new terminal; open the project at `C:\Users\softapha\Cushn`; see it on GitHub on branch `claude/relaxed-ride-hmo9gk`.
+
+**4. How it works behind the scenes.**
+- **Two devnet wallets, two roles.** The *authority* wallet (`2BXW5XN7mKha1un8FipnYHGwb1cAXygg94FWjrBJwq8r`) is Cushn's server wallet: it will create and resolve markets (the pm-AMM only lets a market's creator resolve it). Its key is the file `keys\devnet-authority.json`, which Git ignores. The *trader* wallet (`ESg3vE7eU5JDt44jaDbsFhhBjiW3veGKLTqPbhR9hgGD`) lives in Solflare and acts like a real user. Keeping them apart means test purchases look like real traders' purchases (TDD D-6) and the authority key never sits in a browser (TDD §16.1).
+- **Test money.** Devnet SOL (fees and market rent) came from faucet.solana.com; the command-line airdrop is closed on devnet. Test USDC ("mUSDC") came from the pm-AMM faucet, 1,000 per wallet per hour.
+- **The pm-AMM quickstart** (run in `C:\Users\softapha\pm-amm-quickstart`, outside the repo) proved the pm-AMM SDK works on your PC with Node 26: it created market `FvkaYeet4gHraHVe41fqpwM6LonifDcMRAsSyvC1ksHF` with 50 mUSDC and bought 9.51 YES for 5 mUSDC (YES moved 50.00% → 53.03%).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `.gitignore` | Keeps `.env`, `keys/` and build junk out of Git |
+| `.env.example` | Names of every setting the app will need, with placeholders. Copy to `.env` and fill in; `.env` is never committed |
+| `README.md` | The one public description of the project; grows with every feature |
+| `CLAUDE.md` | Tells future Claude Code sessions to read the 5 docs and follow this protocol |
+| `keys/devnet-authority.json` | **Only on your PC.** The devnet authority wallet. Never commit, share or paste it |
+
+**6–8. Frontend/backend, services, inputs/outputs.** None yet. External services touched: Solana devnet, faucet.solana.com, the pm-AMM devnet faucet and program.
+
+**9. Terms.**
+- **PATH:** the list of folders Windows searches when you type a command.
+- **Keypair:** a wallet stored as a file; the public key is the address (shareable), the private key controls it (secret).
+- **Devnet:** Solana's free test network. Coins there have no value.
+- **Lamport:** the smallest unit of SOL (1 SOL = 1,000,000,000 lamports).
+- **Hash:** a fingerprint of a file, used to check it hasn't changed.
+
+**10. Limitations.**
+- Solana CLI is v4.3.2 from prebuilt files, because the one-click installer failed (see `HACKATHON.md` §6).
+- After installing anything, VS Code must be fully restarted before its terminals find the new command.
+- Node v26 is newer than the SDKs mention; the quickstart worked, and Feature 2 tests more.
+- The quickstart's `npm install` reported 10 vulnerabilities in its dependencies (throwaway folder, devnet only). Cushn's own dependencies will be checked with `pnpm audit` in CI.
+
+**11. Before demoing to judges.** Nothing to demo yet. The commit history from Dec 1 is our evidence that all code was written during the hackathon.
