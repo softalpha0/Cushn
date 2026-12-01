@@ -1,0 +1,18 @@
+# Secrets — never commit (HACKATHON.md §7.3)
+.env
+.env.*
+!.env.example
+keys/
+*.json.key
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store

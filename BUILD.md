@@ -54,7 +54,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 
 | # | Feature | Priority | Needs | Status |
 |---|---|---|---|---|
-| 0 | Environment, repo, README v1 | Must | — | ⬜ |
+| 0 | Environment, repo, README v1 | Must | — | 🟨 |
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ⬜ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ⬜ |
 | 3 | `core` maths package with tests | Must | 1 | ⬜ |
@@ -353,7 +353,7 @@ A feature is ✅ only when all of these are true:
 
 | Date | Feature | Result | Commit |
 |---|---|---|---|
-| — | — | — | — |
+| Dec 1 | 0 | Repo part done: docs commit, `.gitignore`, `.env.example`, README v1, `CLAUDE.md` pushed to `claude/relaxed-ride-hmo9gk`. Tool checks on Benjamin's PC in progress | see git log |
 
 ---
 

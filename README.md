@@ -1,0 +1,163 @@
+# cushn
+
+**Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
+
+> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done; **no application code exists yet**. This README describes the plan and will be updated as each feature is built and tested. Nothing below marked *planned* works today.
+
+---
+
+## Contents
+
+- [Problem](#problem)
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Main features](#main-features-planned)
+- [Tech stack](#tech-stack-planned)
+- [Project structure](#project-structure)
+- [Installation](#installation)
+- [Environment variables](#environment-variables)
+- [How to run](#how-to-run)
+- [Testing](#testing)
+- [Known limitations](#known-limitations)
+- [Build log](#build-log)
+- [Credits and disclosures](#credits-and-disclosures)
+
+---
+
+## Problem
+
+A 10x long loses 100% of its margin on a 10% dip. Perp traders on Solana get wiped out by short, sharp moves, even when they were right about direction. Today their only options are lower leverage, a wider stop, or watching the screen all day. None of these let you keep the position *and* cap the loss.
+
+## What it does
+
+The trader buys YES on a [pm-AMM](https://predict-pm-amm.dev) market that asks "does SOL touch $X before time T?", where X sits at or just inside their liquidation price. If price touches, each YES token pays 1 USDC at expiry.
+
+**Worked example**
+
+1. 10x long SOL at $150 with $100 margin → liquidation ≈ $150 × (1 − 1/10) = **$135**
+2. Buy 100 YES at $0.08 = $8.00, plus the 2% pm-AMM fee ($0.16) → **$8.16**
+3. If SOL touches the strike and the trader is liquidated, they redeem 100 YES for **$100**
+4. Net loss: **$8.16 instead of $100**
+
+## How it works
+
+1. Connect a wallet. Cushn reads your open perp positions (Phoenix isolated positions and Jupiter Perps).
+2. Cushn suggests a strike near your liquidation price, a cover length (5 minutes to 30 days) and a size (50–100% of your margin), with a live price.
+3. You sign one transaction in your wallet. Money goes straight from your wallet to the pm-AMM; Cushn never holds funds.
+4. Cushn watches Pyth prices. If price touches the strike before the end time, the market resolves YES after it ends, and you redeem USDC.
+5. Every result has a public proof page with the price data and the resolve transaction.
+
+Markets are created the first time a trader needs one, on a fixed strike grid and a fixed UTC expiry schedule, then shared by everyone (see `TDD.md` decision D-1).
+
+## Main features (planned)
+
+| Feature | Status |
+|---|---|
+| Read positions from Phoenix and Jupiter Perps | Planned |
+| Cover builder with live quote, strike grid, cover length and size | Planned |
+| Buy cover on the pm-AMM (user-signed) | Planned |
+| Market keeper (get-or-create markets) | Planned |
+| Resolver using Pyth + public proof pages | Planned |
+| Redeem payouts | Planned |
+| Public stats (real traders only, Cushn's own wallets excluded) | Planned |
+| Manual cover for positions Cushn can't read | Planned |
+| "Open in Solflare" link, works in Solflare and Phantom in-app browsers | Planned |
+| Alerts (Solflare notifications if access is granted, otherwise Telegram) | Planned |
+
+Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
+
+## Tech stack (planned)
+
+| Layer | Choice |
+|---|---|
+| Monorepo | pnpm workspaces + Turborepo |
+| Web app | Next.js (App Router), Tailwind, Solana wallet adapter, PWA |
+| Worker | Node.js 20+ / TypeScript (keeper, resolver, indexer, alerts, API) |
+| Database | Postgres + Drizzle ORM |
+| On-chain | pm-AMM by PREDICT (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), no custom Solana program |
+| Venues | Phoenix (`@ellipsis-labs/rise`), Jupiter Perps |
+| Prices | Pyth (Hermes) |
+| RPC | OrbitFlare |
+| Tests | Vitest, Playwright |
+| Hosting | Vercel (web), Railway or Render (worker) |
+
+Details and reasoning: [`TDD.md`](TDD.md).
+
+## Project structure
+
+Today the repo holds only the docs. The planned layout (`TDD.md` §5.1):
+
+```
+cushn/
+├── apps/
+│   ├── web/            # Next.js PWA
+│   └── worker/         # keeper, resolver, indexer, alerts, API
+├── packages/
+│   ├── core/           # pure maths: liq price, strike grid, expiry schedule, sizing, fees
+│   ├── pm-amm-client/  # @pm-amm/sdk wrapper
+│   ├── perps-adapter/  # Phoenix + Jupiter position readers
+│   ├── db/             # Drizzle schema + migrations
+│   └── config/         # shared tsconfig / eslint / prettier
+├── evidence/           # tx signatures, proofs, traction numbers
+├── HACKATHON.md        # rules, judging, setup, Git rules
+├── PRODUCT.md          # requirements, UX flows, business rules
+├── DESIGN.md           # brand, design system, screens, copy, accessibility
+├── TDD.md              # technical design
+├── BUILD.md            # build plan, dev protocol, debugging, feature guide
+├── CLAUDE.md           # instructions for Claude Code sessions
+├── .env.example
+└── README.md
+```
+
+## Installation
+
+Requirements (set up in Feature 0, see `HACKATHON.md` §6): Git, Node.js 20+, pnpm, Solana CLI.
+
+```powershell
+git clone https://github.com/softalpha0/Cushn.git
+cd Cushn
+```
+
+`pnpm install` will be added once the monorepo exists (Feature 1).
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in your own values. `.env` is git-ignored and must never be committed.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never contain an API key. The full list and what each one is for is in `.env.example` and `TDD.md` §19.2.
+
+## How to run
+
+Not runnable yet. Commands will be added with Feature 1 (web app) and Feature 7 (worker).
+
+## Testing
+
+Not set up yet. `pnpm test` (Vitest) arrives with Feature 1, and the `core` maths tests with Feature 3.
+
+## Known limitations
+
+These are design-level limits we already know about, and the app will show them to users:
+
+- **Payout waits until the end time.** pm-AMM markets can only resolve after they end, even if price touched earlier.
+- **Basis gap.** The strike may not equal the venue's exact liquidation price, and venues liquidate on their own mark price, not Pyth. The gap is shown on every quote.
+- **Cushn resolves markets.** The pm-AMM makes the market creator the resolver. Cushn uses a fixed Pyth rule and publishes a proof for every result.
+- **The pm-AMM is not audited** and has a single upgrade key. Amounts are capped.
+
+## Build log
+
+| Date | What happened |
+|---|---|
+| Nov 17 – Dec 1, 2026 | Planning docs written **before the hackathon started**: `HACKATHON.md`, `PRODUCT.md`, `DESIGN.md`, `TDD.md`, `BUILD.md`. No code. |
+| Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
+
+## Credits and disclosures
+
+- **pm-AMM by PREDICT** (Spark), MIT licence: the market engine Cushn is built on.
+- **OrbitFlare**: RPC provider (free Developer plan for the hackathon).
+- **Phoenix**, **Jupiter Perps**, **Pyth**, **Solflare**: venues, price data and wallet surface.
+- **AI assistance:** Cushn is built with help from Claude Code (Anthropic). The developer reviews, tests and approves every feature before it is committed.
+- Open-source components will be listed here as they are added.

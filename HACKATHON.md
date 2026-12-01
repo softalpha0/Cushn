@@ -153,7 +153,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 
 ### 3.6 Compliance checklist (keep updating through the build)
 - [x] Confirmed start (Dec 1) and deadline (Dec 8, 4:00 PM ET / 10:00 PM Lagos)
-- [x] Solo allowed · [ ] AI use disclosed in README
+- [x] Solo allowed · [x] AI use disclosed in README (Dec 1, README v1)
 - [ ] Open-source components and AI assistance disclosed in the submission
 - [ ] Built on Solana
 - [ ] pm-AMM used as the core of the product (buy, resolve, redeem all go through it)
@@ -328,7 +328,8 @@ These requirements apply from the first hour of the project until final submissi
 
 ### 7.1 Git and GitHub setup
 - Check whether Git is installed and whether this folder is already a Git repository.
-- Create a repository if needed and connect it to my GitHub (`gh repo create`). Use a **private** repo until we're ready to submit (the pm-AMM bounty needs it public by submission).
+- Create a repository if needed and connect it to my GitHub (`gh repo create`). ~~Use a **private** repo until we're ready to submit~~ **Decision Dec 1:** the repo `softalpha0/Cushn` already existed as **public** and stays public (the pm-AMM bounty needs it public anyway).
+- **Branches (decision Dec 1):** cloud Claude Code sessions push to their `claude/...` branch; it's merged to `main` later. Never push to `main` without my permission.
 - Check authentication and remote configuration (`git remote -v`).
 - Explain every command in beginner-friendly language.
 - **Never overwrite an existing repository or remote without checking with me first.**
@@ -369,16 +370,16 @@ coverage/
 
 Never commit: `.env` files with real values, API keys, RPC URLs with keys, database passwords, private keys / keypair JSON, wallet seed phrases, auth tokens, any user data.
 
-Create `.env.example` with names and placeholders only, for example:
+Create `.env.example` with names and placeholders only. **Variable names follow `TDD.md` §19.2** (decision Dec 1; the repo's `.env.example` is the working copy), for example:
 
 ```
-NEXT_PUBLIC_CLUSTER=devnet
-NEXT_PUBLIC_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_MARKETS_CLUSTER=devnet
+NEXT_PUBLIC_MARKETS_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_PM_AMM_PROGRAM_ID=GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y
+NEXT_PUBLIC_USDC_MINT=3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ
 RPC_URL=<orbitflare-url-with-key>
 DATABASE_URL=<postgres-connection-string>
-AUTHORITY_KEYPAIR_PATH=./keys/devnet-authority.json
-PM_AMM_PROGRAM_ID=GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y
-USDC_MINT=3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ
+AUTHORITY_KEYPAIR=./keys/devnet-authority.json
 TELEGRAM_BOT_TOKEN=<token>
 ```
 
@@ -430,6 +431,7 @@ cushn/
 ├── DESIGN.md           # brand, design system, UI spec, components, UX writing, accessibility, design QA
 ├── TDD.md              # technical design (+ Appendix A data flow) — check before technical decisions
 ├── BUILD.md            # build plan (A), dev protocol (B), debugging (C), landing/tooling (D), feature guide (E)
+├── CLAUDE.md           # short pointer so Claude Code sessions load these rules (approved Dec 1)
 └── README.md           # created in the first hour
 ```
 
