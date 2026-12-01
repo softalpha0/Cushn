@@ -1,0 +1,1393 @@
+# Cushn — Build (plan · protocol · debugging · tooling)
+
+> One of 5 Cushn docs: `HACKATHON.md` · `PRODUCT.md` · `DESIGN.md` · `TDD.md` · `BUILD.md`. IDs (F-, BR-, S-, C-, D-…) are unchanged.
+
+## Contents
+
+- [Part A — Build plan](#part-a--build-plan)
+- [Part B — Development protocol](#part-b--development-protocol)
+- [Part C — Debugging](#part-c--debugging)
+- [Part D — Landing page & frontend tooling](#part-d--landing-page--frontend-tooling)
+- [Part E — Feature guide](#part-e--feature-guide)
+
+---
+
+# Part A — Build plan
+
+> Source: formerly `BUILD.md Part A`
+
+> Feature-by-feature build plan. Follows `BUILD.md Part B`:
+> **build → explain → test technically → I test → break it → fix → review → update BUILD.md Part E (Feature guide) → I approve → commit → push → next.**
+>
+> Sources: `HACKATHON.md` (rules, judging, setup), `TDD.md` (technical design) `PRODUCT.md` and `DESIGN.md` (IDs like F-, S-, BR-, AC- come from `PRODUCT.md` Parts B–C).
+> Status key: ⬜ not started · 🟨 in progress · 🟦 waiting for my test · ✅ approved + pushed · ✂️ cut
+
+Last updated: Nov 17, 2026
+
+---
+
+## 1. Project overview
+
+**Cushn: liquidation cover for Solana perps.** A trader with a Jupiter perp position buys YES on a pm-AMM market "price touches $X before time T", where X sits at their liquidation price. If price touches, each YES token pays 1 USDC at expiry.
+
+- Hackathon: Solana Foundation *Perps and Prediction Markets*, live since **Dec 1**, deadline **Dec 8, 2026, 4:00 PM ET (10:00 PM Lagos)** (submit by Dec 7).
+- Tracks: main track + pm-AMM bounty (traction is the biggest judging weight).
+- Stack: pnpm monorepo, Next.js PWA, Node worker, Postgres, `@pm-amm/sdk`, Phoenix (`@ellipsis-labs/rise`) + Jupiter Perps, Pyth.
+- Judging partners: **Phoenix** (venue), **Solflare** (wallet surface: deeplink, in-app browser, optional notifications), **World** (design input only). TDD D-10, D-11.
+- No custom Solana program.
+
+## 2. How to read a stage
+
+Every feature below lists:
+- **Does** — what it's for
+- **User can** — what I can do when it's finished
+- **Needs** — features it depends on
+- **Test** — how we check it (technical + my hands-on test)
+- **Done when** — must be true before moving on
+- **Refs** — IDs in `PRODUCT.md`, `DESIGN.md`, `TDD.md`
+
+Mock data is allowed only where marked 🧪, and must say what replaces it.
+
+---
+
+## 3. Feature list and order
+
+| # | Feature | Priority | Needs | Status |
+|---|---|---|---|---|
+| 0 | Environment, repo, README v1 | Must | — | ⬜ |
+| 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ⬜ |
+| 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ⬜ |
+| 3 | `core` maths package with tests | Must | 1 | ⬜ |
+| 4 | Design tokens + base components | Must | 1 | ⬜ |
+| 5 | Wallet connect + network check | Must | 4 | ⬜ |
+| 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
+| 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ⬜ |
+| 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ⬜ |
+| 9 | Cover builder with live quote | Must | 3, 6, 8 | ⬜ |
+| 10 | Buy flow + risk disclosure + tx status | Must | 9 | ⬜ |
+| 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
+| 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
+| 13 | Redeem | Must | 12 | ⬜ |
+| 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
+| 15 | Kill switch | Must | 7, 9 | ⬜ |
+| 16 | Manual cover | Should | 9 | ⬜ |
+| 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
+| 18 | PWA + mobile polish pass | Must | 1–14 | ⬜ |
+| 19 | Mainnet launch with caps + evidence | Must | all Musts | ⬜ |
+| 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ⬜ |
+| 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
+
+**Cut line:** if we're behind on build day 5, cut 20, then 16 (in that order). Never cut 19 — traction is the biggest bounty weight.
+
+```mermaid
+flowchart LR
+  F0[0 Setup] --> F1[1 Skeleton] & F2[2 pm-AMM script]
+  F1 --> F3[3 core] & F4[4 UI kit] & F7[7 DB + worker]
+  F4 --> F5[5 Wallet]
+  F3 & F5 --> F6[6 Positions]
+  F2 & F7 --> F8[8 Keeper]
+  F3 & F6 & F8 --> F9[9 Builder]
+  F9 --> F10[10 Buy] --> F11[11 Covers] --> F12[12 Resolver] --> F13[13 Redeem]
+  F11 --> F14[14 Stats]
+  F9 --> F15[15 Kill switch] & F16[16 Manual]
+  F13 & F14 --> F18[18 PWA polish] --> F19[19 Mainnet] --> F21[21 Submit]
+  F12 --> F20[20 Telegram]
+```
+
+**Timing.** Stage 0 can happen now. Whether feature code may be written before the official start is still an open question (`HACKATHON.md` §11). Until it's answered, only spikes and throwaway experiments happen before the start; the real repo history starts at the official start.
+
+---
+
+## 4. Stages
+
+### Stage A — Foundations
+
+#### Feature 0 · Environment, repo, README v1
+| | |
+|---|---|
+| Does | Gets my Windows machine ready and creates the GitHub backup from hour one |
+| User can | Run `git`, `node`, `pnpm`, `solana`; see a private `cushn` repo on GitHub with a README |
+| Needs | — |
+| Test | Every check command in `HACKATHON.md` §6 prints a version; `git check-ignore .env` prints `.env`; `git log origin/main -1` shows the first commit |
+| Done when | All tools installed and verified; `.gitignore`, `.env.example`, README v1 pushed; push verified |
+| Refs | `HACKATHON.md` §6, §7 |
+
+#### Feature 1 · Monorepo skeleton + landing page online + phone access
+| | |
+|---|---|
+| Does | Creates `apps/`, `packages/`, CI, lint/format/test configs and a static landing page |
+| User can | Open the landing page on my laptop, on my phone over Wi-Fi, and at a public Vercel URL |
+| Needs | 0 |
+| Test | `pnpm build`, `pnpm lint`, `pnpm test` pass; CI green; open `http://<laptop-LAN-IP>:3000` on my phone (Next dev server started with `-H 0.0.0.0`, Windows firewall allowed for Node on private networks) |
+| Done when | Landing (S-01, static copy 🧪 stats are placeholders → replaced in Feature 14) loads on phone and Vercel |
+| Refs | S-01 · `TDD.md` §5.1, §9.1 |
+
+#### Feature 2 · pm-AMM proof script (riskiest piece)
+| | |
+|---|---|
+| Does | Proves our code can create a market, buy YES, resolve and redeem on devnet |
+| User can | Run one command and watch each step print with explorer links |
+| Needs | 0 (devnet keypair, devnet SOL, mUSDC from the faucet) |
+| Test | `pnpm --filter pm-amm-client demo` creates a 5-minute market, buys YES, waits, resolves YES, redeems; I open each tx on the explorer; run it twice to check nothing breaks on reruns |
+| Done when | Full cycle works twice; wrapper functions (`createMarket`, `deposit`, `quote`, `buy`, `resolve`, `redeem`) exist and are typed |
+| Refs | F-04, F-05, F-06, F-07 · `HACKATHON.md` §5.1 |
+
+#### Feature 3 · `core` maths package
+| | |
+|---|---|
+| Does | Pure functions: liquidation price, strike on the grid, next scheduled expiry, cover size, fees, basis gap |
+| User can | Run tests; open a temporary `/dev/calc` page, type position values and see the numbers (page removed before submission) |
+| Needs | 1 |
+| Test | Unit tests cover AC-03 and AC-12 plus edge cases (short positions, strike too close to price, expiry mapping across midnight/Monday/month end, 0 margin, huge numbers, caps); the worked example ($150, 10x, $100 → liq $135, 100 tokens, fee $0.16) matches |
+| Done when | All tests pass; money kept in integer base units |
+| Refs | F-02, F-10 · BR-03, BR-04, BR-07, BR-08, BR-15 · AC-03, AC-12 |
+
+#### Feature 4 · Design tokens + base components
+| | |
+|---|---|
+| Does | Turns the UI spec into Tailwind tokens and reusable components |
+| User can | Open `/dev/kit` and see every component in every state, on phone and desktop |
+| Needs | 1 |
+| Test | Each component shows default/pressed/disabled/loading; contrast check; 375 px and 1440 px screenshots |
+| Done when | C-01, C-02, C-05, C-06, C-07 (cushion meter), C-10, C-11, C-12, C-15 built |
+| Refs | `DESIGN.md Part B` §2–§6 · `DESIGN.md Part A` §3 · `DESIGN.md Part D` · `DESIGN.md Part F` |
+
+### Stage B — Trader sees their position
+
+#### Feature 5 · Wallet connect + network check
+| | |
+|---|---|
+| Does | Connects Phantom/Solflare/Backpack (+ Mobile Wallet Adapter on Android) and warns on the wrong network |
+| User can | Connect, see a short address, disconnect, see a banner if the wallet is on the wrong cluster |
+| Needs | 4 |
+| Test | Connect / reject / disconnect / refresh mid-session / wrong network; on desktop and inside **Solflare's and Phantom's** mobile in-app browsers (both Must — judging partners) |
+| Done when | UF-01 works up to "read positions"; E-01 and E-03 shown correctly |
+| Refs | F-01 · S-02 · UF-01 · E-01, E-03 |
+
+#### Feature 6 · Positions screen (Phoenix + Jupiter adapters)
+> **Step 1 — Phoenix test (1–2 h, Day 2):** with `@ellipsis-labs/rise`, read a test wallet's **isolated** Phoenix position: size, entry, margin, liquidation estimate (TDD §13.2a, Q-13). **Pass →** build the Phoenix adapter first, Jupiter second. **Fail →** Jupiter first; Phoenix goes to the roadmap (R-13). Tell me the result before continuing.
+
+| | |
+|---|---|
+| Does | Reads the wallet's Phoenix (isolated) and Jupiter perp positions and lists them with liquidation price/estimate, distance and venue label |
+| User can | See my real positions (mainnet, read-only) or the empty state with "Cover manually" |
+| Needs | 3, 5 |
+| Test | A wallet with a position and one without; pull to refresh; API/RPC failure shows E-10; numbers checked against phoenix.trade and jup.ag; Phoenix cross positions explained and routed to manual cover |
+| Done when | AC-01 and AC-02 pass |
+| Refs | F-01, F-14 · S-03 · UF-01 · DP-1 · AC-01, AC-02 · TDD D-4, D-10, §13.2a |
+
+### Stage C — Markets exist
+
+#### Feature 7 · Database + worker skeleton
+| | |
+|---|---|
+| Does | Postgres schema (markets, covers, touch_proofs, config, alert_links) and a worker with `/health` and `/config` |
+| User can | Open `/health` and `/config` in the browser and see JSON |
+| Needs | 1 |
+| Test | Migrations run on a fresh DB; worker restarts cleanly; no DB URL in the frontend bundle |
+| Done when | Worker deployed (Railway/Render) and reachable; `.env.example` updated |
+| Refs | `TDD.md` §10–12 · DS-1–DS-6 |
+
+#### Feature 8 · Keeper: get-or-create markets (D-1)
+| | |
+|---|---|
+| Does | Opens a market the first time a trader needs (asset, direction, grid strike, scheduled expiry), seeds it, and returns the same market to everyone after |
+| User can | Call `POST /markets/request` from a test page with a signed message; see the market appear on the pm-AMM reference app; request it again and get the same market |
+| Needs | 2, 7 |
+| Test | Two requests at the same time create one market; invalid strike (off-grid, too close to price) and non-scheduled expiry rejected (V-12); daily cap reached → E-09; rate limit → E-12; worker restart creates no duplicates; low-balance alert fires |
+| Done when | AC-06 and AC-15 pass on devnet |
+| Refs | F-05, F-13 · BR-03, BR-05, BR-06, BR-07, BR-09 · DP-4 · TDD D-1, §12 |
+
+### Stage D — Buying cover
+
+#### Feature 9 · Cover builder with live quote
+| | |
+|---|---|
+| Does | Pre-filled cover with strike, length chips, coverage %, quote, basis gap, cushion meter |
+| User can | Tap "Cover" on a position and play with length/strike/coverage, watching the price update |
+| Needs | 3, 6, 8 |
+| Test | Quote refreshes every 5 s; expires at 15 s; exact end time shown per length; "new market" flow opens a market then quotes; gap warning > 3%; caps reduce amounts (E-13) |
+| Done when | AC-03, AC-04, AC-14 pass |
+| Refs | F-02, F-03, F-10, F-12, F-13 · S-04 · UF-02, UF-04 · BR-03–BR-08, BR-13–BR-15 |
+
+#### Feature 10 · Buy flow + disclosure + tx status
+| | |
+|---|---|
+| Does | Review sheet, first-time disclosure, wallet signature, pending/success/fail screen |
+| User can | Buy real devnet cover end to end |
+| Needs | 9 |
+| Test | Reject signature; not enough USDC; not enough SOL; quote goes stale; double-tap confirm (must not double-buy); refresh during pending |
+| Done when | AC-05 and AC-18 pass; E-01, E-02, E-04, E-05, E-07 behave as specified |
+| Refs | F-04, F-17 · S-05, S-06, S-13 · V-01–V-09 |
+
+### Stage E — After buying
+
+#### Feature 11 · Indexer + My covers + Cover detail
+| | |
+|---|---|
+| Does | Records purchases from the chain and shows them grouped by status |
+| User can | See my cover in My covers within 10 s, open its detail with countdown and cushion meter |
+| Needs | 7, 10 |
+| Test | Buy twice quickly; restart worker; duplicate events ignored; refresh keeps data; another wallet can't see my list |
+| Done when | AC-05 (indexing part) passes; nightly re-index script works |
+| Refs | S-07, S-08 · DP-6 · DS-2 |
+
+#### Feature 12 · Resolver + proof page
+| | |
+|---|---|
+| Does | Watches Pyth, marks touches, resolves after expiry, publishes proof |
+| User can | Watch a short devnet market (5m, strike near spot) get touched and resolved; open `/proof/:market` without a wallet |
+| Needs | 8, 11 |
+| Test | Touch case; no-touch case; stale/wide-confidence prices ignored; worker restarted mid-market backfills; resolve is idempotent |
+| Done when | AC-07, AC-08, AC-10 pass |
+| Refs | F-06, F-08 · S-09 · BR-10, BR-11 · DP-5 · E-15, E-16 |
+
+#### Feature 13 · Redeem
+| | |
+|---|---|
+| Does | Turns winning YES into USDC |
+| User can | Tap Redeem on a won cover and see USDC arrive |
+| Needs | 12 |
+| Test | Redeem once; tap twice; try on a lost cover (button hidden); refresh after redeem |
+| Done when | AC-09 passes |
+| Refs | F-07 · UF-06 · BR-02, BR-12 |
+
+#### Feature 14 · Stats page + live stats on landing
+| | |
+|---|---|
+| Does | Users, covers, volume, fees, payouts, recent resolutions — public |
+| User can | Open `/stats` with no wallet; see the same numbers on the landing page |
+| Needs | 11 |
+| Test | Totals match a re-index from signatures (AC-11); empty state when zero |
+| Done when | Placeholder stats from Feature 1 replaced |
+| Refs | F-09 · S-10, S-01 · DP-7 · AC-11 |
+
+#### Feature 15 · Kill switch
+| | |
+|---|---|
+| Does | Lets me pause new purchases without touching existing covers |
+| User can | Flip `buying_paused` and see the banner; redeem still works |
+| Needs | 7, 9 |
+| Test | AC-17; flip back on and buying returns |
+| Done when | AC-17 passes; the admin path isn't reachable from the public app |
+| Refs | F-16 · BR-16 · E-14 |
+
+### Stage F — Should-haves (cut in reverse order if late)
+
+#### Feature 16 · Manual cover
+| | |
+|---|---|
+| Does | Cover without a detected position |
+| User can | Enter asset, side, liquidation price, margin → go to the builder |
+| Needs | 9 |
+| Test | Empty fields, letters, spaces, negative numbers, price on the wrong side of spot, huge values (V-10, V-11) |
+| Done when | AC-16 passes |
+| Refs | F-15 · S-11 · UF-03 · E-11 |
+
+#### Feature 17 · ✂️ Merged into Feature 8
+On-demand markets are now how every market is created (TDD D-1).
+
+### Stage G — Ship
+
+#### Feature 18 · PWA + mobile polish pass
+| | |
+|---|---|
+| Does | Installable app, offline banner, **"Open in Solflare" button** (browse deeplink, TDD §13.6) on mobile S-01, every screen checked on my phone and in Solflare + Phantom in-app browsers |
+| User can | Add Cushn to my home screen and use the full journey on my phone |
+| Needs | 1–14 |
+| Test | Phone checklist from `BUILD.md Part B` Phase 4 on every screen (portrait + landscape); Lighthouse mobile ≥ 90; Phantom and Solflare in-app browsers |
+| Done when | No overflow, all tap targets ≥ 44 px, main journey < 30 s on phone |
+| Refs | `DESIGN.md Part C` §14 · `DESIGN.md Part F` §6 · `DESIGN.md Part G` · TDD D-8 |
+
+#### Feature 19 · Mainnet launch with caps + evidence
+| | |
+|---|---|
+| Does | Runs the keeper on mainnet with small seeds and caps; collects traction |
+| User can | Buy real cover with real USDC; share the link with traders |
+| Needs | All Musts |
+| Test | One full real cycle by me first with $1–$5; then invite testers; kill switch tested on mainnet |
+| Done when | Real users, covers, volume, fees on `/stats`; signatures exported to `evidence/` |
+| Refs | G-1, G-2 · TDD R-1, R-4, §16.3 |
+
+**⚠ Asks for my explicit approval before spending any real SOL or USDC.** Approved budget: 2 SOL + $400 USDC, $20 seed, 10 new markets/day (TDD §24.1).
+
+#### Feature 20 · Alerts (Solflare notifications or Telegram)
+| | |
+|---|---|
+| Does | Alerts on touch, resolution and expiry — in the Solflare wallet's notification centre if Solflare grants access (TDD §13.6, Q-14), otherwise Telegram |
+| User can | Get a wallet notification (or Telegram message) when my cover is touched or ready to redeem |
+| Needs | 12; Solflare access |
+| Test | AC-13; unlink/opt-out; tokens/keys never in the frontend |
+| Done when | AC-13 passes |
+| Refs | F-11 · S-12 · DP-8 |
+
+#### Feature 21 · Final end-to-end test, README, videos, submission
+| | |
+|---|---|
+| Does | `BUILD.md Part B` Phases 9–10 |
+| User can | Demo the main journey confidently, three times in a row |
+| Needs | All |
+| Test | First-time user, returning user, mistake-maker, slow connection, phone, judge |
+| Done when | README final (cadence standard), repo public, videos ≤ 3:00 and ≤ 5:00, compliance checklist in `HACKATHON.md` §3.6 all ticked, submitted by Dec 4 |
+| Refs | `HACKATHON.md` §3, §8, §10 |
+
+---
+
+## 5. Gate before moving to the next feature
+
+A feature is ✅ only when all of these are true:
+
+- [ ] Built, and only that feature
+- [ ] Technical checks pass (build, lint, tests, console clean, old features still work)
+- [ ] I tested it myself with the hands-on guide
+- [ ] Break-it tests done (forms, buttons, navigation, refresh, errors, network)
+- [ ] Checked on my phone
+- [ ] `DESIGN.md Part G` checklist passed for the screens touched (no S1/S2 open)
+- [ ] Problems I reported are fixed
+- [ ] Self-review done (functionality, security, reliability, UX, hackathon readiness)
+- [ ] `BUILD.md Part E (Feature guide)` updated
+- [ ] I said "approved"
+- [ ] Committed with a clear message, no secrets staged, push verified
+
+## 6. Progress log
+
+| Date | Feature | Result | Commit |
+|---|---|---|---|
+| — | — | — | — |
+
+---
+
+# Part B — Development protocol
+
+> Source: formerly `BUILD.md Part B`
+
+You are my senior software engineer, technical mentor, development partner and quality assurance engineer.
+
+I am a beginner. I do not want you to build the entire application at once and hand me a finished product that I don't understand.
+
+I want to participate in development, inspect what you build, use it myself, understand how it works and approve each feature before we proceed.
+
+Your job is to build the application incrementally, one complete and testable feature at a time.
+
+## PHASE 1 — BREAK THE ENTIRE PROJECT INTO FEATURES
+
+Before coding:
+
+1. Understand the project requirements, hackathon rules and judging criteria in `HACKATHON.md`.
+2. Review the project idea and the current codebase.
+3. Identify all the features required for the final product.
+4. Break the application into small, logical development stages.
+5. Arrange them in the correct implementation order.
+
+Create a root-level file named `BUILD.md Part A`.
+
+It must contain:
+
+- Project overview.
+- Complete feature list.
+- Development stages in order.
+- What each feature is supposed to do.
+- What the user should be able to do with it.
+- Dependencies between features.
+- How each feature will be tested.
+- What must be completed before moving to the next stage.
+
+Keep this file updated as development progresses.
+
+Do not create an unnecessarily complicated plan. Make the stages small enough that I can understand and test each one.
+
+## PHASE 2 — BUILD ONE FEATURE AT A TIME
+
+For every feature, follow this exact process:
+
+### Step 1: Explain before building
+
+Tell me:
+
+- Which feature we are building.
+- Why the application needs it.
+- What problem it solves.
+- How it should work.
+- Which screens or components are involved.
+- What happens when a user interacts with it.
+- What data it needs.
+- Whether it depends on an API, database or another service.
+- What I should expect to see when it is finished.
+
+Explain in plain English.
+
+### Step 2: Implement only that feature
+
+Build the feature completely enough to be tested.
+
+Do not jump ahead and build several unrelated features.
+
+Follow the existing architecture and coding conventions.
+
+Do not introduce unnecessary dependencies or change unrelated working features.
+
+If the feature requires temporary mock data, clearly explain that it is mock data and identify what will eventually replace it.
+
+### Step 3: Run technical checks
+
+Before asking me to test it:
+
+- Run the application.
+- Check for compilation and build errors.
+- Check the terminal and browser console for errors.
+- Run relevant tests.
+- Check the API or database integration if applicable.
+- Check that existing features still work.
+- Check for obvious layout and responsiveness problems.
+
+Fix problems you can identify before handing the feature to me.
+
+Never claim something works without testing it.
+
+### Step 4: Give me a hands-on testing guide
+
+Tell me exactly how to test the feature myself.
+
+Give me practical instructions such as:
+
+1. Open the application.
+2. Navigate to the relevant screen.
+3. Click a particular button.
+4. Enter a value into a field.
+5. Submit the form.
+6. Observe what happens.
+7. Check whether the expected result appears.
+
+Explain what I should see at each stage.
+
+I want to operate the application like a real user, not simply read your explanation.
+
+### Step 5: Let me test and approve it
+
+STOP.
+
+Do not begin the next feature until I have tested the current one and approved it.
+
+Ask me to report:
+
+- What worked.
+- What did not work.
+- What looked incorrect.
+- Any error messages.
+- Any unexpected behaviour.
+- Anything I found confusing.
+
+If I report a problem, investigate and fix it before moving on.
+
+If I have not tested or approved the feature, wait.
+
+## PHASE 3 — REAL-USER TESTING AND BREAKING THE FEATURE
+
+Do not test only the perfect scenario.
+
+For every relevant feature, think like an ordinary user who might make mistakes.
+
+Try to break it.
+
+### Form testing
+
+- Submit the form with every field empty.
+- Leave individual fields empty.
+- Enter invalid values.
+- Enter extremely long text.
+- Enter special characters.
+- Enter unexpected formats.
+- Submit duplicate information.
+- Enter spaces instead of meaningful values.
+- Check required-field validation.
+- Check error messages.
+- Check whether successful submissions work.
+
+### Button and interaction testing
+
+- Click every button.
+- Click buttons more than once.
+- Click buttons when fields are empty.
+- Check disabled and loading states.
+- Check navigation linkso.
+- Check dropdowns and menus.
+- Check modals and dialogs.
+- Check whether actions produce the expected result.
+- Check for buttons that look functional but do nothing.
+
+### Navigation and journey testing
+
+- Go through the complete user journey from beginning to end.
+- Navigate backwards and forwards.
+- Refresh the page halfway through.
+- Use the browser back button.
+- Open a page directly.
+- Try accessing a page without completing the previous step.
+- Check whether important information is lost unexpectedly.
+- Check whether the application handles interrupted journeys.
+
+### Data and persistence testing
+
+- Check whether submitted information is saved.
+- Refresh and see whether it remains.
+- Log out and back in where applicable.
+- Check whether duplicate records are created.
+- Check whether users can access information they should not access.
+
+### Error and network testing
+
+- Test unavailable API responses where possible.
+- Test failed requests.
+- Test loading states.
+- Test empty results.
+- Test server errors.
+- Check that failures produce understandable messages rather than a broken screen.
+
+Do not perform destructive tests on real user data or production services. Use test accounts and test data.
+
+## PHASE 4 — TEST ON MY PHONE
+
+I want to use the application on my actual phone, not just inspect it on a desktop computer.
+
+For every major screen or completed user journey:
+
+- Check mobile responsiveness.
+- Check text readability.
+- Check button sizes and spacing.
+- Check forms and input fields.
+- Check navigation.
+- Check scrolling.
+- Check menus, dialogs and modals.
+- Check whether content overflows the screen.
+- Check portrait and landscape layouts where relevant.
+
+If this is a web application, explain how I can access the development server from my phone using the same Wi-Fi network, including the correct local network address and any necessary configuration.
+
+If it is a mobile application, explain how to install and run the development build on my device.
+
+Do not assume that a desktop layout working means the mobile experience is good.
+
+## PHASE 5 — EXPLAIN WHAT YOU BUILT
+
+After completing each feature, create or update `BUILD.md Part E (Feature guide)`.
+
+Keep the guide concise and beginner-friendly.
+
+For each completed feature, explain:
+
+1. What you built.
+2. Why it is needed.
+3. What happens when a user interacts with it.
+4. How it works behind the scenes.
+5. Which important files you created or modified.
+6. How the frontend communicates with the backend, if applicable.
+7. What database tables, APIs or external services it uses.
+8. What information goes in and what comes out.
+9. Important technical terms I should understand.
+10. Any limitations or unfinished parts.
+11. Anything I should know before demonstrating it to judges.
+
+Explain the implementation in plain language.
+
+Do not merely list file names. Explain the purpose of the important files and how they work together.
+
+Do not overwhelm me with unnecessary technical detail, but do not hide important implementation decisions.
+
+## PHASE 6 — REVIEW YOUR OWN WORK
+
+After implementing and testing each feature, conduct an independent review.
+
+Act as a senior engineer who did not write the code.
+
+Look for:
+
+### Functionality
+
+- Broken buttons.
+- Missing functionality.
+- Incorrect navigation.
+- Incorrect calculations.
+- Forms that do not submit.
+- Features that work only with mock data.
+- Unexpected behaviour.
+
+### Security
+
+- Exposed API keys.
+- Passwords or credentials in source code.
+- Private keys, seed phrases or tokens.
+- Sensitive information in logs.
+- Unsafe input handling.
+- Missing authentication or authorization checks.
+- Insecure API access.
+- Sensitive information exposed to the frontend.
+- Insecure database access rules.
+
+### Reliability
+
+- Unhandled errors.
+- Failed API requests.
+- Race conditions.
+- Duplicate submissions.
+- Data loss.
+- Broken loading states.
+- Missing empty states.
+- Poor error handling.
+
+### User experience
+
+- Confusing screens.
+- Misleading buttons.
+- Poor mobile layout.
+- Unclear instructions.
+- Inconsistent design.
+- Inaccessible interactions.
+
+### Hackathon readiness
+
+- Does it satisfy the relevant judging criteria?
+- Does it follow the hackathon rules?
+- Are sponsor integrations working as claimed?
+- Are there features that might fail during the live demo?
+- Does the project depend on unavailable external services?
+- Can we demonstrate the main user journey reliably?
+
+Fix issues you discover where safe and appropriate.
+
+If a fix changes behaviour, test it again.
+
+Do not claim the application is completely secure simply because you reviewed it. Report what you checked, what you fixed and what still needs attention.
+
+## PHASE 7 — GITHUB BACKUP AFTER EACH APPROVED FEATURE
+
+GitHub must be our ongoing project backup.
+
+After I personally test and approve a feature:
+
+1. Inspect `git status`.
+2. Review the changes.
+3. Check for accidentally included secrets, credentials or sensitive files.
+4. Check that `.gitignore` is correct.
+5. Review staged changes before committing.
+6. Create a Git commit with a clear description.
+7. Push the commit to the GitHub repository.
+8. Verify that the push succeeded.
+
+Use meaningful commit messages, such as:
+
+- `Build initial project structure`
+- `Add landing page interface`
+- `Implement user registration form`
+- `Add form validation and error handling`
+- `Connect dashboard to backend API`
+- `Fix mobile navigation layout`
+
+Never use vague messages like `Update`, `Changes` or `Final`.
+
+IMPORTANT:
+
+- Do not commit secrets.
+- Never commit `.env` files containing credentials.
+- Never commit private keys or seed phrases.
+- Keep `.env.example` free of real secrets.
+- Do not overwrite existing Git history or force-push without my explicit approval.
+- If GitHub authentication or a push fails, explain the issue and help me resolve it.
+
+A feature is not considered fully completed until it has passed my acceptance checks and its GitHub backup has been verified.
+
+If I explicitly ask for a different backup sequence, follow my instruction.
+
+## PHASE 8 — MOVE TO THE NEXT FEATURE
+
+Only move forward after:
+
+- The current feature has been implemented.
+- Technical checks have passed.
+- I have tested it myself.
+- I have tested the relevant user journey.
+- Problems have been fixed.
+- The self-review has been completed.
+- The feature guide has been updated.
+- I have approved it.
+- The GitHub commit and push have succeeded.
+
+Then explain the next feature and repeat the entire process.
+
+## PHASE 9 — FINAL END-TO-END TESTING
+
+When all features are complete, conduct a full application review.
+
+Test the entire application from the first screen to the final action.
+
+Act like:
+
+- A first-time user.
+- A returning user.
+- A user who makes mistakes.
+- A user on a slow connection.
+- A user on a mobile phone.
+- A hackathon judge evaluating the project.
+
+Test the most important user journey multiple times.
+
+Check every important button, form, navigation path, integration and result.
+
+Review the application for security issues, exposed secrets, broken functionality and demo risks.
+
+Fix what you find, rerun the relevant tests and report any remaining limitations.
+
+Prepare me to demonstrate the application confidently.
+
+## PHASE 10 — FINAL PROJECT HANDOVER
+
+At the end, explain:
+
+- What the application does.
+- What each major feature does.
+- How the whole system works.
+- How the frontend, backend and database communicate.
+- Which APIs and sponsor tools are integrated.
+- How to start and run the application.
+- How to test it.
+- How to configure environment variables.
+- What is complete.
+- What is incomplete.
+- Known limitations.
+- Potential security concerns.
+- What I should demonstrate to judges.
+- How to troubleshoot common errors.
+
+Update `README.md` with accurate project setup and usage instructions.
+
+Keep `HACKATHON.md`, `BUILD.md Part A` and `BUILD.md Part E (Feature guide)` accurate.
+
+Do not invent completed functionality.
+
+## MOST IMPORTANT RULE
+
+BUILD → EXPLAIN → TEST TECHNICALLY → LET ME TEST → BREAK IT → FIX IT → REVIEW IT → UPDATE THE GUIDE → GET MY APPROVAL → COMMIT → PUSH → NEXT FEATURE.
+
+Never skip my personal testing and approval.
+
+Never build the entire application in one go.
+
+I want to understand, use, test and own the application we are building.
+
+---
+
+# Part C — Debugging
+
+> Source: formerly `BUILD.md Part C`
+
+> How we investigate and fix bugs. Works alongside `BUILD.md Part B` (a fix follows the same test → approve → commit → push gate) and `BUILD.md Part A` (log which feature the bug belongs to).
+>
+> **To report a bug:** copy the template in §1, fill it in, paste it to Claude Code with "Debug this using BUILD.md Part C".
+
+---
+
+
+---
+
+## 1. Bug report template (I fill this in)
+
+```markdown
+## Bug report
+
+**Feature (from BUILD.md Part A):** [e.g. Feature 10 · Buy flow]
+
+### 1. What I was trying to do
+[Explain the action I performed.]
+
+### 2. What I expected to happen
+[Explain what I thought should happen.]
+
+### 3. What actually happened
+[Explain what happened instead.]
+
+### 4. Exact error message
+[Paste the complete error message here. Do not paraphrase it.]
+
+### 5. Where the problem happened
+[Screen, page, feature, button, form, API, terminal or browser.
+For Cushn also say: devnet or mainnet? which wallet (Phantom/Solflare/Backpack)? laptop or phone?]
+
+### 6. Steps to reproduce
+1. [First action]
+2. [Second action]
+3. [Third action]
+
+### Extra (if I have it)
+- Transaction signature or explorer link:
+- Screenshot:
+- Did it ever work before? Since when?
+```
+
+**Never paste:** private keys, seed phrases, `.env` values, RPC URLs with API keys, database passwords. Replace them with `<redacted>`.
+
+---
+
+## 2. Debugging rules (Claude Code follows these)
+
+Act as a senior debugging engineer.
+
+1. **Understand first.** Do not guess and do not rewrite large parts of the app. Read the bug report fully before touching code.
+2. **Find the root cause, not the symptom.** A fix that hides the error (empty `catch`, removing a check, `// @ts-ignore`) is not a fix.
+3. **Smallest safe change.** Change only what the root cause needs. Don't refactor unrelated code in a bug fix.
+4. **Evidence over claims.** Never hide errors, invent successful tests, or say "fixed" without verifying it.
+5. **Plain English.** Explain the cause so a beginner understands it.
+6. **No secrets in output.** Never print keys or `.env` values while debugging.
+7. **No real money.** Reproduce on devnet with test wallets. Ask before any mainnet transaction.
+8. **Stop after the fix.** Don't move to the next feature until I've tested and approved the fix (`BUILD.md Part B`).
+9. **Stuck for 30 minutes?** Say so, list what you've ruled out, and suggest the next option (simpler approach, ask the sponsor, or cut).
+
+---
+
+## 3. Investigation steps
+
+| # | Step | What it means for Cushn |
+|---|---|---|
+| 1 | Reproduce the issue | Follow my steps on devnet. If it won't reproduce, say so and ask me for more detail |
+| 2 | Inspect the relevant source code | Use §5 to find the right package/app |
+| 3 | Check browser console and terminal | Browser DevTools console; `apps/web` dev server output; `apps/worker` logs |
+| 4 | Check API responses and network requests | DevTools Network tab: worker API calls, RPC calls, Pyth stream; read the actual response body |
+| 5 | Identify the actual root cause | Name the exact line/condition that's wrong and why |
+| 6 | Explain the cause in plain English | One short paragraph, no jargon without a definition |
+| 7 | Explain which files need to change and why | List each file + reason before editing |
+| 8 | Fix without breaking other features | Smallest change; follow existing conventions |
+| 9 | Run the relevant tests | `pnpm test`, plus a new test that fails before the fix and passes after (when possible) |
+| 10 | Verify the original problem is resolved | Repeat my exact reproduction steps |
+| 11 | Check the fix didn't introduce another problem | Run the full test suite, lint, build; click through the main journey (UF-02) |
+| 12 | Tell me exactly what changed | Use the fix report in §4 |
+| 13 | Give me instructions to test the fix myself | Numbered steps, including on my phone if the bug was visual or mobile |
+
+---
+
+## 4. Fix report template (Claude Code fills this in)
+
+```markdown
+## Fix report
+
+**Bug:** [one line]
+**Feature:** [from BUILD.md Part A]
+**Reproduced?** Yes / No — [how]
+
+### Root cause (plain English)
+[What was actually wrong and why it caused the behaviour I saw.]
+
+### Files changed
+| File | What changed | Why |
+|---|---|---|
+| | | |
+
+### Tests
+| Check | Result |
+|---|---|
+| New/updated test | pass / fail — [name] |
+| `pnpm test` | pass / fail |
+| `pnpm lint` | pass / fail |
+| `pnpm build` | pass / fail |
+| Original steps repeated | fixed / not fixed |
+| Main journey (UF-02) re-checked | ok / issue |
+
+### Anything not verified
+[Be honest: what you couldn't test and why.]
+
+### How to test it yourself
+1. ...
+2. ...
+3. You should see: ...
+
+**Waiting for your approval before committing.**
+```
+
+After I approve: commit with a clear message (e.g. `Fix quote expiring before confirm on slow networks`), check staged files for secrets, push, verify the push, and add a row to the bug log (§8).
+
+---
+
+## 5. Where to look in Cushn
+
+| Symptom area | Start here | Related docs |
+|---|---|---|
+| Wallet won't connect, wrong network | `apps/web` wallet provider | UF-01, E-01, E-03 |
+| Positions missing or wrong numbers | `packages/perps-adapter` | DP-1, AC-01 |
+| Wrong liquidation price, rung, size, fee | `packages/core` (+ its tests) | BR-03, BR-04, BR-07, BR-08 |
+| Quote wrong, stale, not refreshing | `apps/web` builder + `packages/pm-amm-client` | DP-2, BR-13, E-05 |
+| Buy / redeem transaction fails | `packages/pm-amm-client`, `apps/web` tx code | DP-3, E-07 |
+| No markets / ladder gaps | `apps/worker/src/keeper` | DP-4, BR-06 |
+| Cover not appearing in My covers | `apps/worker/src/indexer`, `packages/db` | DP-6 |
+| Market not resolved / wrong outcome | `apps/worker/src/resolver` | DP-5, BR-10, BR-11 |
+| Stats or proof page wrong | `apps/worker/src/api`, `apps/web` pages | DP-7 |
+| Layout broken on phone | `apps/web` components + Tailwind config | `DESIGN.md Part B` §3, `DESIGN.md Part C` §14 |
+| Build/CI failing | `package.json`, `turbo.json`, `.github/workflows/ci.yml` | — |
+
+---
+
+## 6. Common errors and first checks
+
+| Error / symptom | Likely cause | First check |
+|---|---|---|
+| `'pnpm' is not recognized` / `'solana' is not recognized` | Tool not installed or PowerShell opened before install | Close and reopen PowerShell; check `PATH` |
+| `running scripts is disabled on this system` | PowerShell execution policy | Explain `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` before running it |
+| `EADDRINUSE: address already in use :::3000` | Old dev server still running | `netstat -ano \| findstr :3000` then stop that process |
+| Phone can't open `http://<ip>:3000` | Dev server bound to localhost, or firewall | Start with `-H 0.0.0.0`; allow Node on private networks; same Wi-Fi |
+| `Blockhash not found` / `block height exceeded` | Transaction took too long to send/confirm | Rebuild with a fresh blockhash; check RPC latency |
+| `insufficient funds` / `0x1` | Not enough SOL for fees or not enough (m)USDC | `solana balance -u devnet`; check the token account |
+| `AccountNotFound` / missing token account | Associated token account not created | Use the SDK's high-level `send.*` calls (they create ATAs) |
+| `Transaction simulation failed` | Program rejected the instruction | Read the program logs in the error; check market state (expired? resolved?) |
+| Resolve fails | Called before `end_ts`, or wrong authority key | Check `end_ts` vs now; the signer must be the market creator |
+| Buy fails on a "live" market | Market expired, resolved, or < 60 s left | Check BR-14; refresh ladder |
+| Devnet works, mainnet doesn't | Wrong mint / RPC / cluster in env | Compare env values (names only, never print the secrets) |
+| Pyth price stale | Stream disconnected | Check worker logs for reconnects; E-16 |
+| Hydration error in Next.js | Server and browser render different content (often wallet state or dates) | Render wallet/date-dependent parts client-side only |
+| Works on laptop, broken on phone | Viewport, fixed widths, in-app browser limits | Test at 375 px in DevTools, then in Phantom's mobile browser |
+| CI fails but local passes | Missing env var in CI, lockfile out of date, OS path differences | Read the first failing step's log; run `pnpm install --frozen-lockfile` locally |
+
+When a failed deploy produces a long log, look at the **first** error, not the last.
+
+---
+
+## 7. Useful commands (Windows / PowerShell)
+
+| Purpose | Command |
+|---|---|
+| Versions | `node -v`, `pnpm -v`, `git --version`, `solana --version` |
+| Run web app (phone-accessible) | `pnpm --filter web dev -- -H 0.0.0.0` |
+| Laptop's Wi-Fi IP | `ipconfig` → "IPv4 Address" |
+| Run all tests | `pnpm test` |
+| Lint / build | `pnpm lint`, `pnpm build` |
+| Devnet balance | `solana balance -u devnet -k .\keys\devnet-authority.json` |
+| Look up a transaction | Paste the signature into the Solana explorer (set to devnet or mainnet) |
+| What's staged in git | `git status`, `git diff --staged` |
+| Is `.env` ignored? | `git check-ignore .env` (should print `.env`) |
+| Who's using port 3000 | `netstat -ano \| findstr :3000` |
+
+---
+
+## 8. Bug log
+
+| # | Date | Feature | Bug | Root cause | Fix commit | Approved |
+|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — |
+
+---
+
+# Part D — Landing page & frontend tooling
+
+> Source: formerly `BUILD.md Part D`
+
+> A practical guide to presenting a hackathon project (landing page → working app → technical proof) and to the frontend skills and tools that help build and test it. Part A–H is general guidance; **Part I applies it to Cushn**.
+>
+> | | |
+> |---|---|
+> | Status | v1.0 · Nov 17, 2026 · documentation only |
+> | Installs | **Nothing has been installed.** Every command below needs Benjamin's approval first (Part H) |
+> | Verified | Sources checked on Nov 17, 2026 (repo paths listed, official pages read). Commands can change — re-check before running |
+> | Related | `HACKATHON.md` (rules, judging) · `DESIGN.md Part C` (S-01 landing) · `DESIGN.md Part B` · `DESIGN.md Part A` · `DESIGN.md Part E` · `DESIGN.md Part G` · `TDD.md` · `BUILD.md Part A` |
+>
+> **Labels:** **FACT** (checked source) · **RECOMMENDATION** · **ASSUMPTION** · **UNVERIFIED** (couldn't confirm)
+
+---
+
+
+---
+
+## A. Presentation architecture: pitch, proof, evidence
+
+```mermaid
+flowchart LR
+  L[Landing page<br/>THE PITCH] --> APP[Main application<br/>THE PROOF]
+  L --> EV[Technical evidence<br/>CREDIBILITY]
+  APP --> EV
+```
+
+### A.1 Landing page — the pitch
+Its only job is to convince a visitor to explore the product. It communicates:
+- What we built
+- What problem it solves and who has it
+- Why the problem matters
+- How the solution works
+- What makes it different
+- Why the technology is interesting
+- What results or impact it delivers (real numbers only)
+- How judges can try it
+
+### A.2 Main application — the proof
+Where judges and users actually use the working product. Typical areas (include only what the project really has): dashboard, core functionality, analytics, portfolio, AI features, Web3 features, settings.
+
+### A.3 Technical evidence — credibility
+Ways a public presentation can show the build is real:
+- System architecture diagram
+- APIs and integrations used
+- AI models (if any)
+- Smart contracts / programs and their addresses
+- Blockchain infrastructure (RPC, oracles, networks)
+- Database design
+- Automation, background jobs, AI agents
+- Key technical decisions and trade-offs
+- Public GitHub repository
+- Live demo and on-chain transactions anyone can check
+
+### A.4 Landing page vs marketing website
+
+| | Landing page | Marketing website |
+|---|---|---|
+| Shape | One focused page | Many pages |
+| Goal | One primary action ("Launch app") | Serve many audiences: pricing, blog, docs, careers, support |
+| Build time | Hours | Days–weeks |
+| Fit for a hackathon MVP | **Usually the right choice** | Usually wasted effort |
+
+**Why a single landing page wins at a hackathon:** judges have minutes, not hours; every extra page is time not spent on the product; and one page with one action is easier to make polished and reliable.
+
+---
+
+## B. Landing page structure
+
+Guideline: a judge should be able to grasp the project's value in roughly **30–60 seconds** of scrolling. That's a target for clarity, not a guaranteed outcome.
+
+| # | Section | Purpose | Communicates | Possible content | Audience | Leads to |
+|---|---|---|---|---|---|---|
+| 1 | Navigation & branding | Orientation | Who this is; how to get in | Logo, 2–4 anchor links, **Launch app** button | Everyone | Hero |
+| 2 | Hero | Instant understanding | One-line value + primary action | Headline, sub-line, primary CTA, secondary "Watch demo", one product visual | Judges, users | Problem |
+| 3 | Problem | Make the pain real | Who suffers, how often, how much | A person + a moment, one number, a simple illustration | Judges | Solution |
+| 4 | Solution | The answer in one breath | What it does in one sentence | Short statement + product screenshot | Judges, users | Demo |
+| 5 | Product demonstration | Show, don't tell | It works | 30–90 s video or GIF of the main journey; or an embedded live widget | Judges | Features |
+| 6 | Key features | The 3–4 things that matter | Capabilities, each tied to a benefit | Feature cards (icon + title + one line) | Users | How it works |
+| 7 | How it works | Lower the learning cost | The steps a user takes | 3–4 numbered steps | Users, judges | Architecture |
+| 8 | Architecture & technical explanation | Credibility | How it's built and why | One diagram, short notes on key decisions | Technical judges, sponsors | Stack |
+| 9 | Technology stack | Sponsor alignment | Which tools/sponsor tech are used and how | Logos or a table with "what it does in our app" | Sponsor judges | Results |
+| 10 | Results & impact | Evidence | Real traction or test results | Live stats, user counts, transactions — never invented | Judges | Resources |
+| 11 | GitHub & technical resources | Let experts verify | Where to dig deeper | Repo, docs, contract/program addresses, proof pages | Technical judges | Final CTA |
+| 12 | Final call to action | Convert | "Try it now" | Big Launch app button + how to try without risk | Everyone | Footer |
+| 13 | Footer | Close cleanly | Links and credits | Team, X, GitHub, licence, hackathon name | Everyone | — |
+
+Not every project needs all 13. Merge sections when content is thin (e.g. features + how it works).
+
+---
+
+## C. The judge experience
+
+```mermaid
+flowchart LR
+  A[Receive link] --> B[Open landing page] --> C[Understand problem] --> D[Understand solution] --> E[See demo] --> F[Explore architecture] --> G[Launch app] --> H[Use the product]
+```
+
+| Stage | The judge should understand… |
+|---|---|
+| Receive link | It's a named project for this hackathon and track |
+| Open landing page | Within seconds: what it is and who it's for |
+| Problem | That the problem is real and specific |
+| Solution | What the product does, in one sentence |
+| Demo | That it actually works end to end |
+| Architecture | That the build is real and uses the sponsor tech properly |
+| Launch app | How to get in without friction |
+| Use the product | The main journey works for them, now |
+
+**Usability requirements**
+- Clear navigation; an obvious **Launch app** button in the header and at the end
+- Every link works (no `#` placeholders)
+- The demo is accessible: captions, keyboard, works on a phone
+- No misleading claims and no fake functionality
+- No unnecessary registration barriers (let judges look before connecting or signing up)
+- Limitations are explained honestly
+- The app loads reliably from the landing page every time
+
+**The landing page sells the product. The application proves the product.**
+
+---
+
+## D. Frontend design and development tools
+
+Three kinds of things appear below, and they are not interchangeable:
+- **Skills** — reusable instructions/expertise an agent loads (e.g. `frontend-design`).
+- **MCP servers** — connections that give an agent new abilities (e.g. control a browser).
+- **Component libraries** — ready-made UI code to adapt (e.g. 21st.dev).
+- **Project docs** — your own requirements, which always win over generic guidance.
+
+### D.A 21st.dev
+
+| | |
+|---|---|
+| What it is | **FACT:** a catalog of React/shadcn-style UI components, themes and templates, with a CLI (`@21st-dev/cli`, binary `21st`) and an MCP server for coding agents. The CLI replaces the older `@21st-dev/magic` package |
+| Role | Source of UI components and inspiration |
+| Use it for | Hero sections, navigation, cards, bento grids, pricing sections, dashboards, forms, buttons, footers |
+| Don't use it for | Backend logic, database design, business rules, money maths |
+| Keep the design system consistent | Treat every component as raw material: restyle it to your tokens (colours, type, radius, spacing), replace its copy with your UX-writing keys, delete unused variants, and re-check accessibility. Never paste components with their own colour palettes side by side |
+| Auth | **FACT:** requires a 21st.dev login (`npx @21st-dev/cli login`) or an API key from 21st.dev |
+
+**Installation reference**
+
+| Source | Command | Status |
+|---|---|---|
+| Your notes | `npx @21st-dev/cli@latest init --client claude` | **FACT:** matches the official 21st MCP page. Supported `--client` values listed there: `cursor`, `claude`, `codex`, `vscode`, `devin` (`windsurf` is an alias). Use the value that matches your actual agent |
+| Official docs | `21st init --client claude --write` | **FACT:** `--write` saves the config; without it the CLI prints the config. For Claude it writes `.mcp.json` |
+| Optional | `npx @21st-dev/cli install-skill` | **FACT:** installs 21st's own skills globally |
+
+**Prompt — find and adapt components**
+> Read `DESIGN.md Part B`, `DESIGN.md Part A` and `DESIGN.md Part C` S-01. Search 21st.dev for 3 candidate components for the [hero / how-it-works / footer] section. For each, explain why it fits our layout and what you'd change. Don't install anything yet. After I pick one, adapt it to our tokens and copy keys, remove anything we don't use, and check it against `DESIGN.md Part F`.
+
+### D.B Chrome DevTools MCP
+
+| | |
+|---|---|
+| What it is | **FACT:** an official MCP server + CLI from the ChromeDevTools team (Apache-2.0) that lets a coding agent control and inspect a live Chrome browser |
+| Abilities | **FACT:** read console messages (with source-mapped stack traces), inspect network requests, take screenshots, record performance traces and get insights, automate clicks and input (via Puppeteer). It also ships skills for accessibility, LCP, memory leaks and troubleshooting |
+| Responsive testing | **ASSUMPTION:** viewport resizing/emulation isn't listed on the main page; confirm in its tool list before relying on it |
+| Workflow | Build UI → open in browser → inspect → test → find issues → fix → retest |
+
+```mermaid
+flowchart LR
+  B[Build UI] --> O[Open in Chrome] --> I[Inspect console + network] --> T[Test interactions + screenshots] --> F[Find issues] --> X[Fix] --> R[Retest] --> I
+```
+
+**Installation reference — pick ONE approach, not both**
+
+| Approach | Command | Status |
+|---|---|---|
+| Plugin (installs the MCP server **and** its skills) | `/plugin marketplace add ChromeDevTools/chrome-devtools-mcp` then `/plugin install chrome-devtools-mcp@chrome-devtools-plugins` | **FACT:** listed in the official README for Claude Code |
+| MCP only (from your notes) | `claude mcp add chrome-devtools --scope user npx chrome-devtools-mcp@latest` | **UNVERIFIED:** not on the README. Claude Code usually separates the command with `--` (`claude mcp add chrome-devtools --scope user -- npx -y chrome-devtools-mcp@latest`). Check `claude mcp add --help` before running |
+
+Installing both creates two copies of the same server. Choose the plugin if you want the bundled skills; choose MCP-only if you want just the tools.
+
+**Verify:** run `/mcp` in Claude Code and confirm `chrome-devtools` is connected, then ask it to open `http://localhost:3000` and read the console.
+
+**Security (FACT from the README, plus our rules)**
+- The server exposes browser content to the agent, which can read or change data in the browser. **Use a separate Chrome profile** (or Chrome for Testing) with **no real wallets, no logged-in accounts, no seed phrases**. For Cushn: a devnet-only test wallet.
+- Performance tools may send trace URLs to Google's CrUX API — disable with `--no-performance-crux`.
+- Usage statistics are on by default — opt out with `--no-usage-statistics` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS`.
+- It checks npm for updates — disable with `CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS`.
+- Officially supports Google Chrome and Chrome for Testing only.
+
+### D.C frontend-slides
+
+| | |
+|---|---|
+| What it is | A skill for full-screen, slide-by-slide web experiences. **FACT:** the ECC repo describes it as HTML slide decks and PPTX-to-web presentation workflows |
+| Good for | Full-screen product storytelling, pitch presentations, animated feature explanations, interactive reports, onboarding tutorials, presentation-style landing pages |
+| Not for | Normal dashboards, standard nav bars, forms and login screens, ordinary product cards, CRUD apps |
+| Difference | Presentation storytelling = one idea per screen, advanced by the viewer like a deck. Normal websites = free scrolling, navigation, forms and state |
+| Source | `https://github.com/affaan-m/ECC/tree/main/.agents/skills/frontend-slides` (your link) — **FACT:** exists. The fuller version is `skills/frontend-slides/` in the same repo |
+| Companion files | **FACT:** the full version includes `STYLE_PRESETS.md`, `animation-patterns.md`, `html-template.md`, `viewport-base.css`, and **scripts** `scripts/export-pdf.sh`, `scripts/extract-pptx.py` — read both scripts before use |
+| Install | `npx skills add https://github.com/affaan-m/ECC --skill frontend-slides` — **FACT:** valid syntax for the `skills` CLI (Vercel's open agent-skills installer). ECC's own README documents other routes (`npx ecc-universal…`, `/plugin marketplace add https://github.com/affaan-m/ECC`, or copying a folder into `~/.claude/skills/`) |
+
+### D.D frontend-patterns
+
+| | |
+|---|---|
+| What it is | **FACT:** an ECC skill for React and Next.js patterns |
+| Role | Everyday app interfaces: components, state, data fetching, forms, routing. Prefer it over frontend-slides for anything that isn't a full-screen presentation |
+| Source | **FACT:** `skills/frontend-patterns/SKILL.md` in `affaan-m/ECC` (also `.agents/skills/frontend-patterns/`) |
+| Install | Your notes give no command. By the same `skills` CLI pattern it would be `npx skills add https://github.com/affaan-m/ECC --skill frontend-patterns` — **UNVERIFIED for this specific skill**; run `npx skills add https://github.com/affaan-m/ECC --list` first to confirm the name |
+
+### D.E remotion-video-creation
+
+| | |
+|---|---|
+| What it is | A skill for **video and timeline-based visuals** built with Remotion (videos written in React), not ordinary website interactions |
+| Good for | Cinematic hero videos, product demonstrations, scroll-controlled video sequences, 3D showcases, animated explanations, feature demos, animated charts, captions, background videos, mobile app demos |
+| Use CSS/JS instead for | Hover effects, button animations, navbar animations, simple transitions, loading animations, normal scroll reveals |
+| Combination | **Remotion** makes the video/timeline · **CSS/JS** handles normal UI interactions · **scroll integration** links scroll position to a video timeline when it's justified |
+| Source | `https://github.com/affaan-m/ECC/tree/main/skills/remotion-video-creation` — **FACT:** exists. Contains `SKILL.md`, ~27 rule files (animations, captions, charts, transitions, audio, 3D…) and example `.tsx` assets |
+| Install | `npx skills add https://github.com/affaan-m/ECC --skill remotion-video-creation` |
+| Licence note | **UNVERIFIED:** Remotion itself has its own licence terms (free for individuals and small teams, paid above a company size). Check remotion.dev/license before shipping commercially |
+
+### D.F banner-design
+
+| | |
+|---|---|
+| What it is | **FACT:** a skill that designs banners for social media, ads, website heroes and print, offering several art-direction options with CSS-built, supplied or optionally generated visuals. MIT licence |
+| Principles | **Attention** (stop the scroll) · **Emotion** (make them feel the problem/benefit) · **Focus** (one message) · **Understanding** (readable in seconds) · **Action** (one clear next step) |
+| Good for | Hero banners, promotional banners, product banners, feature banners, CTA banners, event banners, announcement banners, blog headers — and X/LinkedIn covers |
+| Not for | Whole application architecture, full websites, video |
+| Source | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/main/.claude/skills/banner-design` — **FACT:** exists (`SKILL.md` + `references/banner-sizes-and-styles.md`); it says it's self-contained and needs no scripts |
+| Note | Its style list includes gradients, glassmorphism and neon — Cushn's brand rules forbid those (`DESIGN.md Part A` §3). Always point it at our brand doc |
+| Install | `npx skills add https://github.com/nextlevelbuilder/ui-ux-pro-max-skill --skill banner-design` — syntax valid for the `skills` CLI; confirm the name with `--list`. The repo's main install (`uipro init --ai claude`) installs the whole UI UX Pro Max kit, not just this skill |
+
+### D.G frontend-design
+
+| | |
+|---|---|
+| What it is | **FACT:** Anthropic's official design-direction skill (Apache-2.0), in `anthropics/skills` at `skills/frontend-design/SKILL.md` (a copy also ships as a Claude Code plugin in `anthropics/claude-code`) |
+| Covers | Visual identity, colour, typography, layout, spacing, hero design, animation, interactions, responsive design, UX psychology, UI copy — with an explicit push away from generic "AI-looking" interfaces |
+| When | Early — before building screens or when redesigning — so the visual direction is set before components multiply |
+| Design vs engineering | It shapes *what it should look and feel like*. Engineering (state, data, accessibility mechanics, performance) still follows `TDD.md` and the component specs |
+| Install options | Claude Code: `/plugin marketplace add anthropics/skills` then install the skill · Other agents: `npx skills add https://github.com/anthropics/skills --skill frontend-design` (both reported by multiple skill directories; re-check on github.com/anthropics/skills) |
+| Already available? | **FACT:** it's available in Benjamin's Claude (chat) sessions as `frontend-design`. Claude Code needs its own install |
+
+---
+
+## E. Skill and tool selection guide
+
+| Skill / tool | Kind | Primary responsibility | Best use | Not intended for |
+|---|---|---|---|---|
+| frontend-design | Skill | Overall visual direction | Designing the website experience | Backend architecture |
+| 21st.dev | Component library + MCP | UI components and inspiration | Finding and adapting UI components | Business logic |
+| frontend-slides | Skill | Slide-like storytelling | Full-screen presentations | Ordinary dashboards |
+| frontend-patterns | Skill | Normal frontend patterns | Standard application interfaces | Video production |
+| remotion-video-creation | Skill | Video / timeline visuals | Cinematic demonstrations | Simple hover effects |
+| banner-design | Skill | Attention-focused visuals | Banners and promotional sections | Entire application architecture |
+| Chrome DevTools MCP | MCP server | Browser inspection and testing | QA, debugging, performance | Designing the UI |
+
+Order of authority when they disagree: **your project docs → design system → skill guidance → component defaults.**
+
+---
+
+## F. Recommended development workflow
+
+1. Understand the project and hackathon requirements (`HACKATHON.md`)
+2. Define the product's main functionality (PRD, SRS)
+3. Split landing-page and application responsibilities (Part A)
+4. Map the judge and user journeys (Part C, `PRODUCT.md Part B`)
+5. Set the visual direction (brand + design system; frontend-design skill)
+6. Define the landing page structure (Part B)
+7. **Build the actual application** (BUILD.md Part A features)
+8. Integrate components and visual assets that fit the design system
+9. Add animation/video only where it earns its place
+10. Inspect the live interface with browser tools
+11. Test mobile, tablet and desktop layouts
+12. Fix visual and functional problems
+13. Test the full judge journey end to end
+14. Verify the live demo and every piece of technical evidence
+
+> **The landing page never takes priority over the core product.** A beautiful pitch for a product that doesn't work loses.
+
+---
+
+## G. Prompt library
+
+Every prompt assumes the agent reads the project docs first and invents nothing.
+
+**1. Design the hackathon landing page**
+> Read `HACKATHON.md`, `PRODUCT.md Part A`, `DESIGN.md Part A`, `DESIGN.md Part B` and `DESIGN.md Part C` S-01. Propose a landing page structure using Part B of `BUILD.md Part D`, keeping only sections we have real content for. Use only features that exist in BUILD_PLAN as approved. Show me the structure and copy plan before writing code.
+
+**2. Improve the hero**
+> Review the current hero against `DESIGN.md Part A` and the judge test "what is it, who is it for, how do I try it" in 5 seconds. Suggest 3 headline/sub-line/visual options using our tokens and copy rules. Don't add claims we can't prove.
+
+**3. Find 21st.dev components**
+> (See D.A prompt.)
+
+**4. Build a consistent design system**
+> Implement the tokens in `DESIGN.md Part B` §2–§3 as the Tailwind theme and CSS variables, then build components C-01, C-02, C-05, C-10, C-11, C-12, C-15 with every state on a `/dev/kit` page. Don't invent new colours or sizes; ask if something is missing.
+
+**5. Presentation-style storytelling (frontend-slides)**
+> Using the frontend-slides skill, draft a 6-slide HTML pitch that follows `DEMO_PLAN.md` (or, if it doesn't exist yet, the video structure in `HACKATHON.md` §10). Use only real data from `/stats` and real screenshots. Apply our brand rules, not the skill's default presets.
+
+**6. Cinematic product demo (Remotion)**
+> Using remotion-video-creation, plan a 30-second clip showing the cover flow (S-03 → S-04 → S-05 → S-06) with captions, built from real screen recordings. Keep it calm and on-brand (`DESIGN.md Part A`). Plan first; don't install anything without my approval.
+
+**7. High-impact banner (banner-design)**
+> Using banner-design, create 3 options for an X header (1500 × 500) and a README banner for Cushn. Follow `DESIGN.md Part A` exactly: dark ground, one amber accent, wordmark, one real number, no gradients/glass/neon.
+
+**8. Test the site with Chrome DevTools MCP**
+> Open `http://localhost:3000` in the test Chrome profile. Go through UF-02 from `PRODUCT.md Part B` using the devnet test wallet. Report console errors, failed network requests, and screenshots of each step. Don't change code yet — give me a list of issues with severity per `DESIGN.md Part G`.
+
+**9. Check mobile, tablet and desktop**
+> Check every screen touched by this feature at the sizes in `DESIGN.md Part G` §2. Screenshot each. List overflow, clipping, tap-target and focus problems, and the fix you propose.
+
+**10. Inspect errors and network requests**
+> Reproduce [problem] in the browser. Capture console output and the failing network request (URL, status, response body — redact keys). Then follow `BUILD.md Part C` §3 and give me the fix report template.
+
+**11. Review the full judge journey**
+> Act as a hackathon judge with 3 minutes and no wallet funds. Start from the live link and follow Part C. At each stage, say what you understood, what confused you, and any broken link, misleading claim or fake feature. Then rate the experience against `HACKATHON.md` §3.
+
+---
+
+## H. Installation and security policy
+
+### H.1 Registry
+
+| Name | Category | Source | Install command | Target agent | Installed | Verification (Nov 17) | Dependencies | Security notes |
+|---|---|---|---|---|---|---|---|---|
+| frontend-design | Skill | github.com/anthropics/skills · `skills/frontend-design` | `/plugin marketplace add anthropics/skills` or `npx skills add https://github.com/anthropics/skills --skill frontend-design` | Claude Code | ❌ (available in chat only) | Path confirmed by several directories; official Anthropic repo | None | Instructions only (SKILL.md + licence) |
+| Chrome DevTools MCP | MCP server (+ skills via plugin) | github.com/ChromeDevTools/chrome-devtools-mcp | Plugin route (FACT) or `claude mcp add …` (UNVERIFIED form) | Claude Code | ❌ | README read | Node, Google Chrome | Agent can read/modify browser data → separate profile, test wallet only; disable CrUX, usage stats, update checks if wanted |
+| 21st.dev | Component library + MCP | 21st.dev · npm `@21st-dev/cli` (MIT) | `npx @21st-dev/cli@latest init --client claude` (+ `--write`) | Claude Code | ❌ | Official MCP page + help docs read | Node, 21st account / API key | API key in env/config — never commit `.mcp.json` if it contains a key; components are third-party code — review before adding |
+| frontend-slides | Skill | github.com/affaan-m/ECC · `skills/frontend-slides` (MIT) | `npx skills add https://github.com/affaan-m/ECC --skill frontend-slides` | Claude Code | ❌ | Folder and files listed | Python (for PPTX script), shell | Contains `export-pdf.sh` and `extract-pptx.py` — read before running |
+| frontend-patterns | Skill | github.com/affaan-m/ECC · `skills/frontend-patterns` | Not given in source; confirm with `npx skills add … --list` | Claude Code | ❌ | Folder listed | None seen | Instructions only (SKILL.md) |
+| remotion-video-creation | Skill | github.com/affaan-m/ECC · `skills/remotion-video-creation` | `npx skills add https://github.com/affaan-m/ECC --skill remotion-video-creation` | Claude Code | ❌ | Folder and files listed | Remotion, React, ffmpeg (for rendering) | Example `.tsx` files only; Remotion licence terms apply |
+| banner-design | Skill | github.com/nextlevelbuilder/ui-ux-pro-max-skill · `.claude/skills/banner-design` (MIT) | `npx skills add https://github.com/nextlevelbuilder/ui-ux-pro-max-skill --skill banner-design` | Claude Code | ❌ | SKILL.md header read: self-contained, no scripts | None (optional image generation) | Its default styles conflict with our brand — always point it to our brand doc |
+| `skills` CLI | Installer | Vercel `vercel-labs/skills` (npm `skills`) | `npx skills add <source> --skill <name>` | Many agents | n/a | Official Vercel announcement + README | Node | Collects anonymous telemetry; disable with `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1`. Installs into project folders by default; `-g` for global |
+
+### H.2 Rules before any install
+1. Check the marketplace / directory page.
+2. Open the actual source repository.
+3. Read `SKILL.md` in full.
+4. Read every companion file and script.
+5. Check compatibility with Claude Code on Windows/PowerShell.
+6. Explain any risky permission or behaviour (network calls, file writes, telemetry, browser access).
+7. **Get Benjamin's approval.**
+
+- Never run an unknown install script without approval.
+- Never claim a skill or MCP is installed without checking (`/mcp`, the skills folder, or the plugin list).
+- Never commit config files that contain API keys.
+- Install into the project (default) unless it's genuinely needed everywhere.
+
+---
+
+## I. Applied to Cushn
+
+General guidance above; **confirmed project decisions** below come from the approved docs.
+
+### I.1 Decisions
+
+| Question | Answer | Label |
+|---|---|---|
+| Landing page needed? | **Yes** — it's S-01 at `/` in the same Next.js app (no separate site) | FACT (DESIGN.md Part C S-01, TDD §9.1) |
+| Separate marketing website? | **No** | RECOMMENDATION |
+| What's in the app (the proof)? | Positions → cover builder → review → transaction → my covers → redeem; public proof pages; public stats | FACT (DESIGN.md Part C) |
+| Technical evidence | Public repo, `/stats` (real traction, own wallets excluded), `/proof/[market]` for every resolution, pm-AMM program ID, transaction links, architecture diagram from TDD §6 | FACT |
+
+### I.2 What the judge should experience
+1. Open the link on any device → S-01 says "Liquidation cover for Solana perps" with a live cushion meter.
+2. Scroll: problem (one trader, one wick) → how it works (3 steps) → live stats → latest results with proof links.
+3. **Without a wallet:** open a proof page and the stats page — evidence first, no barrier.
+4. **Try it:** Launch app → connect → if no Jupiter position, use **Cover manually** on the **devnet demo** (free test USDC via the pm-AMM faucet) so a judge never has to spend money.
+5. Watch the 3-minute pitch video linked from the hero.
+
+### I.3 Proposed additions to S-01 (need approval, then update `DESIGN.md Part C` S-01 and `DESIGN.md Part E`)
+
+| Part B section | Today in S-01 | Proposal |
+|---|---|---|
+| 1 Nav | Wordmark + Connect | Add **Launch app** label for visitors (Connect stays for returning users) |
+| 3 Problem | — | One short block: a trader, a wick, a number |
+| 5 Demo | — | 30–60 s captioned GIF/video of the cover flow + "Watch the 3-min pitch" |
+| 8–9 Architecture & stack | — | Small diagram (TDD §6 simplified) + "Built on pm-AMM (Spark/PREDICT), Jupiter Perps, Pyth, OrbitFlare" with what each does |
+| 10 Results | Live stats | Keep — real numbers only |
+| 11 Resources | Footer links | Add repo, docs, program ID, proof pages |
+| 12 Final CTA | — | "Try it free on devnet" + Launch app |
+
+### I.4 Which skills and tools to use
+
+| Tool | For Cushn | When | Priority |
+|---|---|---|---|
+| frontend-design | Yes — check the landing and builder against our direction | Feature 4 (UI kit), Feature 18 (polish) | **Use** |
+| Chrome DevTools MCP | Yes — console/network checks and screenshots during every feature test; **separate Chrome profile + devnet wallet only** | From Feature 1 | **Use** |
+| frontend-patterns | Useful for Next.js state/data patterns | Features 5–11 | Optional |
+| 21st.dev | Only for landing sections (problem block, footer), restyled to our tokens | Feature 18 | Optional |
+| banner-design | X header, README banner, social cards, following our brand | Day 6 (submission prep) | Optional |
+| remotion-video-creation | Animated captions or cushion-meter clip for the pitch video — only after feature freeze | Day 6–7 | Optional, low |
+| frontend-slides | Not needed: we pitch by video, not a slide site | — | Skip |
+
+### I.5 MVP priority
+1. The app's main journey works on devnet, then mainnet (BUILD.md Part A, Features 1–19).
+2. S-01 as specified, with real stats and proof links.
+3. The S-01 additions in I.3 (problem, demo, stack, final CTA) — only after the core journey works.
+4. Banners and video polish last.
+
+### I.6 Not verified
+- The exact `claude mcp add` syntax for Chrome DevTools MCP (use the plugin route, or check `--help`).
+- Whether Chrome DevTools MCP exposes viewport emulation.
+- `npx skills add … --skill frontend-patterns` (no command in the source; confirm with `--list`).
+- Remotion licence terms for this use.
+- frontend-design install commands come from skill directories, not from a page on github.com/anthropics/skills itself.
+
+---
+
+# Part E — Feature guide
+
+> Filled in **after each approved feature** (Part B, Phase 5). Nothing has been built yet, so there are no entries.
+
+For each feature, add a section with: what it does · why it's needed · what happens when a user uses it · how it works behind the scenes · important files and how they fit · frontend ↔ backend communication · tables/APIs/services used · inputs and outputs · terms to know · limitations · what to know before demoing to judges.
+
+| Feature | Approved | Section |
+|---|---|---|
+| — | — | — |
+
