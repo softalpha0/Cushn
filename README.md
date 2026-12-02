@@ -146,7 +146,13 @@ Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never con
 | Web app (reachable from your phone on the same Wi-Fi) | `pnpm --filter web dev:lan` | `http://<your-laptop-IP>:3000` (find the IP with `ipconfig` → IPv4 Address) |
 | Production build | `pnpm build` | — |
 
-The worker arrives with Feature 7.
+**Worker** (needs `DATABASE_URL` in your shell or `apps/worker/.env`; see `.env.example`):
+
+```powershell
+pnpm --filter worker dev
+```
+
+Then open http://localhost:4000/health and http://localhost:4000/config.
 
 **pm-AMM proof scripts (devnet only, need `keys/devnet-authority.json` with devnet SOL and mUSDC):**
 
@@ -190,6 +196,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Phoenix test (Q-13) done; **Phoenix chosen as first venue**, Jupiter as fallback. Feature 4 done: 9 base UI components (button, chips, status badge, quote breakdown, cushion meter, sheet, toast, banner, tab bar) and a temporary `/dev/kit` page. |
 | Dec 2, 2026 | Feature 5 done: wallet connect (Phantom, Solflare, Backpack, Android mobile wallets) with the S-02 sheet, address menu, app shell with tab bar, and a devnet note. |
 | Dec 2, 2026 | Feature 6 done: `packages/perps-adapter` reads Phoenix positions (liquidation prices from the Phoenix SDK's margin maths) and Jupiter positions (estimated liquidation), served by `/api/positions`; real Positions screen. Found that Pyth Hermes now needs an API key. |
+| Dec 2, 2026 | Feature 7 built (in review): `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite. |
 
 ## Credits and disclosures
 
