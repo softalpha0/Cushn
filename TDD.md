@@ -530,7 +530,7 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 
 | Method & path | Purpose | Auth | Input | Response (200) | Errors |
 |---|---|---|---|---|---|
-| `GET /health` | Liveness | None | — | `{ ok, lastPythTs, lastSlot, cluster }` | 503 if DB/RPC down |
+| `GET /health` | Liveness | None | — | `{ ok, cluster, db, rpc, lastSlot, lastPythTs }` (built Feature 7) | 503 if DB/RPC down |
 | `GET /config` | Kill switch, caps, length menu | None | — | `{ buyingPaused, caps:{short,long,walletMarket}, lengths:[...] }` | — |
 | `GET /markets` | Live markets | None | `asset`, `direction`, `status=live` | `[{ pubkey, asset, direction, strike, endTs, yesPrice?, status }]` | 400 bad params |
 | `GET /markets/:pubkey` | One market | None | — | Market + status | 404 |
@@ -837,8 +837,8 @@ PYTH_HERMES_URL=
 | Piece | Host | Deploy |
 |---|---|---|
 | Web | Vercel | Push to `main` → production; PRs → preview URLs. **Project settings (Dec 1):** Root Directory `apps/web`, Framework Preset Next.js, build/output/install on defaults. Without these Vercel builds as a static site and fails with `STATIC_BUILD_NO_OUT_DIR`. Live: https://cushn-web-6euh.vercel.app |
-| Worker | Railway or Render | Push to `main` → deploy; health check `/health` |
-| DB | Neon or Supabase | Drizzle migrations run on worker deploy |
+| Worker | **Render, free Web Service** (decision Dec 2) | Build `corepack enable && pnpm install --frozen-lockfile`, start `pnpm --filter worker start`; health check `/health`. Free services sleep after ~15 min idle, so a free uptime pinger (UptimeRobot / cron-job.org) calls `/health` every 10 min (R-11) |
+| DB | **Neon** (decision Dec 2) | Plain SQL migrations (`packages/db/migrations/*.sql`, copied from §11.3) run on every worker start, once each (`_migrations` table); Drizzle schema mirrors them for typed queries. Tests use PGlite (in-memory Postgres) |
 | CI | GitHub Actions | install → lint → typecheck → test → build on every push |
 
 Rollback: redeploy the previous commit on Vercel/Railway; migrations are additive only during the hackathon. Recovery: re-index script rebuilds the DB from chain.
@@ -882,7 +882,7 @@ Rollback: redeploy the previous commit on Vercel/Railway; migrations are additiv
 | R-8 | Market count cost (v0.2 ladder ≈ 930 markets/day) | Budget blown | Solved by D-1: ≤ 10 new markets/day on mainnet |
 | R-9 | Thin seed → high price impact on 100-token buys | Cover looks expensive | **Confirmed Dec 1 (Q-3):** at $20 seed, 100 YES costs $81.63 (16× fair at 5%). Needs a decision on seed size / cover cap / budget before Feature 8 |
 | R-10 | Liquidation price computed wrong | Wrong strike suggested | Cross-check with jup.ag in Feature 6; show user the liq price to confirm |
-| R-11 | Free-tier worker sleeps | Missed touches | Always-on plan |
+| R-11 | Free-tier worker sleeps | Missed touches | Render free + uptime pinger every 10 min (Dec 2); resolver backfills from price history on wake (R-6). Upgrade to an always-on plan if pings prove unreliable |
 | R-12 | Deadline: too many features | Unfinished demo | Cut line in `BUILD.md Part A` |
 
 ---
