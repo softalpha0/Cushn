@@ -6,7 +6,7 @@
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, live on Vercel), and `pm-amm-client`, which runs a full pm-AMM market cycle on devnet (Feature 2, in review). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
+> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, live on Vercel), `pm-amm-client`, which runs a full pm-AMM market cycle on devnet (Feature 2), and `core`, all of Cushn's money and market maths with tests (Feature 3, in review). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
 
 ---
 
@@ -89,7 +89,7 @@ Details and reasoning: [`TDD.md`](TDD.md).
 
 ## Project structure
 
-Built so far: `apps/web` (Next.js landing page) and `packages/config` (shared TypeScript settings). The other folders below are planned and get created by the feature that needs them. Planned layout (`TDD.md` §5.1):
+Built so far: `apps/web` (Next.js landing page), `packages/config` (shared TypeScript settings), `packages/pm-amm-client` (pm-AMM wrapper and devnet scripts) and `packages/core` (maths). The other folders below are planned and get created by the feature that needs them. Planned layout (`TDD.md` §5.1):
 
 ```
 cushn/
@@ -166,7 +166,7 @@ Both refuse to run if `MARKETS_CLUSTER` is anything but `devnet`.
 | Type check (TypeScript strict) | `pnpm typecheck` |
 | Formatting (Prettier) | `pnpm format:check` (fix with `pnpm format`) |
 
-CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The `core` maths tests arrive with Feature 3.
+CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example).
 
 ## Known limitations
 
@@ -185,7 +185,8 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 1, 2026 | Hackathon starts. Docs committed, then `.gitignore`, `.env.example`, this README and `CLAUDE.md`. All application code is written from Dec 1 onward. |
 | Dec 1, 2026 | Feature 0 done: dev tools set up, devnet wallets funded, pm-AMM SDK tested with the official quickstart (created a devnet market and bought YES). |
 | Dec 1, 2026 | Feature 1 done: pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
-| Dec 1, 2026 | Feature 2 built (in review): `pm-amm-client` ran create → buy → resolve → redeem on devnet twice. Found that exactly-300 s markets fail (330 s minimum in practice) and that a $20 seed makes a 100-YES cover cost ~16× its fair price (seed-size decision pending). |
+| Dec 1–2, 2026 | Feature 2 done: `pm-amm-client` ran create → buy → resolve → redeem on devnet twice. Found that exactly-300 s markets fail (330 s minimum in practice) and that a $20 seed makes a 100-YES cover cost ~16× its fair price (seed-size decision pending). |
+| Dec 2, 2026 | Feature 3 built (in review): `packages/core` (liquidation estimate, strike grid, expiry schedule with a 330 s floor, cover size and caps, fees, basis gap), 30 tests, and a temporary `/dev/calc` page. |
 
 ## Credits and disclosures
 

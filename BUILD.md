@@ -57,7 +57,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 0 | Environment, repo, README v1 | Must | — | ✅ |
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ✅ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
-| 3 | `core` maths package with tests | Must | 1 | ⬜ |
+| 3 | `core` maths package with tests | Must | 1 | 🟦 |
 | 4 | Design tokens + base components | Must | 1 | ⬜ |
 | 5 | Wallet connect + network check | Must | 4 | ⬜ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
