@@ -149,8 +149,55 @@ export const copy = {
   'error.E-12': 'Too many requests. Try again in {s}s.',
   'error.badCoverLink':
     "That cover link isn't valid. Go back to your positions and tap Cover this.",
-  // Temporary (Feature 9 only): buying arrives in Feature 10. Remove this key then.
-  'builder.buySoon': 'Buying arrives in the next build.',
+
+  // §4 S-05 Review (DESIGN Part E)
+  'review.title': 'Review your cover',
+  'review.question': '{asset} touches {strike} before {time}',
+  'review.networkFee': 'Network fee',
+  'review.payoutNote': 'Paid out at the end time, not the moment price touches.',
+  'review.disclosureCheck':
+    'I understand cover pays at the end time, the pm-AMM is unaudited, and Cushn settles markets using Pyth prices.',
+  'review.readRisks': 'Read the risks',
+  'review.confirm': 'Confirm in wallet',
+  'review.waitingWallet': 'Waiting for your wallet…',
+
+  // §4 S-06 Transaction
+  'tx.pending': 'Confirming on Solana…',
+  'tx.successBuy': "You're covered. {payout} if {asset} hits {strike} before {time}.",
+  'tx.fail': "That didn't go through. No funds moved.",
+  'tx.slow': 'This is taking longer than usual. Check the explorer, or check again.',
+  'tx.tryAgain': 'Try again',
+  'tx.checkAgain': 'Check again',
+  'tx.done': 'Done',
+
+  // §5 Errors used by the buy flow
+  'error.E-02': 'You need {need} USDC. You have {have}. Nothing was sent.',
+  'error.E-04': 'Add about 0.01 SOL to pay network fees. Nothing was sent.',
+  'error.E-05': 'The price changed to {new}. Nothing was sent. Confirm the new price?',
+  'error.E-06':
+    'This market just closed to new cover. Nothing was sent. Pick another strike or length.',
+  'error.E-07': "That didn't go through. No funds moved. Try again.",
+
+  // S-13 How it works (DESIGN Part E §4 S-13 and §8 FAQ)
+  'howItWorks.title': 'How Cushn works',
+  'howItWorks.risksTitle': 'The risks, plainly',
+  'howItWorks.backToApp': 'Back to Cushn',
+  'faq.q1': 'Is this insurance?',
+  'faq.a1':
+    'No. Cover is a position in a prediction market that pays 1 USDC per cover if price touches your strike before the end time.',
+  'faq.q2': 'When do I get paid?',
+  'faq.a2': 'At the end time, even if price touched earlier. You redeem in My covers.',
+  'faq.q3': "What if I'm liquidated without the strike being touched?",
+  'faq.a3':
+    "Cover doesn't pay. That's why the builder shows the gap between your strike and liquidation price.",
+  'faq.q4': 'Who decides the result?',
+  'faq.a4':
+    'Cushn settles each market from Pyth prices using a fixed rule. Every result has a public proof page.',
+  'faq.q5': 'What are the risks?',
+  'faq.a5':
+    "The pm-AMM isn't audited, payouts wait until the end time, and Cushn settles markets. Amounts are capped while we're new.",
+  'faq.q6': 'What does it cost?',
+  'faq.a6': 'The price shown when you choose cover, plus a 2% fee and a tiny Solana network fee.',
 
   // Footer
   'footer.github': 'GitHub',

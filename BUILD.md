@@ -64,7 +64,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ✅ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
-| 10 | Buy flow + risk disclosure + tx status | Must | 9 | ⬜ |
+| 10 | Buy flow + risk disclosure + tx status | Must | 9 | 🟦 |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
 | 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
 | 13 | Redeem | Must | 12 | ⬜ |

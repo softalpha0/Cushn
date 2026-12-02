@@ -1,8 +1,18 @@
 import { AnchorProvider, Wallet } from '@anchor-lang/core';
 import { createHash } from 'node:crypto';
-import { CU, PmAmmClient, deriveMarketPda, type MarketAccount } from '@pm-amm/sdk';
-import { getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { ComputeBudgetProgram, Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { CU, PROTOCOL_DAO, PmAmmClient, deriveMarketPda, type MarketAccount } from '@pm-amm/sdk';
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  getAssociatedTokenAddressSync,
+} from '@solana/spl-token';
+import {
+  ComputeBudgetProgram,
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+  type TransactionInstruction,
+} from '@solana/web3.js';
 import { PM_AMM_PROGRAM_ID, USDC_BASE, type ClusterConfig } from './config';
 import { marketState, minOutput, quoteSwap, type MarketState } from './helpers';
 
@@ -243,6 +253,48 @@ export class CushnPmAmm {
         .catch(() => 0n),
     ]);
     return { lamports, usdcRaw };
+  }
+
+  /**
+   * Unsigned "buy YES" transaction for a trader to sign in their wallet (F-04). The trader pays
+   * the fee and any token-account rent; Cushn never signs or holds funds. Token accounts are
+   * created idempotently (YES, NO, and the DAO / creator fee accounts if missing).
+   */
+  async buildBuyYesTx(trader: PublicKey, q: BuyYesQuote, market: MarketAccount) {
+    const mint = market.collateralMint;
+    const yesMint = this.sdk.yesMint(q.market);
+    const noMint = this.sdk.noMint(q.market);
+    const wanted: [PublicKey, PublicKey][] = [
+      [yesMint, trader],
+      [noMint, trader],
+      [mint, PROTOCOL_DAO],
+    ];
+    if (!market.authority.equals(trader)) wanted.push([mint, market.authority]);
+    const atas = wanted.map(([m, owner]) => getAssociatedTokenAddressSync(m, owner, true));
+    const infos = await this.connection.getMultipleAccountsInfo(atas);
+    const pre: TransactionInstruction[] = [];
+    wanted.forEach(([m, owner], i) => {
+      if (!infos[i])
+        pre.push(createAssociatedTokenAccountIdempotentInstruction(trader, atas[i]!, owner, m));
+    });
+    const swap = await this.sdk.ix.swap({
+      signer: trader,
+      market: q.market,
+      direction: 'usdcToYes',
+      amountIn: q.usdcInRaw,
+      minOutput: q.minYesRaw,
+      creatorAuthority: market.authority,
+      collateralMint: mint,
+    });
+    const { blockhash, lastValidBlockHeight } =
+      await this.connection.getLatestBlockhash('confirmed');
+    const tx = new Transaction({ feePayer: trader, blockhash, lastValidBlockHeight }).add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
+      ...pre,
+      swap,
+    );
+    const rent = pre.length > 0 ? await this.connection.getMinimumBalanceForRentExemption(165) : 0;
+    return { tx, lastValidBlockHeight, newAccounts: pre.length, rentLamports: rent * pre.length };
   }
 
   /** Add liquidity (whole USDC). */

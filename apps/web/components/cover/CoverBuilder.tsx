@@ -17,18 +17,33 @@ import {
 } from 'core';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { ChipGroup, type ChipOption } from '@/components/ui/ChipGroup';
 import { CushionMeter } from '@/components/ui/CushionMeter';
 import { QuoteBreakdown, type QuoteState } from '@/components/ui/QuoteBreakdown';
 import { useConnectSheet } from '@/components/wallet/WalletProviders';
+import { ReviewSheet } from './ReviewSheet';
 import { StrikeStepper } from './StrikeStepper';
+import { TxStatus } from './TxStatus';
 import { t } from '@/lib/copy';
 import { lengthForExpiry, parseCoverTarget, toDecimal } from '@/lib/cover';
 import { formatPrice, formatTime, formatUsd } from '@/lib/format';
+import {
+  type PendingBuy,
+  type TxState,
+  acceptDisclosure,
+  checkSignature,
+  clearPending,
+  hasAcceptedDisclosure,
+  loadPending,
+  nowMs,
+  prepareBuy,
+  savePending,
+  signAndSend,
+} from '@/lib/buy';
 import { useNow } from '@/lib/useNow';
 import {
   WorkerError,
@@ -78,8 +93,9 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
   const direction = marketDirection(side);
   const now = useNow(1_000);
   const queryClient = useQueryClient();
-  const { publicKey, signMessage, connected } = useWallet();
+  const { publicKey, signMessage, signTransaction, connected } = useWallet();
   const openConnect = useConnectSheet();
+  const router = useRouter();
 
   const prices = useQuery({
     queryKey: ['prices'],
@@ -108,6 +124,46 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
   const [gapAccepted, setGapAccepted] = useState(false);
   const [open, setOpen] = useState<OpenState>({ kind: 'idle' });
   const [announce, setAnnounce] = useState<'polite' | 'off'>('off');
+
+  // S-05 / S-06 buy flow state
+  const [review, setReview] = useState<{
+    costRaw: bigint;
+    firstTime: boolean;
+    feeLamports: number | null;
+    error: string | null;
+    blocked: boolean;
+  } | null>(null);
+  const [waitingWallet, setWaitingWallet] = useState(false);
+  const [tx, setTx] = useState<{ state: TxState; pending: PendingBuy } | null>(null);
+
+  // A refresh during "pending" resumes from the stored signature (S-06).
+  useEffect(() => {
+    const p = loadPending();
+    if (!p) return;
+    const id = setTimeout(() => setTx({ state: 'pending', pending: p }), 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Poll the signature every 2 s for up to 60 s (C-17).
+  const pendingSig = tx?.state === 'pending' ? tx.pending.signature : null;
+  useEffect(() => {
+    if (!pendingSig || !tx) return;
+    const sentAt = tx.pending.sentAt;
+    const id = setInterval(async () => {
+      try {
+        const st = await checkSignature(pendingSig);
+        if (st !== 'pending') {
+          if (st === 'success') clearPending();
+          setTx((cur) => (cur ? { ...cur, state: st } : cur));
+        } else if (Date.now() - sentAt > 60_000) {
+          setTx((cur) => (cur ? { ...cur, state: 'timeout' } : cur));
+        }
+      } catch {
+        /* network blip: try again next tick */
+      }
+    }, 2_000);
+    return () => clearInterval(id);
+  }, [pendingSig, tx]);
 
   // Suggested strike (BR-03) until the trader moves it.
   const suggested = useMemo(() => {
@@ -246,6 +302,115 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
           .slice(0, 3);
         setOpen({ kind: 'failed', message: t('error.E-09'), nearby });
       }
+    }
+  }
+
+  const usd = (raw: string | bigint) => formatUsd(BigInt(raw));
+
+  function errorText(
+    code: string,
+    extra: Record<string, string>,
+  ): { text: string; blocked: boolean } {
+    switch (code) {
+      case 'NOT_ENOUGH_USDC':
+        return {
+          text: t('error.E-02', {
+            need: usd(extra.needRaw ?? '0'),
+            have: usd(extra.haveRaw ?? '0'),
+          }),
+          blocked: true,
+        };
+      case 'NOT_ENOUGH_SOL':
+        return { text: t('error.E-04'), blocked: true };
+      case 'PRICE_CHANGED':
+        return { text: t('error.E-05', { new: usd(extra.newUsdcInRaw ?? '0') }), blocked: false };
+      case 'MARKET_CLOSED':
+        return { text: t('error.E-06'), blocked: true };
+      case 'BUYING_PAUSED':
+        return { text: t('banner.buyingPaused'), blocked: true };
+      default:
+        return { text: t('error.generic'), blocked: false };
+    }
+  }
+
+  async function openReview() {
+    if (!market || !quote.data || !publicKey) return;
+    const wallet = publicKey.toBase58();
+    const costRaw = BigInt(quote.data.usdcInRaw);
+    setReview({
+      costRaw,
+      firstTime: !hasAcceptedDisclosure(wallet),
+      feeLamports: null,
+      error: null,
+      blocked: false,
+    });
+    const r = await prepareBuy({
+      market: market.pubkey,
+      tokens: size.tokens,
+      wallet,
+      dryRun: true,
+    });
+    setReview((cur) => {
+      if (!cur) return cur;
+      if (r.ok) return { ...cur, feeLamports: r.feeLamports, costRaw: BigInt(r.quote.usdcInRaw) };
+      const e = errorText(r.code, r.extra);
+      return { ...cur, error: e.text, blocked: e.blocked };
+    });
+  }
+
+  async function confirmBuy() {
+    if (!review || !market || !publicKey || !signTransaction || waitingWallet || strike === null)
+      return;
+    setWaitingWallet(true); // double-tap protection: one request until the wallet returns
+    const wallet = publicKey.toBase58();
+    try {
+      const r = await prepareBuy({
+        market: market.pubkey,
+        tokens: size.tokens,
+        wallet,
+        shownUsdcInRaw: review.costRaw.toString(),
+      });
+      if (!r.ok || !r.tx) {
+        const e = r.ok ? errorText('', {}) : errorText(r.code, r.extra);
+        setReview((cur) =>
+          cur
+            ? {
+                ...cur,
+                error: e.text,
+                blocked: e.blocked,
+                // E-05: show the new price; the next tap confirms it.
+                costRaw:
+                  !r.ok && r.code === 'PRICE_CHANGED'
+                    ? BigInt(r.extra.newUsdcInRaw ?? cur.costRaw)
+                    : cur.costRaw,
+              }
+            : cur,
+        );
+        return;
+      }
+      const signature = await signAndSend(r.tx, signTransaction);
+      if (review.firstTime) acceptDisclosure(wallet);
+      const pending: PendingBuy = {
+        signature,
+        sentAt: nowMs(),
+        asset,
+        strike: formatPrice(asset, strike),
+        endTs: r.quote.endTs,
+        payout: formatUsd(BigInt(size.tokens) * 1_000_000n),
+      };
+      savePending(pending);
+      setReview(null);
+      setTx({ state: 'pending', pending });
+    } catch (e) {
+      const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+      const text = /reject|cancel|denied|declined/i.test(msg)
+        ? t('error.E-01')
+        : /Slippage|0x1777/.test(msg)
+          ? t('error.E-05', { new: '…' })
+          : t('error.E-07');
+      setReview((cur) => (cur ? { ...cur, error: text } : cur));
+    } finally {
+      setWaitingWallet(false);
     }
   }
 
@@ -409,13 +574,72 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
               {t('builder.refreshQuote')}
             </Button>
           ) : (
-            /* 🧪 Buying arrives in Feature 10. */
-            <Button fullWidth disabledReason={t('builder.buySoon')}>
-              {t('builder.review')}
+            <Button
+              fullWidth
+              disabledReason={
+                paused
+                  ? t('banner.buyingPaused')
+                  : gap?.warn && !gapAccepted
+                    ? t('builder.gapContinue')
+                    : undefined
+              }
+              disabled={state !== 'ready' && state !== 'refreshing'}
+              onClick={() => (connected ? void openReview() : openConnect())}
+            >
+              {connected ? t('builder.review') : t('landing.cta')}
             </Button>
           )}
         </div>
       </div>
+
+      {review && strike !== null && now !== null && quote.data && (
+        <ReviewSheet
+          open
+          onClose={() => !waitingWallet && setReview(null)}
+          asset={asset}
+          strike={strike}
+          endTs={quote.data.endTs}
+          now={now}
+          costRaw={review.costRaw}
+          payoutRaw={BigInt(size.tokens) * 1_000_000n}
+          feeLamports={review.feeLamports}
+          firstTime={review.firstTime}
+          waitingWallet={waitingWallet}
+          error={review.error}
+          blocked={review.blocked}
+          onConfirm={() => void confirmBuy()}
+        />
+      )}
+
+      {tx && (
+        <TxStatus
+          state={tx.state}
+          signature={tx.pending.signature}
+          successText={t('tx.successBuy', {
+            payout: tx.pending.payout,
+            asset: tx.pending.asset,
+            strike: tx.pending.strike,
+            time: now !== null ? formatTime(tx.pending.endTs, { now }) : '',
+          })}
+          onDone={() => {
+            clearPending();
+            setTx(null);
+            router.push('/positions');
+          }}
+          onRetry={() => {
+            clearPending();
+            setTx(null);
+            void quote.refetch();
+          }}
+          onCheckAgain={() =>
+            setTx((cur) =>
+              cur
+                ? { ...cur, state: 'pending', pending: { ...cur.pending, sentAt: nowMs() } }
+                : cur,
+            )
+          }
+        />
+      )}
     </div>
   );
 }

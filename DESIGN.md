@@ -614,6 +614,7 @@ C-18 sheet · Trader · Goal: check and sign.
 | Close | × | Back to S-04 | — | — | Disabled while waiting for wallet |
 
 Double-tap protection: confirm is disabled from first tap until the wallet returns.
+**Built Feature 10 (Dec 2):** "Read the risks" expands the S-13 risks/FAQ **inside the sheet** instead of navigating away (navigating would lose the builder's choices and the sheet; same text, same-tab rule kept). `/how-it-works` (S-13) also exists as a page. The disclosure is remembered per wallet on this device.
 **Responsive/A11y:** as C-10; checkbox label is the full sentence.
 
 ---

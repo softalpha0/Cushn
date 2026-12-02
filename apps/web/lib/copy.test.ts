@@ -23,8 +23,16 @@ describe('copy', () => {
     for (const [key, text] of Object.entries(copy)) expect(text.trim(), key).not.toBe('');
   });
 
+  // DESIGN Part E §8 FAQ #1 asks "Is this insurance?" only to answer "No"; that's the one exception.
+  const ALLOWED: Record<string, string[]> = { 'faq.q1': ['insurance'] };
+
   it('contains no banned words', () => {
     for (const [key, text] of Object.entries(copy)) {
+      if (ALLOWED[key]) {
+        for (const word of BANNED.filter((w) => !ALLOWED[key]!.includes(w)))
+          expect(text.toLowerCase(), `${key} uses "${word}"`).not.toContain(word);
+        continue;
+      }
       for (const word of BANNED)
         expect(text.toLowerCase(), `${key} uses "${word}"`).not.toContain(word);
     }
