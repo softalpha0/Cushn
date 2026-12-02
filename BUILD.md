@@ -64,7 +64,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ✅ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
-| 10 | Buy flow + risk disclosure + tx status | Must | 9 | 🟦 |
+| 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
 | 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
 | 13 | Redeem | Must | 12 | ⬜ |
@@ -365,6 +365,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 7 | ✅ Approved. Migrations ran on Neon from Benjamin's PC (`0001_init.sql`), then Render reused them (`[]`); worker live at https://cushn-worker.onrender.com (`/health` ok, `/config` ok); UptimeRobot pings `/health` every 5 min | `5cb6e6c` (review), `854b85e`, `449275d` (fixes) + approval commit |
 | Dec 2 | 8 | ✅ Approved. Real devnet market created by the keeper from Benjamin's PC via `/dev/keeper` (`CUTceap3q5weCyLFJejFJSZT1Dd1GxCFGNgGcZYc5Z2p`, SOL down 65.5, ends exactly 12:00:00 UTC, start price 1%); OFF_GRID refusal checked by hand; rate limit, too-close, low balance, concurrency and restart covered by automated tests (Benjamin chose shorter hand tests to move faster) | `98ad789` (review) + approval commit |
 | Dec 2 | 9 | ✅ Approved (option B: live-quote check moved to Feature 10, when test USDC is topped up). Benjamin opened the builder on his PC (prices refreshing, lengths, strike, coverage); Claude ran it for real at iPhone size against the devnet market (quote $2.48 for 100 YES, no overflow, no errors); AC-03/AC-04/AC-14 covered by tests | `575fa32` (review) + approval commit |
+| Dec 2 | 10 | ✅ Approved. First real devnet cover bought from Benjamin's PC: disclosure tick → wallet sign → "You're covered" (tx `ozCrF689…`, success, Cushn earned its 1% creator fee). That buy got 99.85 of 100 YES → bug 1 fixed (`43b494c`) and checked on the live market (old 99.16 vs new 100.00 YES after 60 s); a second hand-made buy with the fix was not reported. AC-18, E-01/E-02/E-04/E-05 and double-tap covered by tests | `efe6628` (review), `ebdf268`, `43b494c` + approval commit |
 
 ---
 
@@ -980,7 +981,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 
 | # | Date | Feature | Bug | Root cause | Fix commit | Approved |
 |---|---|---|---|---|---|---|
-| 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | pending |
+| 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
 
 ---
 
@@ -1412,6 +1413,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 7 · Database + worker skeleton | Dec 2 | [Feature 7](#guide-feature-7--database--worker-skeleton) |
 | 8 · Keeper | Dec 2 | [Feature 8](#guide-feature-8--keeper) |
 | 9 · Cover builder | Dec 2 | [Feature 9](#guide-feature-9--cover-builder) |
+| 10 · Buy flow | Dec 2 | [Feature 10](#guide-feature-10--buy-flow) |
 
 
 ---
@@ -1885,3 +1887,48 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Touched markets are hidden from Feature 12 on.
 
 **11. Before demoing to judges.** Start from a real position and tap Cover. Show the meter, switch lengths (watch the end time), and point at "You pay $X → Paid if hit $Y" refreshing live.
+
+## Guide: Feature 10 · Buy flow
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** "Review cover" → S-05 review sheet (first-time disclosure) → wallet signature → S-06 transaction screen. Also a server route `/api/buy-tx` that prepares an **unsigned** buy, and the `/how-it-works` page (S-13).
+
+**2. Why it's needed.** This is the moment a trader actually gets cover. Cushn never holds the money: the trader's wallet pays the pm-AMM pool directly.
+
+**3. What happens when a user interacts.** Review shows "SOL touches $X before T", the cost, payout and network fee. The first time, the trader must tick the disclosure ("Read the risks" opens the FAQ in the sheet). Confirm → the wallet asks to sign → "Confirming on Solana…" → "You're covered. $100 if SOL hits $X before T." with an Explorer link. Refreshing during confirming resumes. Errors: wallet reject (E-01), short USDC (E-02, shows need vs have), short SOL (E-04), price moved > 1% (E-05, confirm again), market closed (E-06), failed tx (E-07).
+
+**4. How it works behind the scenes.**
+- `/api/buy-tx` re-quotes, checks the kill switch (fails closed), market still open (≥ 60 s), balances, and builds the swap plus any missing token accounts (trader's YES/NO; DAO/creator fee accounts) with the trader as fee payer.
+- The browser asks the wallet to **sign only**, then sends to the markets cluster itself (a wallet's own send would use its selected network).
+- **Bug 1 fix:** quotes price the input for now + 60 s and the on-chain minimum is the full token count, so a buy pays exactly what it promised or fails.
+- The disclosure is remembered per wallet in localStorage; the pending signature lives in sessionStorage.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/app/api/buy-tx/route.ts` | Checks + unsigned transaction |
+| `apps/web/lib/buy.ts` | prepare / sign+send / status / storage helpers |
+| `apps/web/components/cover/ReviewSheet.tsx` · `TxStatus.tsx` · `RisksList.tsx` | S-05, S-06, risks |
+| `apps/web/app/how-it-works/page.tsx` | S-13 |
+| `packages/pm-amm-client/src/client.ts` | `buildBuyYesTx`, `quoteBuyYesFromAccount` (60 s grace) |
+| `apps/web/components/cover/buy.test.tsx` | AC-18, balance block, double tap, tx states |
+
+**6. Frontend ↔ backend.** Browser → `/api/buy-tx` (dry run on open, real on confirm) → wallet signs → browser → Solana devnet RPC → polls the signature every 2 s (max 60 s).
+
+**7. Services.** Solana devnet RPC, pm-AMM program, the worker's `/config` (kill switch).
+
+**8. Inputs and outputs.** Input: market, token count, wallet. Output: a confirmed buy transaction; the trader holds N YES tokens.
+
+**9. Terms.**
+- **Unsigned transaction:** prepared by the server, made valid only by the wallet's signature.
+- **Fee payer:** whoever pays the network fee (the trader).
+- **Token account (ATA):** where a wallet holds a token; created once, with a small refundable rent.
+
+**10. Limitations.**
+- "View cover" on success arrives with My covers (Feature 11).
+- The per-wallet-per-market cap (BR-07, 1,000) needs the indexer (Feature 11).
+- Prices come from Phoenix; some networks (Benjamin's hotspot) can't reach it locally, while the deployed app is unaffected.
+- The phone test needs Render `AUTHORITY_KEYPAIR` and Vercel `NEXT_PUBLIC_WORKER_URL`.
+
+**11. Before demoing to judges.** Buy live: show the disclosure, sign in the wallet, then open the Explorer link. It shows the trader's USDC going into the pool and Cushn earning its 1% creator fee.
