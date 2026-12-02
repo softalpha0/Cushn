@@ -56,7 +56,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 |---|---|---|---|---|
 | 0 | Environment, repo, README v1 | Must | — | ✅ |
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ✅ |
-| 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | 🟦 |
+| 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
 | 3 | `core` maths package with tests | Must | 1 | ⬜ |
 | 4 | Design tokens + base components | Must | 1 | ⬜ |
 | 5 | Wallet connect + network check | Must | 4 | ⬜ |
@@ -355,6 +355,7 @@ A feature is ✅ only when all of these are true:
 |---|---|---|---|
 | Dec 1 | 0 | ✅ Approved. All tools verified on Benjamin's PC; devnet authority + trader wallets funded; pm-AMM quickstart created a devnet market and bought YES; repo files pushed to `claude/relaxed-ride-hmo9gk` | `1a00a63`, `59ae013`, + Feature 0 completion commit |
 | Dec 1 | 1 | ✅ Approved. Landing page live at https://cushn-web-6euh.vercel.app; CI green; tested on laptop, phone and Vercel | `c255a7e` (review) + approval commit |
+| Dec 2 | 2 | ✅ Approved. Full create → buy → resolve → redeem cycle ran twice on Benjamin's PC (authority wallet) and twice in the cloud; Q-3 measured; 330 s minimum found | `0343480` (review) + approval commit |
 
 ---
 
@@ -1394,6 +1395,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 |---|---|---|
 | 0 · Environment, repo, README v1 | Dec 1 | [Feature 0](#guide-feature-0--environment-repo-readme-v1) |
 | 1 · Monorepo skeleton + landing page | Dec 1 | [Feature 1](#guide-feature-1--monorepo-skeleton--landing-page) |
+| 2 · pm-AMM proof script | Dec 2 | [Feature 2](#guide-feature-2--pm-amm-proof-script) |
 
 
 ---
@@ -1488,3 +1490,48 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - `next dev` creates `apps/web/AGENTS.md` (notes for AI tools); it's git-ignored on purpose.
 
 **11. Before demoing to judges.** Say plainly that the Connect button and the meter are placeholders at this stage. The zero stats are real.
+
+---
+
+## Guide: Feature 2 · pm-AMM proof script
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** `packages/pm-amm-client`, Cushn's own wrapper around the official pm-AMM SDK, plus two devnet-only scripts: `demo` (one full market lifecycle) and `measure` (cover cost by seed size).
+
+**2. Why it's needed.** Buying, resolving and redeeming through the pm-AMM *is* the product and the bounty requirement. This was the riskiest unknown, now proven from our own code.
+
+**3. What happens when you run `pnpm --filter pm-amm-client demo`.** Using the authority wallet, it creates a 6-minute market seeded with 20 mUSDC at 10% YES, quotes and buys 100 YES, waits for the end, resolves YES (only the creator can, only after the end), and redeems the YES for mUSDC at 1:1. Each step prints an explorer link.
+
+**4. How it works behind the scenes.**
+- `CushnPmAmm` (in `client.ts`) wraps the SDK's `send.*` calls: `createMarket` (create + seed in one transaction), `deposit`, `quoteBuyYes`, `buyYes`, `resolve`, `redeem` (the SDK calls it `claimWinnings`), plus `balances`.
+- **Quotes:** pm-AMM swaps are priced by *USDC in*, but Cushn sells cover by *YES tokens*. `quoteBuyYes(tokens)` searches for the smallest USDC amount that buys at least N YES, using the pm-AMM team's official quote helper (`helpers.ts`, MIT licence, copied with credit). It includes the 2% fee and the time decay of liquidity.
+- **Safety rails:** the scripts refuse to run unless the cluster is devnet; market inputs are checked before any transaction (name length, duration ≥ 330 s, price 1–99%, seed > 0); the key file is read from `keys/` and never printed.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `src/client.ts` | The wrapper and the token-based quote |
+| `src/helpers.ts` | Official pm-AMM quote maths (copied, MIT) |
+| `src/config.ts` | Program ID, devnet/mainnet USDC mints, explorer links |
+| `src/script-utils.ts` | Loads the key, enforces devnet only |
+| `src/demo.ts` · `src/measure.ts` | The proof script · the seed-cost measurement |
+| `src/*.test.ts` | 15 unit tests (quote search, input limits, devnet guard) |
+
+**6–8. Services, inputs and outputs.** Solana devnet and the pm-AMM program `GV1F…N16y`. Input: the authority keypair (with devnet SOL and mUSDC). Output: on-chain transactions plus printed links. No database or worker yet.
+
+**9. Terms.**
+- **Seed / liquidity:** mUSDC put into a market so people can trade. More seed means smaller price moves.
+- **Price impact:** how much your own buy pushes the price up.
+- **Slippage limit:** the minimum you accept; the transaction fails if you'd get less.
+- **Resolve:** the creator declares the result after the end.
+- **Redeem:** swap winning tokens for USDC, 1:1.
+
+**10. Findings and limitations.**
+- **330 s minimum:** exactly 300 s (the pm-AMM minimum) fails with `InvalidDuration`, because the end time is set before the transaction travels. The wrapper requires ≥ 330 s, so a "5m" cover lasts 5.5–10 min (PRODUCT BR-05).
+- **Cover cost depends heavily on seed (Q-3):** 100 YES costs $81.63 at a $20 seed vs $5.10 fair at a 5% start. **Seed and budget decision pending before Feature 8** (TDD Q-3, R-9, §24.1).
+- **Fewer tokens if the buy lands late:** a buy that lands a few seconds after its quote can get slightly fewer YES (99.89 instead of 100). Fine for this proof; Feature 10 must guarantee ≥ N (TDD §23).
+- Creating a market costs **0.0278 SOL**. The seed stays in the market as liquidity (not withdrawn by the script).
+- Harmless console noise: the `bigint` bindings line and Vite's "ESM syntax" notice.
+
+**11. Before demoing to judges.** This is the strongest proof so far that the pm-AMM is core: show a demo run and its explorer links (create, buy, resolve, redeem). Explain that the high quote comes from the deliberately tiny $20 test seed.

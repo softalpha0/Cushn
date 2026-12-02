@@ -961,7 +961,7 @@ Maps this design to `BUILD.md Part A` features.
 | 7 DB + worker | §10, §11, §12 (`/health`, `/config`) | 1 |
 | 8 Keeper (get-or-create) | §10, D-1 | 2, 7 |
 | 9 Builder | §9, §14.1 | 3, 6, 8 |
-| 10 Buy | §14.1 | 9 |
+| 10 Buy | §14.1. **Requirement found in Feature 2 (Dec 2):** pm-AMM liquidity decays every second, so a buy that lands a few seconds after its quote gets slightly fewer YES (99.89 instead of 100 on Benjamin's PC). The buy must guarantee **≥ N tokens** (quote a few seconds ahead and/or add a small input buffer, minOutput = N) so "100 cover = $100" holds | 9 |
 | 11 Indexer + covers | §10, §11 | 7, 10 |
 | 12 Resolver + proof | §13.3, §14.2 | 8, 11 |
 | 13 Redeem | §14.2 | 12 |
