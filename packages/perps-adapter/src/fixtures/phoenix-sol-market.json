@@ -1,0 +1,48 @@
+{
+  "symbol": "SOL",
+  "assetId": 0,
+  "marketStatus": "active",
+  "tickSize": 100,
+  "baseLotsDecimals": 2,
+  "leverageTiers": [
+    {
+      "maxLeverage": 25.0,
+      "maxSizeBaseLots": 32164684,
+      "limitOrderRiskFactor": 100.0,
+      "limitOrderRiskFactorBps": 10000
+    },
+    {
+      "maxLeverage": 1.0,
+      "maxSizeBaseLots": 32164685,
+      "limitOrderRiskFactor": 100.0,
+      "limitOrderRiskFactorBps": 10000
+    },
+    {
+      "maxLeverage": 1.0,
+      "maxSizeBaseLots": 32164686,
+      "limitOrderRiskFactor": 100.0,
+      "limitOrderRiskFactorBps": 10000
+    },
+    {
+      "maxLeverage": 1.0,
+      "maxSizeBaseLots": 32164687,
+      "limitOrderRiskFactor": 100.0,
+      "limitOrderRiskFactorBps": 10000
+    }
+  ],
+  "riskFactors": {
+    "maintenance": 50.0,
+    "maintenanceBps": 5000,
+    "backstop": 20.0,
+    "backstopBps": 2000,
+    "highRisk": 10.0,
+    "highRiskBps": 1000,
+    "upnl": 100.0,
+    "upnlBps": 10000,
+    "upnlForWithdrawals": 70.0,
+    "upnlForWithdrawalsBps": 7000,
+    "cancelOrder": 75.0,
+    "cancelOrderBps": 7500
+  },
+  "isolatedOnly": false
+}

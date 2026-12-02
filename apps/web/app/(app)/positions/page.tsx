@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { PositionsPlaceholder } from './PositionsPlaceholder';
+import { PositionsScreen } from '@/components/positions/PositionsScreen';
 
 export const metadata: Metadata = { title: 'Positions — Cushn' };
 
-/** S-03 Positions. 🧪 Feature 5 placeholder; Feature 6 reads real Phoenix and Jupiter positions. */
+/** S-03 Positions: Phoenix (isolated) and Jupiter positions for the connected wallet. */
 export default function PositionsPage() {
-  return <PositionsPlaceholder />;
+  return <PositionsScreen />;
 }

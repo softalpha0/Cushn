@@ -98,8 +98,29 @@ export const copy = {
 
   // §4 S-03 Positions
   'positions.title': 'Positions',
-  // Temporary (Feature 5 only): real positions arrive in Feature 6. Remove this key then.
-  'positions.soon': 'Your Phoenix and Jupiter positions will show here in the next build.',
+  'positions.cardTitle': '{asset} {side} {leverage}x',
+  'positions.cardTitleCross': '{asset} {side} · cross',
+  'positions.venuePhoenix': 'Phoenix',
+  'positions.venueJupiter': 'Jupiter',
+  'positions.entry': 'Entry',
+  'positions.size': 'Size',
+  'positions.liq': 'Liq',
+  'positions.liqEstimate': 'estimate',
+  'positions.away': '{pct} away',
+  'positions.notCovered': 'Not covered',
+  'positions.coverThis': 'Cover this',
+  'positions.coverThisA11y': 'Cover this {asset} {side}',
+  // Temporary (Feature 6 only): the cover builder arrives in Feature 9. Remove this key then.
+  'positions.coverSoon': 'The cover builder arrives in the next build.',
+  'positions.crossNotSupported':
+    "Cross-margin Phoenix positions don't have a single liquidation price. Cover it manually.",
+  'positions.updatedAgo': 'Updated {ago}',
+  'positions.empty': 'No open perps found on Phoenix or Jupiter for this wallet.',
+  'positions.openPhoenix': 'Open a trade on Phoenix',
+  'positions.openJupiter': 'Open a trade on Jupiter',
+  'positions.venueError': "Couldn't load your {venue} positions. Showing the rest.",
+  'error.positionsUnavailable': "Can't load your positions right now.",
+  'common.refresh': 'Refresh',
 
   // Footer
   'footer.github': 'GitHub',

@@ -1028,8 +1028,15 @@ interface Quote {
 | `positions.coveredUntil` | Covered · ends {time} |
 | `positions.coverManually` | No position here? Cover manually |
 | `positions.updatedAgo` | Updated {ago} |
-| `positions.empty` | No open perps found on Jupiter for this wallet. |
+| `positions.empty` | No open perps found on Phoenix or Jupiter for this wallet. *(Phoenix added Dec 2, D-10)* |
 | `positions.openJupiter` | Open a trade on Jupiter |
+| `positions.openPhoenix` | Open a trade on Phoenix *(added Dec 2)* |
+| `positions.cardTitle` / `positions.cardTitleCross` | {asset} {side} {leverage}x · {asset} {side} · cross *(C-03 heading, Part D example "SOL long 20x"; added Dec 2)* |
+| `positions.entry` / `size` / `liq` | Entry · Size · Liq *(added Dec 2)* |
+| `positions.liqEstimate` | estimate *(shown after Jupiter liquidation prices, which are Cushn's estimate; added Dec 2)* |
+| `positions.coverThis` / `positions.coverThisA11y` | Cover this · Cover this {asset} {side} *(until quotes exist, the "from {amount}" part of `positions.cover` is left out; added Dec 2)* |
+| `positions.coverSoon` | The cover builder arrives in the next build. *(Temporary, Feature 6 only — removed in Feature 9)* |
+| `positions.venueError` | Couldn't load your {venue} positions. Showing the rest. *(one venue failed; added Dec 2)* |
 
 ### S-04 Builder
 | Key | Text |

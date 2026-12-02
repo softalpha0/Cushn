@@ -444,7 +444,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 
 | Term | Meaning |
 |---|---|
-| Position | An open perp on a supported venue (MVP: Jupiter Perps JLP markets) |
+| Position | An open perp on a supported venue (MVP: Phoenix isolated positions and Jupiter Perps JLP markets; D-10) |
 | Liquidation price | Price at which the venue closes the position; read from the venue or computed by `core` |
 | Cover | A YES holding in a Cushn touch market bought by a trader |
 | Touch market | A pm-AMM binary market named and resolved by the rule "price touches strike before expiry" |
@@ -460,7 +460,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 
 | ID | Requirement | Priority | Screens | Flow |
 |---|---|---|---|---|
-| F-01 | The system shall let a user connect a Solana wallet and shall read the wallet's open SOL, ETH and BTC perp positions on Jupiter Perps | Must | S-01–S-03 | UF-01 |
+| F-01 | The system shall let a user connect a Solana wallet and shall read the wallet's open SOL, ETH and BTC perp positions on Phoenix (isolated; cross shown and routed to manual cover) and Jupiter Perps (D-10) | Must | S-01–S-03 | UF-01 |
 | F-02 | The system shall compute, for a position, its liquidation price, suggested strike (BR-03) and cover size (BR-04) | Must | S-04 | UF-02 |
 | F-03 | The system shall quote the USDC cost of the cover from live pm-AMM pool state, including the swap fee, and refresh it every 5 s | Must | S-04, S-05 | UF-02 |
 | F-04 | The system shall build a buy transaction that the user signs in their wallet; Cushn shall never hold user funds | Must | S-05, S-06 | UF-02 |

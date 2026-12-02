@@ -260,7 +260,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 | Open question | Which oracle Jupiter uses for liquidations (Cushn should resolve from the same source) |
 
 ### 5.3 Pyth (prices for resolution)
-- Hermes streaming API for SOL/USD, ETH/USD, BTC/USD with price, confidence and publish time.
+- Hermes streaming API for SOL/USD, ETH/USD, BTC/USD with price, confidence and publish time. **Found Dec 2: Hermes now needs a free Pyth API key** (Pyth Terminal account; server-side only) — see TDD §13.3, Q-16.
 - Docs: https://docs.pyth.network — look up current feed IDs there; **don't hard-code IDs from memory**.
 
 ### 5.3b Phoenix (judging partner — venue)

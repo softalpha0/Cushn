@@ -237,7 +237,7 @@ flowchart TB
   TG([Telegram])
 
   UI <--> W
-  UI -- read positions --> JUP
+  UI -- GET /api/positions (Next.js server route, keys stay server-side; Dec 2) --> JUP
   UI -- quote / buy / redeem txs --> AMM
   UI -- REST --> API
   K -- create / seed --> AMM
@@ -580,17 +580,17 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 | | |
 |---|---|
 | Does | Where traders hold positions |
-| Connect | Read position accounts with the IDL via Anchor (official TS samples) or the community `jupiter-perps-sdk` |
+| Connect | **Built Feature 6 (Dec 2):** derive the wallet's 9 fixed Position PDAs (`["position", wallet, pool, custody, collateralCustody, side]`) and read them in one `getMultipleAccountsInfo` call; decode at the IDL offsets (checked on a real mainnet account). Program `PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu`, pool `5BUwFW4n…Ksq`, custodies from the Jupiter docs and the linked IDL repo |
 | Send / receive | Owner pubkey → position accounts |
 | Credentials | None (public RPC reads) |
 | If unavailable | Positions can't load → manual cover still works (F-15) |
-| Unverified | Exact liquidation price formula/field and which oracle triggers liquidation (Q-6, Q-7) |
+| Unverified | Exact liquidation price formula/field and which oracle triggers liquidation (Q-6, Q-7). **Until answered, Jupiter cards show Cushn's labelled estimate: entry × (1 ∓ collateral ÷ size)**, ignoring fees and borrow interest |
 
 ### 13.3 Pyth (Hermes)
 | | |
 |---|---|
 | Does | Price + confidence + publish time, streaming and historical |
-| Connect | Hermes client in the worker; feed IDs looked up from Pyth docs (never hard-coded from memory) |
+| Connect | Hermes client in the worker; feed IDs looked up from Pyth docs (never hard-coded from memory). **Found Dec 2: Hermes now requires a Pyth API key** (`Authorization: Bearer <key>`, base `https://pyth.dourolabs.app/hermes`; the old public `hermes.pyth.network` answers 401). Key from a free Pyth Terminal account; server-side only. Feed IDs (looked up via Hermes `/v2/price_feeds`): SOL `ef0d8b6f…b56d`, ETH `ff61491a…0ace`, BTC `e62df6c8…5b43`. **Decision needed before Feature 12 (Q-16)** |
 | If unavailable | Resolver pauses touch detection (E-16), backfills from history when back, alerts admin |
 
 ### 13.4 OrbitFlare (sponsor — RPC)
@@ -813,14 +813,15 @@ Because Jupiter Perps has no devnet (ASSUMED), dev and staging read real positio
 
 ```
 # web (public — no secrets allowed)
-NEXT_PUBLIC_POSITIONS_RPC_URL=
 NEXT_PUBLIC_MARKETS_CLUSTER=devnet|mainnet-beta
 NEXT_PUBLIC_MARKETS_RPC_URL=
 NEXT_PUBLIC_WORKER_URL=
 NEXT_PUBLIC_PM_AMM_PROGRAM_ID=GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y
 NEXT_PUBLIC_USDC_MINT=
 
-# worker (secret)
+# worker / Next.js server routes (secret — never NEXT_PUBLIC_)
+POSITIONS_RPC_URL=            # mainnet RPC for reading positions (OrbitFlare when claimed); /api/positions
+PYTH_API_KEY=                 # Pyth Terminal key (Hermes needs one since ~Dec 2026); optional for positions
 MARKETS_CLUSTER=
 RPC_URL=
 RPC_URL_FALLBACK=
@@ -871,6 +872,8 @@ Rollback: redeploy the previous commit on Vercel/Railway; migrations are additiv
 | R-1 | After a touch the market keeps trading until `end_ts`; anyone can buy near-certain YES cheaply | Seed liquidity lost | Short expiries, small seeds, keeper buy-on-touch, ask pm-AMM team (Q-1) |
 | R-2 | Payout only after `end_ts` | A trader liquidated early waits | Default short lengths; show payout time everywhere |
 | R-3 | Basis risk: strike ≠ exact liquidation price; Jupiter may use a different oracle; Phoenix liquidates on its own mark price (oracle + book + external) and at account level | Cover misses or overpays | Strike at/above liq; isolated Phoenix positions only; show the gap; resolve from the same source later if possible (Q-6) |
+| R-14 | Pyth Hermes needs an API key (found Dec 2); the resolver's touch rule (BR-10) depends on Pyth | No key → no resolver | Get a free Pyth Terminal key (server-only) or read Pyth's on-chain price accounts; decide before Feature 12 (Q-16) |
+| R-15 | Phoenix Rise SDK 0.11.1's data loaders expect older API shapes than the live API (found Dec 2) | Positions break on an SDK/API change | Cushn fetches Phoenix data itself and uses only the SDK's pure margin maths; unit tests pin the shapes |
 | R-13 | Phoenix test fails (no usable position/liq data) | Lose the Phoenix/Solflare story | Jupiter stays first venue; Phoenix moves to roadmap in the pitch; Solflare link + browser testing still ship |
 | R-4 | pm-AMM unaudited, single upgrade key | Protocol risk | Caps, disclosure |
 | R-5 | Centralised resolution | Trust | Public proofs, deterministic rules |
@@ -1015,6 +1018,7 @@ Maps this design to `BUILD.md Part A` features.
 | Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still to do in Feature 6:** run it on a real isolated position (Benjamin to provide an address or open a small one) | D-10 |
 | Q-14 | How does an app get Solflare Notifications access (auth, endpoint, user opt-in)? | Email Solflare | D-11, F-11 |
 | Q-15 | Does World have a developer API or partner program? | World team on X | §13.8 |
+| Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | Benjamin (decision) | BR-10, Feature 12, R-14 |
 
 ---
 

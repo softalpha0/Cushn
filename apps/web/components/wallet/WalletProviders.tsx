@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider, useToast } from '@/components/ui/Toast';
 import { t } from '@/lib/copy';
 import { ConnectSheet, isRejection } from './ConnectSheet';
@@ -107,9 +108,16 @@ function WalletLayer({ children }: { children: ReactNode }) {
  * Android by the library. `autoConnect` reconnects the last wallet after a refresh.
  */
 export function WalletProviders({ children }: { children: ReactNode }) {
+  // One query cache per browser tab (TDD §9.2: TanStack Query for server state).
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({ defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: true } } }),
+  );
   return (
-    <ToastProvider>
-      <WalletLayer>{children}</WalletLayer>
-    </ToastProvider>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <WalletLayer>{children}</WalletLayer>
+      </ToastProvider>
+    </QueryClientProvider>
   );
 }

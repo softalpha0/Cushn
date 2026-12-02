@@ -1,0 +1,23 @@
+{
+  "name": "perps-adapter",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads a wallet's perp positions from Phoenix (isolated) and Jupiter Perps into one PerpPosition shape",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ellipsis-labs/rise": "0.11.1",
+    "@solana/web3.js": "1.99.0",
+    "core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "config": "workspace:*",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
