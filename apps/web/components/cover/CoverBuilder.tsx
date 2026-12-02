@@ -19,7 +19,6 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { ChipGroup, type ChipOption } from '@/components/ui/ChipGroup';
 import { CushionMeter } from '@/components/ui/CushionMeter';
@@ -439,8 +438,6 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
           {t('builder.header', { liq: formatPrice(asset, liq), margin: formatUsd(margin) })}
         </p>
       </div>
-
-      {paused && <Banner variant="buyingPaused">{t('banner.buyingPaused')}</Banner>}
 
       {strike !== null ? (
         <CushionMeter asset={asset} side={side} price={price} strike={strike} liq={liq} />

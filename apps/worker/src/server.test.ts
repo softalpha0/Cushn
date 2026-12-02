@@ -276,3 +276,42 @@ describe('readEnv: authority key', () => {
     ).toBe('[1,2]');
   });
 });
+
+describe('kill switch (Feature 15, AC-17)', () => {
+  it('admin pause/resume flips /config and the keeper refuses while paused', async () => {
+    const { setBuyingPaused, readBuyingPaused } = await import('./admin');
+    await applyClusterDefaults(db, 'devnet');
+    const keeper = new Keeper({
+      db,
+      cluster: 'devnet',
+      chain: fakeChain(),
+      getPrice: async () => toBase('150'),
+      sleep: async () => undefined,
+    });
+    const app = server({ keeper });
+    await setBuyingPaused(db, true);
+    expect((await readBuyingPaused(db)).paused).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/config' })).json().buyingPaused).toBe(true);
+    const kp = Keypair.generate();
+    const wallet = kp.publicKey.toBase58();
+    const { nonce } = (
+      await app.inject({ method: 'GET', url: `/auth/nonce?wallet=${wallet}` })
+    ).json();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: {
+        asset: 'SOL',
+        direction: 'down',
+        strike: '140',
+        expiry: nextExpiry('1h', Math.floor(Date.now() / 1000)),
+        wallet,
+        nonce,
+        signature: walletSign(kp, requestMessage(nonce)),
+      },
+    });
+    expect(res.statusCode).toBe(423);
+    await setBuyingPaused(db, false);
+    expect((await app.inject({ method: 'GET', url: '/config' })).json().buyingPaused).toBe(false);
+  });
+});

@@ -1,14 +1,17 @@
 'use client';
 
 import { useWallet } from '@solana/wallet-adapter-react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Wordmark } from '@/components/Wordmark';
 import { AppNav } from '@/components/ui/AppNav';
 import { activeNav, isPublicPath } from '@/lib/nav';
+import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
+import { fetchConfig } from '@/lib/worker';
 import { WalletButton } from './WalletButton';
 import { useConnectSheet } from './WalletProviders';
 
@@ -24,6 +27,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = activeNav(pathname);
   const prompted = useRef(false);
   const isPublic = isPublicPath(pathname);
+  // Kill switch (F-16, E-14): one banner on every app page while new cover is paused.
+  const config = useQuery({
+    queryKey: ['worker-config'],
+    queryFn: fetchConfig,
+    refetchInterval: 30_000,
+  });
 
   // No wallet remembered and nothing connecting: ask once to connect (not on public pages).
   useEffect(() => {
@@ -49,6 +58,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <WalletButton />
       </header>
       <p className="text-small text-faint">{t('network.devnetNote')}</p>
+      {config.data?.buyingPaused && (
+        <div className="mt-3">
+          <Banner variant="buyingPaused">{t('banner.buyingPaused')}</Banner>
+        </div>
+      )}
       <main className="flex-1 py-4">
         {connected || isPublic ? (
           children

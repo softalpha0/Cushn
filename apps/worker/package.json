@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "reindex": "tsx --env-file-if-exists=.env src/reindex.ts",
-    "dev-touch": "tsx --env-file-if-exists=.env src/dev-touch.ts"
+    "dev-touch": "tsx --env-file-if-exists=.env src/dev-touch.ts",
+    "admin": "tsx --env-file-if-exists=.env src/admin.ts"
   },
   "dependencies": {
     "@solana/web3.js": "1.99.0",

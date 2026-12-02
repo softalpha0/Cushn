@@ -152,7 +152,7 @@ Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never con
 pnpm --filter worker dev
 ```
 
-Then open http://localhost:4000/health and http://localhost:4000/config. To let it create devnet markets (the keeper), also set `AUTHORITY_KEYPAIR=../../keys/devnet-authority.json` in `apps/worker/.env`; then try it from the web app at http://localhost:3000/dev/keeper (temporary test page).
+Then open http://localhost:4000/health and http://localhost:4000/config. Admin (kill switch, from your PC with `apps/worker/.env`): `pnpm --filter worker admin pause`, `resume` or `status`. To let it create devnet markets (the keeper), also set `AUTHORITY_KEYPAIR=../../keys/devnet-authority.json` in `apps/worker/.env`; then try it from the web app at http://localhost:3000/dev/keeper (temporary test page).
 
 **pm-AMM proof scripts (devnet only, need `keys/devnet-authority.json` with devnet SOL and mUSDC):**
 
@@ -204,6 +204,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 12 done: the resolver (Pyth Hermes stream, BR-10 touch rule, backfill after downtime, idempotent on-chain resolution) and the public proof page `/proof/:market`. Q-16 decided: Pyth's on-chain price accounts on Solana (Hermes API keys turned out to be paid-only). |
 | Dec 2, 2026 | Feature 13 built (in review): redeem. "Redeem $X" on winning covers builds a claim-winnings transaction for the wallet to sign; the indexer marks covers redeemed. Plus a devnet-only `dev-touch` test tool. |
 | Dec 2, 2026 | Feature 14 built (in review): public `/stats` (traders, covers, volume, fees, paid out; Cushn's own wallets excluded; recent results linking to proofs) and the same live numbers on the landing page. |
+| Dec 2, 2026 | Feature 15 built (in review): kill switch. `pnpm --filter worker admin pause/resume/status` (no web admin page); while paused, new markets and buys are refused and every app page shows a banner, but redeem still works. |
 
 ## Credits and disclosures
 
