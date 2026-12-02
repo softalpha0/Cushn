@@ -66,7 +66,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ✅ |
-| 12 | Resolver + proof page | Must | 8, 11 | 🟦 |
+| 12 | Resolver + proof page | Must | 8, 11 | ✅ |
 | 13 | Redeem | Must | 12 | ⬜ |
 | 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
 | 15 | Kill switch | Must | 7, 9 | ⬜ |
@@ -367,6 +367,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 9 | ✅ Approved (option B: live-quote check moved to Feature 10, when test USDC is topped up). Benjamin opened the builder on his PC (prices refreshing, lengths, strike, coverage); Claude ran it for real at iPhone size against the devnet market (quote $2.48 for 100 YES, no overflow, no errors); AC-03/AC-04/AC-14 covered by tests | `575fa32` (review) + approval commit |
 | Dec 2 | 10 | ✅ Approved. First real devnet cover bought from Benjamin's PC: disclosure tick → wallet sign → "You're covered" (tx `ozCrF689…`, success, Cushn earned its 1% creator fee). That buy got 99.85 of 100 YES → bug 1 fixed (`43b494c`) and checked on the live market (old 99.16 vs new 100.00 YES after 60 s); a second hand-made buy with the fix was not reported. AC-18, E-01/E-02/E-04/E-05 and double-tap covered by tests | `efe6628` (review), `ebdf268`, `43b494c` + approval commit |
 | Dec 2 | 11 | ✅ Approved. My covers listed the real devnet cover from the chain (99.85 YES, Resolving); a new buy after the bug 1 fix showed 101.06 = $101.06 (never below the promise) with countdown and buy link; worker restart → no duplicates. Bug 2 (out-of-order RPC batch) fixed before review; nav highlight bug found from screenshots and fixed (`66ea390` broke 4 tests, fixed in `4eea347`) | `fcf631f` (review), `66ea390`, `4eea347` + approval commit |
+| Dec 2 | 12 | ✅ Approved. Resolver on Benjamin's PC settled his 3 ended devnet markets NO on-chain within ~20 s of start (e.g. tx `4jgSJUXJ…`, ResolveMarket success). Q-16 changed A → B (Pyth keys paid-only): prices from Pyth's on-chain accounts, freshest of 8 shards; live BTC touch at $59,365.85 ± $32.44. Bug 3 found from that tx and fixed (`d9ca6d3`) | `c2b012d` (review), `bdee678`, `d9ca6d3` + approval commit |
 
 ---
 
@@ -984,7 +985,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 |---|---|---|---|---|---|---|
 | 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
 | 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | `fcf631f` (use each tx's own signature) | ✅ Dec 2 (with Feature 11) |
-| 3 | Dec 2 | 12 | Resolver read an already-resolved market's result with the wrong encoding (would record a YES market as NO after a crash); found by Claude checking Benjamin's first real resolve tx | Guessed pm-AMM `winningSide` as 0 = YES / 1 = NO; the chain uses 0 = unresolved, 1 = YES, 2 = NO (already in our helpers) | this commit (use the shared `marketState` helper + test) | pending |
+| 3 | Dec 2 | 12 | Resolver read an already-resolved market's result with the wrong encoding (would record a YES market as NO after a crash); found by Claude checking Benjamin's first real resolve tx | Guessed pm-AMM `winningSide` as 0 = YES / 1 = NO; the chain uses 0 = unresolved, 1 = YES, 2 = NO (already in our helpers) | this commit (use the shared `marketState` helper + test) | ✅ Dec 2 (with Feature 12) |
 
 ---
 
@@ -1418,6 +1419,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 9 · Cover builder | Dec 2 | [Feature 9](#guide-feature-9--cover-builder) |
 | 10 · Buy flow | Dec 2 | [Feature 10](#guide-feature-10--buy-flow) |
 | 11 · Indexer + My covers | Dec 2 | [Feature 11](#guide-feature-11--indexer--my-covers) |
+| 12 · Resolver + proof page | Dec 2 | [Feature 12](#guide-feature-12--resolver--proof-page) |
 
 
 ---
@@ -1985,3 +1987,50 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The per-wallet-per-market cap (BR-07) can now be enforced: still to wire into the buy route.
 
 **11. Before demoing to judges.** Buy, tap "View cover", and show the cover appearing with its Explorer link. Then open Covers to show the grouping.
+
+## Guide: Feature 12 · Resolver + proof page
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** The worker's resolver (touch detection + on-chain settlement), `GET /proof/:pubkey`, the public proof page `/proof/[market]` (S-09), "View proof" on covers, and the E-15 late-results banner.
+
+**2. Why it's needed.** Covers only pay if markets are settled correctly and provably. Cushn is the resolver (pm-AMM rule), so every result needs public evidence.
+
+**3. What happens when a user interacts.** Nothing to click: when price crosses a strike during a market's life, the market turns Touched and the price is saved. After the end it settles YES/NO on-chain and covers move to Ready or Expired. Anyone can open the proof page: rule, result, touch price ± confidence, time, Pyth account link, resolve tx.
+
+**4. How it works behind the scenes.**
+- **Prices (Q-16 decision B):** every 2 s the worker reads Pyth's PriceUpdateV2 accounts on Solana mainnet. There are 8 shard accounts per feed; it uses the freshest fully verified one (Dec 2: SOL shard 0, ETH/BTC shard 7). If a paid Hermes key is set, it streams Hermes instead.
+- **Touch (BR-10):** price through the strike, confidence ≤ 0.5%, age ≤ 90 s (on-chain) / 10 s (Hermes), published during the market's life. The first one is stored in `touch_proofs` with the raw account bytes.
+- **Settle (BR-11):** every 10 s for ended markets. YES if touched. NO only if the whole life was seen live (or backfilled from Hermes history when keyed). On mainnet a gap blocks NO (E-16); on devnet it resolves with a logged warning.
+- **Idempotent:** reads the chain first; already settled → just record it (bug 3 fix: winningSide 1 = YES, 2 = NO).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/resolver.ts` | Touch rule, coverage/backfill, settlement |
+| `apps/worker/src/prices-pyth.ts` | Pyth on-chain feed (shards, decoding) + optional Hermes |
+| `apps/worker/src/chain.ts` | `pmAmmResolverChain` (read/resolve as authority) |
+| `apps/worker/src/server.ts` | `GET /proof/:pubkey`, `/config.resolvingLate` |
+| `apps/web/components/proof/ProofView.tsx` · `app/proof/[market]/page.tsx` | S-09 |
+| `apps/worker/src/fixtures/pyth-sol-price-update-v2.b64` | Real Pyth account for tests |
+
+**6. Frontend ↔ backend.** The proof page and covers call the worker's `/proof` and `/covers`. The worker reads Solana mainnet (prices) and writes to devnet (resolve).
+
+**7. Services.** Pyth (on-chain, mainnet), Solana devnet (pm-AMM), Neon.
+
+**8. Inputs and outputs.** Input: price updates and the market list. Output: touched/resolved markets, proofs, resolve transactions.
+
+**9. Terms.**
+- **Touch:** price reached the strike.
+- **Confidence interval:** Pyth's uncertainty band.
+- **Shard:** one of several copies of a feed's account.
+- **Backfill:** checking past prices for a time the worker didn't see.
+- **Idempotent:** safe to run twice.
+
+**10. Limitations.**
+- Wicks shorter than the on-chain update gap (seconds to ~1 min) can be missed (R-14).
+- No on-chain price history, so a mainnet gap blocks automatic NO; UptimeRobot keeps the worker awake.
+- Render still needs `AUTHORITY_KEYPAIR` to resolve there.
+- Both the local worker and Render may run the resolver against the same DB: safe (idempotent), but use one in production.
+
+**11. Before demoing to judges.** Open a resolved market's proof page in a private window: point at the Pyth account link (mainnet) and the resolve transaction (devnet), both verifiable without trusting Cushn.
