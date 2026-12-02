@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CushionMeter } from '@/components/ui/CushionMeter';
+import { RecentResults } from '@/components/landing/RecentResults';
 import { StatTiles } from '@/components/landing/StatTiles';
 import { Wordmark } from '@/components/Wordmark';
 import { LandingCta } from '@/components/wallet/LandingCta';
@@ -15,7 +16,7 @@ const REPO_URL = 'https://github.com/softalpha0/Cushn';
 
 /**
  * S-01 Landing (DESIGN.md Part C). Feature 1: static version.
- * Wallet connect arrives in Feature 5, live stats in Feature 14, latest results in Feature 12.
+ * Live stats and latest results come from the worker's /stats (Feature 14).
  */
 export default function LandingPage() {
   const steps = [t('landing.step1'), t('landing.step2'), t('landing.step3')];
@@ -95,8 +96,7 @@ export default function LandingPage() {
           <h2 id="results-title" className="font-heading text-h2 font-semibold">
             {t('landing.resolutionsTitle')}
           </h2>
-          {/* Empty state is true today; Feature 12 fills this with proof links. */}
-          <p className="mt-3 text-muted">{t('landing.noResolutions')}</p>
+          <RecentResults />
         </section>
       </main>
 

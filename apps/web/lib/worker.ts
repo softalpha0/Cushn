@@ -137,3 +137,22 @@ export interface ProofView {
   } | null;
 }
 export const fetchProof = (pubkey: string) => call<ProofView>(`/proof/${pubkey}`);
+
+/** GET /stats (S-10, S-01): real traders only (D-6). */
+export interface StatsView {
+  users: number;
+  covers: number;
+  volumeRaw: string;
+  feesRaw: string;
+  payoutsRaw: string;
+  recent: {
+    pubkey: string;
+    asset: Asset;
+    direction: Direction;
+    strike: string;
+    endTs: number;
+    outcome: 'yes' | 'no';
+  }[];
+  updatedAt: number;
+}
+export const fetchStats = () => call<StatsView>('/stats');

@@ -211,6 +211,21 @@ export const copy = {
   'error.coversUnavailable': "Can't load your covers right now.",
   'error.coverNotFound': "We couldn't find that cover in this wallet.",
 
+  // §4 S-10 Stats (DESIGN Part E)
+  'stats.title': 'Stats',
+  'stats.users': 'Traders',
+  'stats.covers': 'Covers',
+  'stats.volume': 'Volume',
+  'stats.fees': 'Fees',
+  'stats.paid': 'Paid out',
+  'stats.excludesCushn': "Counts real traders only. Cushn's own wallets are excluded.",
+  'stats.empty': 'No covers yet.',
+  'stats.stale': 'Last updated {ago}',
+  'stats.recentTitle': 'Recent results',
+  'stats.resultYes': 'Touched · paid',
+  'stats.resultNo': 'Not touched',
+  'error.statsUnavailable': "Can't load stats right now.",
+
   // §4 S-09 Proof (DESIGN Part E)
   'proof.title': 'Market proof',
   'proof.rule':

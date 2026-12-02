@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Wordmark } from '@/components/Wordmark';
 import { AppNav } from '@/components/ui/AppNav';
-import { activeNav } from '@/lib/nav';
+import { activeNav, isPublicPath } from '@/lib/nav';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
 import { WalletButton } from './WalletButton';
@@ -23,14 +23,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const nav = activeNav(pathname);
   const prompted = useRef(false);
+  const isPublic = isPublicPath(pathname);
 
-  // No wallet remembered and nothing connecting: ask once to connect.
+  // No wallet remembered and nothing connecting: ask once to connect (not on public pages).
   useEffect(() => {
-    if (!connected && !connecting && !wallet && !prompted.current) {
+    if (!isPublic && !connected && !connecting && !wallet && !prompted.current) {
       prompted.current = true;
       openConnect();
     }
-  }, [connected, connecting, wallet, openConnect]);
+  }, [isPublic, connected, connecting, wallet, openConnect]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-page flex-col px-4 pb-24 lg:px-6 lg:pb-8 xl:max-w-wide xl:px-8">
@@ -49,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <p className="text-small text-faint">{t('network.devnetNote')}</p>
       <main className="flex-1 py-4">
-        {connected ? (
+        {connected || isPublic ? (
           children
         ) : (
           <div className="grid gap-3 py-8">

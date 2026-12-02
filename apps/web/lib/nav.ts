@@ -7,6 +7,11 @@ const NAV_FOR_PATH: [string, NavKey][] = [
   ['/stats', 'stats'],
 ];
 
+/** Pages anyone can open without a wallet (they render inside the app frame). */
+export const PUBLIC_PATHS = ['/stats'];
+export const isPublicPath = (pathname: string) =>
+  PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
 /** Whole path segments only: "/cover/new" → positions, but "/covers" must not match "/cover". */
 export function activeNav(pathname: string): NavKey {
   return (

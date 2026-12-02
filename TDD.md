@@ -486,6 +486,8 @@ create table config (
   max_open_long_expiry    int not null default 2,    -- open 7d/30d markets (mainnet)
   updated_at     timestamptz not null default now()
 );
+-- Added Feature 14 (migration 0004, Dec 2): stats view's payouts_usdc = real traders' tokens in markets
+--   resolved YES (v1 counted covers.status 'won', which nothing sets)
 -- Added Feature 11 (migration 0003, Dec 2): markets.last_indexed_sig text (indexer cursor)
 -- Added Feature 8 (migration 0002, Dec 2):
 --   vol_sol_bps 8000, vol_eth_bps 6000, vol_btc_bps 5000  (starting-price volatility, option A)
@@ -541,7 +543,7 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike: "143.5", expiry: unix s, wallet, nonce, signature: base64 }` | 200 `{ status: "ready", pubkey, created, market }` · 202 `{ status: "creating", pubkey }` if creation takes > 25 s (built Feature 8) | 400 `OFF_GRID` / `STRIKE_TOO_CLOSE` (with `price`) / `BAD_EXPIRY` · 401 `BAD_SIGNATURE` · 409 `DAILY_CAP` / `LONG_EXPIRY_CAP` (E-09) · 423 `BUYING_PAUSED` · 429 `RATE_LIMITED` · 503 `LOW_BALANCE` / `PRICE_UNAVAILABLE` / `KEEPER_UNAVAILABLE` / `CREATE_FAILED` |
 | `GET /proof/:pubkey` | Proof page data | None | — | `{ market:{pubkey,asset,direction,strike,startTs,endTs,status,outcome,createTx,resolveTx}, rule:{maxConfBps,maxAgeSecs,feedSource}, touched, proof:{feedId,price,conf,publishTime,rawUpdateHex}? }` (built Feature 12) | 404 |
 | `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market:{pubkey,asset,direction,strike,endTs,status,outcome}, status, tokensRaw, costRaw, feeRaw, buys:[{tx,tokensRaw,costRaw,at}] }]`, one entry per market, newest first; `status` ∈ live · touched · resolving · ready · redeemed · expired (built Feature 11) | 400 |
-| `GET /stats` | Traction | None | — | `{ users, covers, volumeUsdc, feesUsdc, payoutsUsdc, recent:[...] }` | — |
+| `GET /stats` | Traction | None | — | `{ users, covers, volumeRaw, feesRaw, payoutsRaw, recent:[{pubkey,asset,direction,strike,endTs,outcome}], updatedAt }` (built Feature 14; amounts as 6-dp strings; real traders only, D-6) | — |
 | `GET /auth/nonce?wallet=` | One-time nonce to sign | None | `wallet` | `{ nonce, expiresAt }` | 400 |
 | `POST /alerts/link-code` | Telegram deep-link code | Wallet signature | `{ wallet, nonce, signature }` | `{ deepLink }` | 401, 429 |
 

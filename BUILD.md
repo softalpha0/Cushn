@@ -68,7 +68,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ✅ |
 | 12 | Resolver + proof page | Must | 8, 11 | ✅ |
 | 13 | Redeem | Must | 12 | 🟦 |
-| 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
+| 14 | Stats page + live stats on landing | Must | 11 | 🟦 |
 | 15 | Kill switch | Must | 7, 9 | ⬜ |
 | 16 | Manual cover | Should | 9 | ⬜ |
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |

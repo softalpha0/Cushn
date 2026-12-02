@@ -270,3 +270,44 @@ describe('redeems (Feature 13)', () => {
     ).toEqual({ signature: 's', wallet: ME, payoutRaw: 100_000_000n });
   });
 });
+
+describe('GET /stats (Feature 14, AC-11)', () => {
+  it('totals match the covers table, excluding Cushn wallets; YES markets count as paid out', async () => {
+    const ix = new Indexer({
+      db,
+      chain: chain([
+        { sig: 'a', buy: buy(ME, 100_000_000n) },
+        { sig: 'b', buy: buy(OTHER, 50_000_000n) },
+        { sig: 'c', buy: buy(ME, 20_000_000n) },
+      ]).c,
+      internalWallets: new Set([OTHER]),
+    });
+    await ix.run();
+    const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
+    let s = (await app.inject({ method: 'GET', url: '/stats' })).json();
+    // OTHER is internal → excluded. ME: 2 covers, cost 1.964851 each, fee 0.039297 each.
+    expect(s).toMatchObject({
+      users: 1,
+      covers: 2,
+      volumeRaw: '3929702',
+      feesRaw: '78594',
+      payoutsRaw: '0',
+      recent: [],
+    });
+    await db.update(schema.markets).set({ status: 'resolved', outcome: 'yes' });
+    s = (await app.inject({ method: 'GET', url: '/stats' })).json();
+    expect(s.payoutsRaw).toBe('120000000');
+    expect(s.recent).toEqual([
+      expect.objectContaining({ pubkey: MKT, outcome: 'yes', strike: '66' }),
+    ]);
+  });
+  it('is all zeros on an empty database', async () => {
+    const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
+    expect((await app.inject({ method: 'GET', url: '/stats' })).json()).toMatchObject({
+      users: 0,
+      covers: 0,
+      volumeRaw: '0',
+      payoutsRaw: '0',
+    });
+  });
+});

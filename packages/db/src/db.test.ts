@@ -140,7 +140,11 @@ describe('stats view (D-6)', () => {
     expect(s).toMatchObject({ users: 2, covers: 3 });
     expect(Number(s!.volumeUsdc)).toBe(14);
     expect(Number(s!.feesUsdc)).toBeCloseTo(0.28);
-    expect(Number(s!.payoutsUsdc)).toBe(120);
+    // Migration 0004: "paid out" = real traders' tokens in markets that resolved YES.
+    expect(Number(s!.payoutsUsdc)).toBe(0);
+    await db.update(schema.markets).set({ status: 'resolved', outcome: 'yes' });
+    const [after] = await db.select().from(schema.stats);
+    expect(Number(after!.payoutsUsdc)).toBe(170); // 100 + 50 + 20, Cushn's 999 excluded
   });
 });
 

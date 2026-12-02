@@ -1,6 +1,6 @@
 import { ASSETS, COVER_LENGTHS, type Asset } from 'core';
 import { schema } from 'db';
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
 import { Keeper, KeeperError, formatStrike, parseMarketRequest } from './keeper';
@@ -299,6 +299,42 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
             rawUpdateHex: Buffer.from(p.rawUpdate).toString('hex'),
           }
         : null,
+    });
+  });
+
+  // GET /stats (TDD §12, F-09, S-10): real traders only (D-6), plus recent resolutions. Public.
+  app.get('/stats', async (req, reply) => {
+    const wait = getLimit.hit(req.ip);
+    if (wait) return limited(reply, wait);
+    const [row] = (await deps.db.select().from(schema.stats)) as {
+      users: number | null;
+      covers: number | null;
+      volumeUsdc: string | null;
+      feesUsdc: string | null;
+      payoutsUsdc: string | null;
+    }[];
+    const recent = (await deps.db
+      .select({ market: schema.markets, proofAt: schema.touchProofs.publishTime })
+      .from(schema.markets)
+      .leftJoin(schema.touchProofs, eq(schema.touchProofs.marketId, schema.markets.id))
+      .where(isNotNull(schema.markets.outcome))
+      .orderBy(desc(schema.markets.endTs))
+      .limit(10)) as { market: typeof schema.markets.$inferSelect; proofAt: Date | null }[];
+    return reply.header('cache-control', 'public, max-age=15').send({
+      users: Number(row?.users ?? 0),
+      covers: Number(row?.covers ?? 0),
+      volumeRaw: toBase6(row?.volumeUsdc ?? '0').toString(),
+      feesRaw: toBase6(row?.feesUsdc ?? '0').toString(),
+      payoutsRaw: toBase6(row?.payoutsUsdc ?? '0').toString(),
+      recent: recent.map(({ market: m }) => ({
+        pubkey: m.pubkey,
+        asset: m.asset,
+        direction: m.direction,
+        strike: formatStrike(toBase6(m.strike)),
+        endTs: Math.floor(m.endTs.getTime() / 1000),
+        outcome: m.outcome,
+      })),
+      updatedAt: Math.floor(now() / 1000),
     });
   });
 

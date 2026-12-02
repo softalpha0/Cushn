@@ -1142,6 +1142,8 @@ interface Quote {
 | `stats.excludesCushn` | Counts real traders only. Cushn's own wallets are excluded. |
 | `stats.empty` | No covers yet. |
 | `stats.stale` | Last updated {ago} |
+| `stats.recentTitle` / `stats.resultYes` / `stats.resultNo` | Recent results · Touched · paid · Not touched *(added Dec 2, Feature 14)* |
+| `error.statsUnavailable` | Can't load stats right now. |
 
 ### S-11 Manual
 | Key | Text |

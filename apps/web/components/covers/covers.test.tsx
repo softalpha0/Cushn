@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeNav } from '@/lib/nav';
+import { activeNav, isPublicPath } from '@/lib/nav';
 import { formatCountdown } from '@/lib/format';
 import { renderWithWallet } from '@/test/render';
 import { CoverDetail } from './CoverDetail';
@@ -139,5 +139,14 @@ describe('Feature 13: redeem', () => {
     renderWithWallet(<CoverDetail market="M4" />);
     await waitFor(() => expect(screen.getByText('Redeemed $99.85')).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Redeem/ })).toBeNull();
+  });
+});
+
+describe('public pages (Feature 14)', () => {
+  it('/stats opens without a wallet; wallet pages do not', () => {
+    expect(isPublicPath('/stats')).toBe(true);
+    expect(isPublicPath('/positions')).toBe(false);
+    expect(isPublicPath('/covers')).toBe(false);
+    expect(activeNav('/stats')).toBe('stats');
   });
 });

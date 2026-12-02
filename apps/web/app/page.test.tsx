@@ -1,9 +1,31 @@
-import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithWallet } from '@/test/render';
 import LandingPage from './page';
 
 const render = renderWithWallet;
+
+/** Fake worker /stats answer (Feature 14). */
+let stats: object = {};
+beforeEach(() => {
+  stats = {
+    users: 0,
+    covers: 0,
+    volumeRaw: '0',
+    feesRaw: '0',
+    payoutsRaw: '0',
+    recent: [],
+    updatedAt: 1,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify(stats), { headers: { 'content-type': 'application/json' } }),
+    ),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('S-01 landing page', () => {
   it('shows the headline as the only h1', () => {
@@ -37,12 +59,39 @@ describe('S-01 landing page', () => {
     expect(screen.getByRole('button', { name: 'Connect' })).toBeTruthy();
   });
 
-  it('shows true stats (zeros) and the empty results state', () => {
+  it('shows live stats from the worker and the empty results state', async () => {
     render(<LandingPage />);
-    const stats = screen.getByText('Traders').closest('dl');
-    expect(stats).not.toBeNull();
-    expect(within(stats as HTMLElement).getByText('$0.00')).toBeTruthy();
+    const tiles = screen.getByText('Traders').closest('dl');
+    expect(tiles).not.toBeNull();
+    await waitFor(() => expect(within(tiles as HTMLElement).getByText('$0.00')).toBeTruthy());
     expect(screen.getByText(/No results yet/)).toBeTruthy();
+  });
+
+  it('shows real numbers and recent results with proof links (Feature 14)', async () => {
+    stats = {
+      users: 3,
+      covers: 7,
+      volumeRaw: '14000000',
+      feesRaw: '280000',
+      payoutsRaw: '100000000',
+      recent: [
+        {
+          pubkey: 'MktA',
+          asset: 'SOL',
+          direction: 'down',
+          strike: '66',
+          endTs: 1_796_200_000,
+          outcome: 'yes',
+        },
+      ],
+      updatedAt: 1,
+    };
+    render(<LandingPage />);
+    await waitFor(() => expect(screen.getByText('$100.00')).toBeTruthy());
+    expect(screen.getByText('7')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /SOL below \$66\.00/ }).getAttribute('href')).toBe(
+      '/proof/MktA',
+    );
   });
 
   it('labels the demo meter as an example with correct numbers', () => {
