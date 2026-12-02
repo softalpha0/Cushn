@@ -6,7 +6,7 @@
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–10): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), the database + worker API (live on Render), and the keeper that opens and seeds pm-AMM markets on demand (first real devnet market created Dec 2), the cover builder with a live pm-AMM quote, and buying cover with a wallet signature (first real devnet cover bought Dec 2). Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
+> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–11): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), the database + worker API (live on Render), and the keeper that opens and seeds pm-AMM markets on demand (first real devnet market created Dec 2), the cover builder with a live pm-AMM quote, and buying cover with a wallet signature (first real devnet cover bought Dec 2), and My covers fed by an on-chain indexer. Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
 
 ---
 
@@ -200,7 +200,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 8 done: the keeper. Signed `POST /markets/request` gets or creates a pm-AMM market on the strike grid and expiry schedule (exact end time, one market per key even after a crash), seeds it ($500 on devnet, 5 new markets/day), and prices it at the chance of a touch. Plus `GET /markets`, `GET /auth/nonce` and a temporary `/dev/keeper` page. |
 | Dec 2, 2026 | Feature 9 done: the cover builder. "Cover this" opens `/cover/new` prefilled from the position (suggested strike, 1 hour, 100%), with the cushion meter, 7 length chips with exact end times, strike stepper, coverage, and a live pm-AMM quote every 5 s (valid 15 s). Missing markets are opened from the builder with a signed request. |
 | Dec 2, 2026 | Feature 10 done: buying cover. Review sheet (S-05) with first-time risk disclosure, an unsigned buy transaction prepared by `/api/buy-tx` and signed in the trader's wallet, and the transaction screen (S-06) that survives a refresh. Simulated create + seed + buy on devnet with no errors. | First real devnet cover bought from the app; it revealed a payout shortfall (99.85 of 100 YES) that was fixed the same day.
-| Dec 2, 2026 | Feature 11 built (in review): the indexer (records every cover buy from the chain every 5 s, nightly full re-index) and My covers / Cover detail screens. Checked on the real devnet buy; caught and fixed an out-of-order RPC batch bug before review. |
+| Dec 2, 2026 | Feature 11 done: the indexer (records every cover buy from the chain every 5 s, nightly full re-index) and My covers / Cover detail screens. Checked on the real devnet buy; caught and fixed an out-of-order RPC batch bug before review. |
 
 ## Credits and disclosures
 

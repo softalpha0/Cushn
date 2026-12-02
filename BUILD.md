@@ -65,7 +65,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
-| 11 | Indexer + My covers + Cover detail | Must | 7, 10 | 🟦 |
+| 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ✅ |
 | 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
 | 13 | Redeem | Must | 12 | ⬜ |
 | 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
@@ -366,6 +366,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 8 | ✅ Approved. Real devnet market created by the keeper from Benjamin's PC via `/dev/keeper` (`CUTceap3q5weCyLFJejFJSZT1Dd1GxCFGNgGcZYc5Z2p`, SOL down 65.5, ends exactly 12:00:00 UTC, start price 1%); OFF_GRID refusal checked by hand; rate limit, too-close, low balance, concurrency and restart covered by automated tests (Benjamin chose shorter hand tests to move faster) | `98ad789` (review) + approval commit |
 | Dec 2 | 9 | ✅ Approved (option B: live-quote check moved to Feature 10, when test USDC is topped up). Benjamin opened the builder on his PC (prices refreshing, lengths, strike, coverage); Claude ran it for real at iPhone size against the devnet market (quote $2.48 for 100 YES, no overflow, no errors); AC-03/AC-04/AC-14 covered by tests | `575fa32` (review) + approval commit |
 | Dec 2 | 10 | ✅ Approved. First real devnet cover bought from Benjamin's PC: disclosure tick → wallet sign → "You're covered" (tx `ozCrF689…`, success, Cushn earned its 1% creator fee). That buy got 99.85 of 100 YES → bug 1 fixed (`43b494c`) and checked on the live market (old 99.16 vs new 100.00 YES after 60 s); a second hand-made buy with the fix was not reported. AC-18, E-01/E-02/E-04/E-05 and double-tap covered by tests | `efe6628` (review), `ebdf268`, `43b494c` + approval commit |
+| Dec 2 | 11 | ✅ Approved. My covers listed the real devnet cover from the chain (99.85 YES, Resolving); a new buy after the bug 1 fix showed 101.06 = $101.06 (never below the promise) with countdown and buy link; worker restart → no duplicates. Bug 2 (out-of-order RPC batch) fixed before review; nav highlight bug found from screenshots and fixed (`66ea390` broke 4 tests, fixed in `4eea347`) | `fcf631f` (review), `66ea390`, `4eea347` + approval commit |
 
 ---
 
@@ -982,7 +983,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | # | Date | Feature | Bug | Root cause | Fix commit | Approved |
 |---|---|---|---|---|---|---|
 | 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
-| 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | Feature 11 review commit (use each tx's own signature) | pending |
+| 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | `fcf631f` (use each tx's own signature) | ✅ Dec 2 (with Feature 11) |
 
 ---
 
@@ -1415,6 +1416,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 8 · Keeper | Dec 2 | [Feature 8](#guide-feature-8--keeper) |
 | 9 · Cover builder | Dec 2 | [Feature 9](#guide-feature-9--cover-builder) |
 | 10 · Buy flow | Dec 2 | [Feature 10](#guide-feature-10--buy-flow) |
+| 11 · Indexer + My covers | Dec 2 | [Feature 11](#guide-feature-11--indexer--my-covers) |
 
 
 ---
@@ -1933,3 +1935,52 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The phone test needs Render `AUTHORITY_KEYPAIR` and Vercel `NEXT_PUBLIC_WORKER_URL`.
 
 **11. Before demoing to judges.** Buy live: show the disclosure, sign in the wallet, then open the Explorer link. It shows the trader's USDC going into the pool and Cushn earning its 1% creator fee.
+
+## Guide: Feature 11 · Indexer + My covers
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** The worker's indexer, `GET /covers?wallet=`, the My covers screen (S-07, `/covers`), the cover detail screen (S-08, `/covers/[market]`) and "View cover" after a buy.
+
+**2. Why it's needed.** Traders need to see what they're covered for and, from Feature 13, redeem it. Stats (Feature 14) count from the same table.
+
+**3. What happens when a user interacts.** Covers lists the wallet's covers in Ready to redeem · Touched · Active · Past (collapsed). A cover card opens the detail: meter, countdown, end time (local + UTC), "Your cover N = $N if hit", cost and fee, each buy with an Explorer link, and how it resolves. A new buy appears within about 10 s.
+
+**4. How it works behind the scenes.**
+- Every 5 s the indexer takes each active Cushn market (unresolved, or ended < 2 days ago) and asks Solana for signatures newer than `markets.last_indexed_sig`.
+- It reads those transactions and finds buys from token-balance changes: buyer = YES up and USDC down; tokens = YES gained; cost = USDC paid; fee = cost − what the pool received.
+- It inserts into `covers` (`buy_tx` unique), then moves the cursor. Cushn's wallets are marked internal (D-6).
+- A full re-index runs every 24 h and on demand (`pnpm --filter worker reindex`).
+- **Bug 2:** batched RPC answers can come back out of order, so each transaction's own signature is used.
+- `/covers` sums per market and maps status: live · resolving (ended, not settled) · touched · ready · redeemed · expired.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/indexer.ts` | Indexer + `buyFromBalances` |
+| `apps/worker/src/chain.ts` | `solanaIndexerChain` (RPC reads) |
+| `apps/worker/src/reindex.ts` | Manual / nightly full re-index |
+| `apps/worker/src/server.ts` | `GET /covers`, `coverStatus` |
+| `packages/db/migrations/0003_indexer.sql` | `last_indexed_sig` cursor |
+| `apps/web/components/covers/` | S-07, S-08, cards, data hook (+ tests) |
+| `apps/web/lib/nav.ts` | Which tab is highlighted |
+
+**6. Frontend ↔ backend.** The browser polls the worker's `GET /covers?wallet=` every 5 s; the worker reads Solana.
+
+**7. Services.** Solana devnet RPC (public), Neon.
+
+**8. Inputs and outputs.** Input: chain transactions on Cushn markets. Output: `covers` rows; the covers API and screens.
+
+**9. Terms.**
+- **Indexer:** copies on-chain events into a database for fast reads.
+- **Cursor:** where the last read stopped.
+- **Re-index:** read everything again from the start; safe because duplicates are skipped.
+
+**10. Limitations.**
+- Only YES buys are recorded (sells/redeems arrive with Feature 13).
+- "Resolving" stays until the resolver exists (Feature 12).
+- Polling, not streaming (fine at hackathon scale).
+- The "just bought" instant card (S-07) isn't built; the 5 s poll covers it.
+- The per-wallet-per-market cap (BR-07) can now be enforced: still to wire into the buy route.
+
+**11. Before demoing to judges.** Buy, tap "View cover", and show the cover appearing with its Explorer link. Then open Covers to show the grouping.
