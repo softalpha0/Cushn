@@ -18,8 +18,13 @@ const NAV_FOR_PATH: [string, NavKey][] = [
   ['/stats', 'stats'],
 ];
 
-function activeNav(pathname: string): NavKey {
-  return NAV_FOR_PATH.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? 'more';
+/** Whole path segments only: "/cover/new" → positions, but "/covers" must not match "/cover". */
+export function activeNav(pathname: string): NavKey {
+  return (
+    NAV_FOR_PATH.find(
+      ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )?.[1] ?? 'more'
+  );
 }
 
 /**

@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { activeNav } from '@/components/wallet/AppShell';
 import { formatCountdown } from '@/lib/format';
 import { renderWithWallet } from '@/test/render';
 import { CoverDetail } from './CoverDetail';
@@ -108,5 +109,15 @@ describe('formatCountdown (C-09)', () => {
     expect(formatCountdown(7500)).toBe('2h 05m');
     expect(formatCountdown(3 * 86_400 + 4 * 3600)).toBe('3d 4h');
     expect(formatCountdown(-5)).toBe('0:00');
+  });
+});
+
+describe('nav highlight', () => {
+  it('highlights Covers on /covers pages and Positions on the builder', () => {
+    expect(activeNav('/covers')).toBe('covers');
+    expect(activeNav('/covers/AeztEWZ')).toBe('covers');
+    expect(activeNav('/cover/new')).toBe('positions');
+    expect(activeNav('/positions')).toBe('positions');
+    expect(activeNav('/settings')).toBe('more');
   });
 });
