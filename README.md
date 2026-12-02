@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml/badge.svg)](https://github.com/softalpha0/Cushn/actions/workflows/ci.yml)
 
-**Live:** https://cushn-web-6euh.vercel.app (landing page only so far)
+**Live:** https://cushn-web-6euh.vercel.app (web app, devnet) · worker API: https://cushn-worker.onrender.com/health
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 1, 2026):** day 1 of the Solana Foundation *Perps and Prediction Markets* hackathon. The planning docs are done. Built so far: the monorepo skeleton and a static landing page (Feature 1, live on Vercel), `pm-amm-client`, which runs a full pm-AMM market cycle on devnet (Feature 2), and `core`, all of Cushn's money and market maths with tests (Feature 3). This README describes the plan and is updated as each feature is built and tested. Nothing below marked *planned* works today.
+> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–7): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), and the database + worker API (live on Render). Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
 
 ---
 
@@ -57,7 +57,7 @@ Markets are created the first time a trader needs one, on a fixed strike grid an
 
 | Feature | Status |
 |---|---|
-| Read positions from Phoenix and Jupiter Perps | Planned |
+| Read positions from Phoenix and Jupiter Perps | Done (Feature 6) |
 | Cover builder with live quote, strike grid, cover length and size | Planned |
 | Buy cover on the pm-AMM (user-signed) | Planned |
 | Market keeper (get-or-create markets) | Planned |
@@ -77,13 +77,13 @@ Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 | Monorepo | pnpm workspaces + Turborepo |
 | Web app | Next.js (App Router), Tailwind, Solana wallet adapter, PWA |
 | Worker | Node.js 22.12+ / TypeScript (keeper, resolver, indexer, alerts, API) |
-| Database | Postgres + Drizzle ORM |
+| Database | Postgres (Neon) + Drizzle ORM |
 | On-chain | pm-AMM by PREDICT (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), no custom Solana program |
 | Venues | Phoenix (`@ellipsis-labs/rise`), Jupiter Perps |
 | Prices | Pyth (Hermes) |
 | RPC | OrbitFlare |
 | Tests | Vitest, Playwright |
-| Hosting | Vercel (web), Railway or Render (worker) |
+| Hosting | Vercel (web), Render (worker), Neon (Postgres) |
 
 Details and reasoning: [`TDD.md`](TDD.md).
 
@@ -196,7 +196,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Phoenix test (Q-13) done; **Phoenix chosen as first venue**, Jupiter as fallback. Feature 4 done: 9 base UI components (button, chips, status badge, quote breakdown, cushion meter, sheet, toast, banner, tab bar) and a temporary `/dev/kit` page. |
 | Dec 2, 2026 | Feature 5 done: wallet connect (Phantom, Solflare, Backpack, Android mobile wallets) with the S-02 sheet, address menu, app shell with tab bar, and a devnet note. |
 | Dec 2, 2026 | Feature 6 done: `packages/perps-adapter` reads Phoenix positions (liquidation prices from the Phoenix SDK's margin maths) and Jupiter positions (estimated liquidation), served by `/api/positions`; real Positions screen. Found that Pyth Hermes now needs an API key. |
-| Dec 2, 2026 | Feature 7 built (in review): `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite. |
+| Dec 2, 2026 | Feature 7 done: `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite, deployed on Render with a Neon database and an UptimeRobot pinger. |
 
 ## Credits and disclosures
 

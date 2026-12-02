@@ -61,7 +61,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 4 | Design tokens + base components | Must | 1 | ✅ |
 | 5 | Wallet connect + network check | Must | 4 | ✅ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ✅ |
-| 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | 🟦 |
+| 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ✅ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ⬜ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ⬜ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ⬜ |
@@ -362,6 +362,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 4 | ✅ Approved. 9 base components + `/dev/kit`; axe 0 violations; Phoenix Day 2 test done and D-10 decided (Phoenix first) | `f76cca3` (review) + approval commit |
 | Dec 2 | 5 | ✅ Approved. Wallet connect, address menu, app shell; e2e checked with a Wallet Standard test wallet | `d6a660d` (review) + approval commit |
 | Dec 2 | 6 | ✅ Approved (option A). AC-02 ✅; live data ✅ (0.7 s API, 0.9 s to cards). **AC-01 exact Phoenix liquidation match still open**: needs a real isolated position (Benjamin has no mainnet SOL yet; recheck with first real position or testers, Feature 19) | `6770092` (review) + approval commit |
+| Dec 2 | 7 | ✅ Approved. Migrations ran on Neon from Benjamin's PC (`0001_init.sql`), then Render reused them (`[]`); worker live at https://cushn-worker.onrender.com (`/health` ok, `/config` ok); UptimeRobot pings `/health` every 5 min | `5cb6e6c` (review), `854b85e`, `449275d` (fixes) + approval commit |
 
 ---
 
@@ -1406,6 +1407,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 4 · Base UI components | Dec 2 | [Feature 4](#guide-feature-4--base-ui-components) |
 | 5 · Wallet connect | Dec 2 | [Feature 5](#guide-feature-5--wallet-connect) |
 | 6 · Positions screen | Dec 2 | [Feature 6](#guide-feature-6--positions-screen) |
+| 7 · Database + worker skeleton | Dec 2 | [Feature 7](#guide-feature-7--database--worker-skeleton) |
 
 
 ---
@@ -1733,3 +1735,51 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Covered status arrives with Feature 11.
 
 **11. Before demoing to judges.** Use a wallet with an isolated Phoenix position and show the liquidation price matching phoenix.trade. That's the strongest Phoenix-partner moment.
+
+## Guide: Feature 7 · Database + worker skeleton
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** `packages/db` (the Postgres tables from TDD §11.3 as SQL migrations, plus a Drizzle mirror) and `apps/worker`, a small Fastify server with `/health` and `/config`. It's deployed on Render, with the database on Neon.
+
+**2. Why it's needed.** The keeper (Feature 8), indexer (11), resolver (12), stats (14) and kill switch (15) all run in the worker and store their data in these tables.
+
+**3. What happens when someone uses it.** Opening https://cushn-worker.onrender.com/health shows whether the database and Solana RPC answer. `/config` shows whether buying is paused, the size caps and the cover lengths. Users never see the worker directly; later, the web app calls `/config`.
+
+**4. How it works behind the scenes.**
+- On start, the worker reads its env (`DATABASE_URL` is required) and opens a connection pool.
+- It runs any SQL files in `packages/db/migrations` that aren't yet listed in the `_migrations` table. Each file runs in its own transaction on one dedicated connection, so a failed file leaves nothing half-done. Already-run files are skipped, which is why the second start logs `"migrationsApplied":[]`.
+- `/health` checks the database (`select 1`) and the RPC (`getSlot`), each with a 3 s timeout, and returns 503 if either is down.
+- `/config` reads the single row of the `config` table.
+- Only origins listed in `ALLOWED_ORIGINS` may call the worker from a browser (CORS).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `packages/db/migrations/0001_init.sql` | Tables, stats view, default config row |
+| `packages/db/src/migrate.ts` · `schema.ts` · `client.ts` | Migration runner, Drizzle mirror, pool |
+| `apps/worker/src/index.ts` | Start-up: env, migrations, server |
+| `apps/worker/src/server.ts` | `/health`, `/config`, CORS |
+| `apps/worker/src/env.ts` | Reads and checks env vars |
+| `*.test.ts` | 7 db tests + 8 worker tests, run on PGlite (Postgres in memory) |
+
+**6. Frontend ↔ backend.** None yet. From Feature 9 the web app calls the worker at `NEXT_PUBLIC_WORKER_URL`.
+
+**7. Services.** Neon Postgres (created through Vercel, free); Render free Web Service (Virginia); UptimeRobot free monitor every 5 min so Render doesn't put the worker to sleep (R-11); Solana devnet RPC.
+
+**8. Inputs and outputs.** Input: env vars (`DATABASE_URL`, `MARKETS_CLUSTER`, `ALLOWED_ORIGINS`, optional `RPC_URL`). Output: JSON from `/health` and `/config`; tables in Neon.
+
+**9. Terms.**
+- **Migration:** a numbered SQL file that changes the database once.
+- **Connection pool:** a set of reusable database connections.
+- **Unpooled URL:** a direct database connection. The worker uses it because migrations need one connection from start to end.
+- **CORS:** the browser rule for which websites may call an API.
+- **Cold start:** a free Render service waking after sleep (about a minute).
+
+**10. Limitations.**
+- Render's free plan can still sleep or restart; the resolver must backfill from price history on wake (R-6, Feature 12).
+- The pg library prints an SSL-mode warning with `sslmode=require`; it's harmless (`sslmode=verify-full` behaves the same and hides it).
+- `lastPythTs` is `null` until the resolver exists.
+- The Render service deploys from `claude/relaxed-ride-hmo9gk`; switch it to `main` after the merge.
+
+**11. Before demoing to judges.** Open `/health` live to show the backend, database and RPC are up. Do it once a few minutes before the demo so a cold start doesn't happen on camera.
