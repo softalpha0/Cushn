@@ -1015,7 +1015,7 @@ Maps this design to `BUILD.md Part A` features.
 | Q-10 | AI-use policy? | Not addressed — disclose in README | README disclosure |
 | Q-11 | Code written before the start allowed? | ✅ No; build during the event, disclose open-source parts | Plan |
 | Q-12 | Does Jupiter Perps have a devnet deployment? | Jupiter Discord | D-4 |
-| Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still to do in Feature 6:** run it on a real isolated position (Benjamin to provide an address or open a small one) | D-10 |
+| Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still open after Feature 6 (approved Dec 2, option A):** compare Cushn's liquidation price with phoenix.trade on a real isolated position (first real position or a tester's, by Feature 19) | D-10 |
 | Q-14 | How does an app get Solflare Notifications access (auth, endpoint, user opt-in)? | Email Solflare | D-11, F-11 |
 | Q-15 | Does World have a developer API or partner program? | World team on X | §13.8 |
 | Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | Benjamin (decision) | BR-10, Feature 12, R-14 |

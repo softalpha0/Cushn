@@ -60,7 +60,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 3 | `core` maths package with tests | Must | 1 | ✅ |
 | 4 | Design tokens + base components | Must | 1 | ✅ |
 | 5 | Wallet connect + network check | Must | 4 | ✅ |
-| 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | 🟦 |
+| 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ✅ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ⬜ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ⬜ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ⬜ |
@@ -361,6 +361,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 3 | ✅ Approved. `packages/core` with 30 tests; `/dev/calc` checked by Benjamin | `07cb6c4` (review) + approval commit |
 | Dec 2 | 4 | ✅ Approved. 9 base components + `/dev/kit`; axe 0 violations; Phoenix Day 2 test done and D-10 decided (Phoenix first) | `f76cca3` (review) + approval commit |
 | Dec 2 | 5 | ✅ Approved. Wallet connect, address menu, app shell; e2e checked with a Wallet Standard test wallet | `d6a660d` (review) + approval commit |
+| Dec 2 | 6 | ✅ Approved (option A). AC-02 ✅; live data ✅ (0.7 s API, 0.9 s to cards). **AC-01 exact Phoenix liquidation match still open**: needs a real isolated position (Benjamin has no mainnet SOL yet; recheck with first real position or testers, Feature 19) | `6770092` (review) + approval commit |
 
 ---
 
@@ -1404,6 +1405,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 3 · core maths package | Dec 2 | [Feature 3](#guide-feature-3--core-maths-package) |
 | 4 · Base UI components | Dec 2 | [Feature 4](#guide-feature-4--base-ui-components) |
 | 5 · Wallet connect | Dec 2 | [Feature 5](#guide-feature-5--wallet-connect) |
+| 6 · Positions screen | Dec 2 | [Feature 6](#guide-feature-6--positions-screen) |
 
 
 ---
@@ -1682,3 +1684,52 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The "Open in Solflare" deeplink comes in Feature 18.
 
 **11. Before demoing to judges.** Show connecting inside the **Solflare** and **Phantom** mobile browsers: one tap, no wallet list.
+
+---
+
+## Guide: Feature 6 · Positions screen
+
+**Approved:** Dec 2, 2026 (option A: the exact Phoenix liquidation match, AC-01, is still to be checked on a real isolated position)
+
+**1. What was built.** `packages/perps-adapter` (Phoenix and Jupiter readers), a server route `/api/positions`, and the real Positions screen (S-03) with position cards (C-03).
+
+**2. Why it's needed.** Cover starts from a position: the liquidation price sets the strike.
+
+**3. What happens when a user interacts.** After connecting, the screen asks the server for the wallet's positions. Cards appear, sorted so coverable positions closest to liquidation come first. Refresh re-reads them, and data refreshes every 15 s. With no positions, it shows the empty state with links to Phoenix and Jupiter. If one venue fails, the other's positions still show, with a note.
+
+**4. How it works behind the scenes.**
+- **Phoenix:** the public API gives the trader state (cross account = subaccount 0; isolated accounts = 1+, one position each). For isolated accounts, the liquidation price comes from the Phoenix Rise SDK's margin maths, fed with market settings converted the way Phoenix's docs show. The SDK's own data loaders lag the live API, so Cushn fetches the data itself (R-15). Cross positions are listed but can't be covered (BR-01).
+- **Jupiter:** each wallet has 9 fixed position addresses (3 longs, 6 shorts). Cushn derives them and reads all 9 in one RPC call, then decodes the bytes at the IDL offsets (checked on a real mainnet account). Jupiter doesn't publish its liquidation formula, so Cushn shows a labelled estimate: entry × (1 ∓ collateral ÷ size).
+- **Current price** for "x% away": Phoenix's mark price for Phoenix positions; for Jupiter, Pyth when a key is set, otherwise Phoenix's public oracle price.
+- **Server route:** keeps RPC and Pyth keys off the browser and returns money as strings (JSON has no bigint).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `packages/perps-adapter/src/phoenix.ts` · `jupiter.ts` · `types.ts` | Venue readers and the shared `PerpPosition` type |
+| `packages/perps-adapter/src/*.test.ts` | 14 tests (public SOL market config as a fixture) |
+| `apps/web/app/api/positions/route.ts` | Server route (+ tests) |
+| `apps/web/components/positions/` | S-03 screen and C-03 card (+ tests) |
+| `apps/web/lib/positions.ts` | JSON conversion and sorting |
+
+**6. Frontend ↔ backend.** The browser calls `GET /api/positions?wallet=…`; the server calls Phoenix's API, Solana mainnet RPC and price sources.
+
+**7. Services.** Phoenix public API; Solana mainnet RPC (`POSITIONS_RPC_URL`, else the public RPC); Pyth Hermes (`PYTH_API_KEY`, optional); Phoenix oracle price as the fallback.
+
+**8. Inputs and outputs.** Input: a wallet address. Output: normalised positions (venue, asset, side, size, entry, mark, margin, leverage, liquidation price and whether it's from the venue or an estimate, coverable).
+
+**9. Terms.**
+- **Isolated vs cross margin:** collateral for one position vs collateral shared by all positions.
+- **PDA:** an address derived from seeds.
+- **Mark price:** the venue's price for valuing positions.
+- **Oracle:** an external price feed.
+
+**10. Limitations.**
+- AC-01's exact Phoenix match is not yet verified on a real position.
+- Jupiter liquidation prices are estimates (Q-6, Q-7).
+- Pyth Hermes now needs an API key (R-14, Q-16).
+- "Cover this" is disabled until Feature 9.
+- "Cover manually" links arrive with Feature 16.
+- Covered status arrives with Feature 11.
+
+**11. Before demoing to judges.** Use a wallet with an isolated Phoenix position and show the liquidation price matching phoenix.trade. That's the strongest Phoenix-partner moment.
