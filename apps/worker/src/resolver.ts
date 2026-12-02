@@ -224,7 +224,7 @@ export class Resolver {
       else if (this.d.cluster === 'devnet' && !this.d.feed.priceAt) {
         this.d.log?.error(
           { market: m.pubkey },
-          'no price history for a gap (devnet fallback feed): resolving NO anyway',
+          'no price history for part of this market (the worker was off): resolving NO anyway on devnet',
         );
         side = 'no';
       } else return; // backfill continues next tick

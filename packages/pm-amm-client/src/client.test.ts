@@ -123,3 +123,17 @@ describe('marketIdForKey / marketAddress (D-1: one market per key)', () => {
     expect(marketAddress(a).toBase58()).toBe(marketAddress(a).toBase58());
   });
 });
+
+describe('marketState winner (bug 3: winningSide 0 = unresolved, 1 = YES, 2 = NO)', () => {
+  it('reads the on-chain encoding', async () => {
+    const { marketState } = await import('./helpers');
+    expect(
+      marketState(fakeMarket(0.1, 5_000, 3600, { resolved: true, winningSide: 1 }), NOW).winner,
+    ).toBe('yes');
+    // Value seen on devnet Dec 2 for a market Cushn resolved NO (tx 4jgSJUXJ…).
+    expect(
+      marketState(fakeMarket(0.1, 5_000, 3600, { resolved: true, winningSide: 2 }), NOW).winner,
+    ).toBe('no');
+    expect(marketState(fakeMarket(0.1, 5_000, 3600), NOW).winner).toBeNull();
+  });
+});

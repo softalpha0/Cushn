@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { CushnPmAmm, clusterConfig, marketAddress, marketIdForKey } from 'pm-amm-client';
+import {
+  CushnPmAmm,
+  clusterConfig,
+  marketAddress,
+  marketIdForKey,
+  marketState,
+} from 'pm-amm-client';
 import { type IndexerChain, type ParsedBuy, buyFromBalances } from './indexer';
 import type { KeeperChain } from './keeper';
 import type { ResolverChain } from './resolver';
@@ -111,14 +117,8 @@ export function pmAmmResolverChain(p: {
   return {
     async marketState(pubkey) {
       const m = await amm.fetchMarket(new PublicKey(pubkey));
-      // pm-AMM Side enum: 0 = Yes, 1 = No.
-      const winning = m.resolved
-        ? m.winningSide === 0
-          ? 'yes'
-          : m.winningSide === 1
-            ? 'no'
-            : null
-        : null;
+      // Shared helper: winningSide 0 = unresolved, 1 = YES, 2 = NO (bug 3: was guessed as 0/1).
+      const winning = m.resolved ? marketState(m).winner : null;
       return { resolved: m.resolved, winning };
     },
     resolve: (pubkey, side) => amm.resolve(new PublicKey(pubkey), side),

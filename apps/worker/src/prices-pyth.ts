@@ -247,7 +247,7 @@ export class PythOnChainFeed implements PriceFeed {
             method: 'getMultipleAccounts',
             params: [entries.map(([, a]) => a), { encoding: 'base64', commitment: 'confirmed' }],
           }),
-          signal: AbortSignal.timeout(5_000),
+          signal: AbortSignal.timeout(8_000),
         });
         const body = (await res.json()) as {
           result?: { value: ({ data: [string, string]; owner: string } | null)[] };

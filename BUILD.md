@@ -984,6 +984,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 |---|---|---|---|---|---|---|
 | 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
 | 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | `fcf631f` (use each tx's own signature) | ✅ Dec 2 (with Feature 11) |
+| 3 | Dec 2 | 12 | Resolver read an already-resolved market's result with the wrong encoding (would record a YES market as NO after a crash); found by Claude checking Benjamin's first real resolve tx | Guessed pm-AMM `winningSide` as 0 = YES / 1 = NO; the chain uses 0 = unresolved, 1 = YES, 2 = NO (already in our helpers) | this commit (use the shared `marketState` helper + test) | pending |
 
 ---
 

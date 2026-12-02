@@ -228,10 +228,16 @@ export class Keeper {
     const b = await chain.balances();
     const seedRaw = toBase(cfg.seedUsdc);
     const lowBalance = b.lamports < MIN_LAMPORTS || b.usdcRaw < seedRaw;
-    if (lowBalance)
+    // Log only when it turns low (not every minute), and once when it's topped up again.
+    if (lowBalance && !this.lastStatus.lowBalance)
       this.d.log?.error(
         { sol: b.lamports / 1e9, usdc: Number(b.usdcRaw) / 1e6 },
         'keeper balance low: new markets are refused until topped up',
+      );
+    if (!lowBalance && this.lastStatus.lowBalance)
+      this.d.log?.info(
+        { sol: b.lamports / 1e9, usdc: Number(b.usdcRaw) / 1e6 },
+        'keeper balance ok again',
       );
     this.lastStatus = {
       enabled: true,
