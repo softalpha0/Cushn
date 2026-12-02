@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatAddress,
   formatCount,
   formatPct,
   formatPrice,
@@ -102,5 +103,12 @@ describe('spokenUsd', () => {
     expect(spokenUsd(usdToBase('6.12'))).toBe('6 dollars 12 cents');
     expect(spokenUsd(usdToBase('100'))).toBe('100 dollars');
     expect(spokenUsd(usdToBase('1.01'))).toBe('1 dollar 1 cent');
+  });
+});
+
+describe('formatAddress', () => {
+  it('shows first 4 and last 4', () => {
+    expect(formatAddress('ESg3vE7eU5JDt44jaDbsFhhBjiW3veGKLTqPbhR9hgGD')).toBe('ESg3…hgGD');
+    expect(formatAddress('short')).toBe('short');
   });
 });

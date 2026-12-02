@@ -59,7 +59,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
 | 3 | `core` maths package with tests | Must | 1 | ✅ |
 | 4 | Design tokens + base components | Must | 1 | ✅ |
-| 5 | Wallet connect + network check | Must | 4 | ⬜ |
+| 5 | Wallet connect + network check | Must | 4 | 🟦 |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ⬜ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ⬜ |

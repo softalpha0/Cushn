@@ -11,8 +11,7 @@ export const copy = {
   'hero.title': 'Liquidation cover for Solana perps.',
   'hero.sub': 'Pay a little. Keep your margin if the wick comes.',
   'landing.cta': 'Connect wallet',
-  // Temporary (Feature 1 only): wallet connect ships in Feature 5. Remove this key then.
-  'landing.ctaSoon': 'Wallet connection is coming in the next build.',
+  'landing.goToPositions': 'Go to your positions',
   'landing.howItWorks': 'How it works',
   'landing.step1': 'Connect your wallet',
   'landing.step2': 'Pick cover for a position',
@@ -73,6 +72,34 @@ export const copy = {
   // Screen-reader text for C-07 (sentence from DESIGN Part D C-07 a11y)
   'meter.a11y': '{asset} at {price}. Cover pays at {strike}, {pct} away.',
   'meter.a11yLiq': 'Liquidation at {liq}.',
+
+  // §3 Global: wallet menu, toasts
+  'nav.walletMenu': 'Wallet menu',
+  'nav.disconnect': 'Disconnect',
+  'common.copy': 'Copy',
+  'common.viewExplorer': 'View on explorer',
+  'toast.copied': 'Copied',
+  'toast.disconnected': 'Wallet disconnected',
+  'error.E-01': 'You cancelled in your wallet. Nothing was sent.',
+  'error.generic': 'Something went wrong on our side. Nothing was sent. Try again in a moment.',
+
+  // §4 S-02 Connect
+  'connect.title': 'Connect a wallet',
+  'connect.body': 'Cushn only reads your positions. You approve every trade yourself.',
+  'connect.waiting': 'Check your wallet…',
+  'connect.notInstalled': 'Not installed — get {wallet}',
+  'connect.mobileWallet': 'Use mobile wallet',
+  'connect.newToWallets': 'New to wallets? Get Phantom',
+  'connect.otherWallets': 'Other wallets',
+  'connect.noWallets': 'No Solana wallet found in this browser.',
+
+  // Network note while Cushn runs on devnet (TDD D-4; Feature 5 decision, Dec 2)
+  'network.devnetNote': 'Demo on Solana devnet. Test money only.',
+
+  // §4 S-03 Positions
+  'positions.title': 'Positions',
+  // Temporary (Feature 5 only): real positions arrive in Feature 6. Remove this key then.
+  'positions.soon': 'Your Phoenix and Jupiter positions will show here in the next build.',
 
   // Footer
   'footer.github': 'GitHub',

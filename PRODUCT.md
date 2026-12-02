@@ -248,8 +248,8 @@ flowchart TD
   B -->|Tap Connect| C[S-02 Connect sheet]
   C -->|Pick wallet| D{Wallet approves?}
   D -->|No| C1[Toast: Connection cancelled] --> B
-  D -->|Yes| E{Correct network?}
-  E -->|No| E1[Wrong-network banner E-03] --> C
+  D -->|Yes| E{Mismatch detected? see note}
+  E -->|Yes, e.g. tx simulation| E1[Wrong-network banner E-03] --> C
   E -->|Yes| F[Read positions DP-1]
   F --> G{Positions found?}
   G -->|Yes| H[S-03 Positions list]
@@ -257,6 +257,8 @@ flowchart TD
   I -->|Cover manually| J[UF-03]
   F -->|RPC error| K[E-10 Retry banner, cached list if any]
 ```
+
+**Decision Dec 2 (Feature 5):** Solana wallets don't tell a website which cluster they're set to (Wallet Standard lists *supported* chains, not the selected one), so a wrong network can't be detected reliably on connect. Cushn sends every transaction through its own RPC for the markets cluster, shows a permanent note `network.devnetNote` while on devnet, and raises E-03 only where a mismatch is actually detected (e.g. transaction simulation in Feature 10).
 
 ### UF-02 · Buy cover on a detected position (main flow)
 
@@ -373,7 +375,7 @@ Error codes and exact system responses are defined in [04 SRS §6](#6-error-hand
 |---|---|---|---|
 | Wallet rejects signature | E-01 | "Signature cancelled. Nothing was sent." | Stay on S-05 |
 | Not enough USDC | E-02 | "You need $8.16 USDC; you have $5.00." + Get USDC link | S-04 |
-| Wrong network | E-03 | Banner: "Switch your wallet to Solana mainnet." | Stay |
+| Wrong network | E-03 | Banner: "Switch your wallet to Solana mainnet." (only when a mismatch is detected — see UF-01 note) | Stay |
 | Not enough SOL for fees | E-04 | "Add ~0.01 SOL for network fees." | S-04 |
 | Quote expired / price moved | E-05 | "Price changed: now $8.40. Confirm again?" | S-05 |
 | Market touched or about to expire | E-06 | "This market just closed for new cover. Pick the next one." | S-04 |
@@ -551,7 +553,7 @@ Validation runs in the browser for instant feedback and again in the worker for 
 |---|---|---|---|---|
 | E-01 | User rejects signature | Close wallet prompt, keep form | Signature cancelled. | No |
 | E-02 | Not enough USDC | Disable confirm, show shortfall | You need $X USDC; you have $Y. | No |
-| E-03 | Wrong cluster | Banner, block actions | Switch wallet to Solana mainnet. | No |
+| E-03 | Wrong cluster **detected** (wallets don't report their cluster on connect; detected e.g. by transaction simulation, Feature 10) | Banner, block actions | Switch wallet to Solana mainnet. | No |
 | E-04 | Not enough SOL | Disable confirm | Add ~0.01 SOL for fees. | No |
 | E-05 | Quote stale / slippage exceeded | Re-quote, ask to confirm new price | Price changed: now $X. | No |
 | E-06 | Market touched / expiring | Remove market, re-suggest strike/expiry | This market just closed. Pick the next one. | No |

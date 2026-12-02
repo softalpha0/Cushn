@@ -486,7 +486,7 @@ C-10 sheet · Visitor · Goal: connect a wallet safely.
 | Close | × (`common.close`) | Closes sheet | — | — | — |
 
 Only installed wallets show first; others listed under "Other wallets". Inside a wallet's in-app browser, that wallet connects automatically (one tap).
-**States:** wrong network after connect → close sheet, show C-12 `banner.wrongNetwork` on S-03.
+**States:** wrong network after connect → close sheet, show C-12 `banner.wrongNetwork` on S-03 **only when a mismatch is detected** (wallets don't report their cluster; see PRODUCT UF-01 note, Dec 2). While on devnet the sheet and app header show `network.devnetNote`. No wallet installed → `connect.noWallets`.
 **Responsive:** sheet < 768; 480 px modal ≥ 768. **A11y:** focus moves to the title; Esc closes; rows are buttons with wallet names.
 
 ---
@@ -995,7 +995,7 @@ interface Quote {
 | `landing.resolutionsTitle` | Latest results |
 | `landing.noResolutions` | No results yet. The first ones will show here with their proof. |
 | `landing.demoMeterLabel` | Example: SOL at {price}, covered at {strike} |
-| `landing.ctaSoon` | Wallet connection is coming in the next build. *(Temporary, Feature 1 only — removed in Feature 5)* |
+| ~~`landing.ctaSoon`~~ | *(Removed in Feature 5: Connect works now)* |
 | `meter.liq` / `meter.strike` / `meter.now` | Liq · Strike · Now *(C-07 marker labels, added Dec 1)* |
 | `footer.github` | GitHub *(added Dec 1)* |
 | `footer.home` | Cushn home *(accessible name of the wordmark link, added Dec 1)* |
@@ -1012,7 +1012,11 @@ interface Quote {
 | `connect.waiting` | Check your wallet… |
 | `connect.notInstalled` | Not installed — get {wallet} |
 | `connect.mobileWallet` | Use mobile wallet |
-| `connect.newToWallets` | New to wallets? Get Phantom |
+| `connect.newToWallets` | New to wallets? Get Phantom *(links to phantom.com/download)* |
+| `connect.otherWallets` | Other wallets *(heading, from S-02 text; added Dec 2)* |
+| `connect.noWallets` | No Solana wallet found in this browser. *(added Dec 2)* |
+| `network.devnetNote` | Demo on Solana devnet. Test money only. *(shown while markets run on devnet; added Dec 2)* |
+| `positions.soon` | Your Phoenix and Jupiter positions will show here in the next build. *(Temporary, Feature 5 only — removed in Feature 6)* |
 
 ### S-03 Positions
 | Key | Text |

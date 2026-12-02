@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { CushionMeter } from '@/components/ui/CushionMeter';
 import { StatTiles } from '@/components/landing/StatTiles';
 import { Wordmark } from '@/components/Wordmark';
+import { LandingCta } from '@/components/wallet/LandingCta';
+import { WalletButton } from '@/components/wallet/WalletButton';
 import { t } from '@/lib/copy';
 import { formatPrice, usdToBase } from '@/lib/format';
 
@@ -29,14 +31,7 @@ export default function LandingPage() {
           <Wordmark />
         </Link>
         {/* Secondary style: the one amber primary on this screen is the hero CTA (P2). */}
-        <button
-          type="button"
-          disabled
-          aria-describedby="cta-soon"
-          className="h-11 rounded-pill bg-surface-2 px-4 text-body font-semibold text-muted disabled:cursor-not-allowed"
-        >
-          {t('nav.connect')}
-        </button>
+        <WalletButton />
       </header>
 
       <main className="flex-1 pb-12">
@@ -63,17 +58,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-2 xl:col-start-1 xl:mt-0">
-            <button
-              type="button"
-              disabled
-              aria-describedby="cta-soon"
-              className="h-12 w-full rounded-pill bg-accent px-6 text-body font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:self-start"
-            >
-              {t('landing.cta')}
-            </button>
-            <p id="cta-soon" className="text-small text-muted">
-              {t('landing.ctaSoon')}
-            </p>
+            <LandingCta />
             <a
               href="#how-it-works"
               className="inline-flex h-12 items-center self-start rounded-pill text-body font-semibold text-text underline-offset-4 hover:underline"

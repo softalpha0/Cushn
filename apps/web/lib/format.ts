@@ -135,3 +135,8 @@ export function spokenUsd(baseUnits: bigint): string {
   const d = `${dollars} dollar${dollars === 1n ? '' : 's'}`;
   return rest === 0n ? d : `${d} ${rest} cent${rest === 1n ? '' : 's'}`;
 }
+
+/** Addresses and signatures: first 4 + "…" + last 4 (DESIGN Part B §4). */
+export function formatAddress(address: string): string {
+  return address.length <= 9 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
+}
