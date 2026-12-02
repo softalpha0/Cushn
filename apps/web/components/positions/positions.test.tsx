@@ -75,7 +75,7 @@ describe('C-03 PositionCard', () => {
     expect(screen.getByText('$1,500.00')).toBeTruthy();
     expect(screen.getByText(/\$138\.00/)).toBeTruthy();
     expect(screen.getByText('8.0% away')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cover this SOL long' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cover this SOL long' })).toBeTruthy();
   });
   it('labels estimated liquidation prices and warns under 5%', () => {
     render(<PositionCard position={jup} />);
@@ -86,7 +86,7 @@ describe('C-03 PositionCard', () => {
     render(<PositionCard position={cross} />);
     expect(screen.getByRole('heading', { name: 'ETH long · cross' })).toBeTruthy();
     expect(screen.getByText(/Cross-margin Phoenix positions/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Cover this/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Cover this/ })).toBeNull();
   });
 });
 

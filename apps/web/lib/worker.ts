@@ -1,0 +1,88 @@
+import type { Asset, Direction } from 'core';
+
+/** Browser calls to the worker API (TDD §12). The worker URL is public; no secrets here. */
+export const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'http://localhost:4000';
+
+export interface WorkerConfig {
+  buyingPaused: boolean;
+  caps: { short: number; long: number; walletMarket: number };
+  lengths: string[];
+  cluster: string;
+  newMarkets: { today: number; limit: number } | null;
+}
+
+export interface MarketView {
+  pubkey: string;
+  asset: Asset;
+  direction: Direction;
+  strike: string;
+  endTs: number;
+  status: string;
+  seedUsdc: string;
+}
+
+export interface WorkerErrorBody {
+  error: { code: string; message: string; retryAfter?: number; [k: string]: unknown };
+}
+
+export class WorkerError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${WORKER_URL}${path}`, init);
+  const body = (await res.json().catch(() => null)) as T | WorkerErrorBody | null;
+  if (!res.ok) {
+    const e = (body as WorkerErrorBody | null)?.error;
+    throw new WorkerError(
+      res.status,
+      e?.code ?? 'HTTP_ERROR',
+      e?.message ?? `HTTP ${res.status}`,
+      e?.retryAfter,
+    );
+  }
+  return body as T;
+}
+
+export const fetchConfig = () => call<WorkerConfig>('/config');
+export const fetchMarkets = (asset: Asset, direction: Direction) =>
+  call<MarketView[]>(`/markets?asset=${asset}&direction=${direction}`);
+
+function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+
+/** Signed get-or-create (TDD §15): nonce → wallet signs "Cushn request: <nonce>" → POST. */
+export async function requestMarket(p: {
+  wallet: string;
+  signMessage: (m: Uint8Array) => Promise<Uint8Array>;
+  asset: Asset;
+  direction: Direction;
+  strike: string;
+  expiry: number;
+}): Promise<{ status: 'ready' | 'creating'; pubkey: string }> {
+  const { nonce } = await call<{ nonce: string }>(`/auth/nonce?wallet=${p.wallet}`);
+  const signature = await p.signMessage(new TextEncoder().encode(`Cushn request: ${nonce}`));
+  return call('/markets/request', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      asset: p.asset,
+      direction: p.direction,
+      strike: p.strike,
+      expiry: p.expiry,
+      wallet: p.wallet,
+      nonce,
+      signature: toBase64(signature),
+    }),
+  });
+}

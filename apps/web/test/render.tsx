@@ -11,9 +11,12 @@ export const router = {
   back: vi.fn(),
   prefetch: vi.fn(),
 };
+/** Query string seen by useSearchParams (tests set it before rendering). */
+export const search = { value: '' };
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(search.value),
 }));
 
 /** Render inside the real wallet + toast providers (no wallets are installed in jsdom). */

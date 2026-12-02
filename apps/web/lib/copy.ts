@@ -110,8 +110,6 @@ export const copy = {
   'positions.notCovered': 'Not covered',
   'positions.coverThis': 'Cover this',
   'positions.coverThisA11y': 'Cover this {asset} {side}',
-  // Temporary (Feature 6 only): the cover builder arrives in Feature 9. Remove this key then.
-  'positions.coverSoon': 'The cover builder arrives in the next build.',
   'positions.crossNotSupported':
     "Cross-margin Phoenix positions don't have a single liquidation price. Cover it manually.",
   'positions.updatedAgo': 'Updated {ago}',
@@ -121,6 +119,38 @@ export const copy = {
   'positions.venueError': "Couldn't load your {venue} positions. Showing the rest.",
   'error.positionsUnavailable': "Can't load your positions right now.",
   'common.refresh': 'Refresh',
+
+  // §4 S-04 Builder (DESIGN Part E)
+  'common.back': 'Back',
+  'builder.title': 'Cover {asset} {side}',
+  'builder.header': 'Liq {liq} · Margin {margin}',
+  'builder.lengthLabel': 'Cover length',
+  'builder.length.5m': '5 min',
+  'builder.length.15m': '15 min',
+  'builder.length.1h': '1 hour',
+  'builder.length.4h': '4 hours',
+  'builder.length.24h': '24 hours',
+  'builder.length.7d': '7 days',
+  'builder.length.30d': '30 days',
+  'builder.endsAt': 'Ends {time}',
+  'builder.strikeLabel': 'Strike',
+  'builder.strikeDown': 'Lower strike to {value}',
+  'builder.strikeUp': 'Raise strike to {value}',
+  'builder.openMarketTag': 'Open market',
+  'builder.newMarketTag': 'New market · opens in about 30 seconds',
+  'builder.tooClose': 'Too close to the current price',
+  'builder.gapContinue': 'I understand, continue',
+  'builder.coverageLabel': 'How much to cover',
+  'builder.openMarket': 'Open market',
+  'builder.capReached': 'No new markets today. Pick an open one.',
+  'builder.review': 'Review cover',
+  'builder.capNote': 'Reduced to the {cap} maximum per cover.',
+  'error.E-09': "Couldn't open that market right now. These open markets are close to it:",
+  'error.E-12': 'Too many requests. Try again in {s}s.',
+  'error.badCoverLink':
+    "That cover link isn't valid. Go back to your positions and tap Cover this.",
+  // Temporary (Feature 9 only): buying arrives in Feature 10. Remove this key then.
+  'builder.buySoon': 'Buying arrives in the next build.',
 
   // Footer
   'footer.github': 'GitHub',

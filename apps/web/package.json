@@ -20,6 +20,7 @@
     "lucide-react": "1.85.0",
     "next": "16.4.6",
     "perps-adapter": "workspace:*",
+    "pm-amm-client": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

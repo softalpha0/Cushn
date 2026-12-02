@@ -1,5 +1,6 @@
 import { distanceBps } from 'core';
-import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
+import { coverHref } from '@/lib/cover';
 import { t } from '@/lib/copy';
 import { formatPct, formatPrice, formatUsd } from '@/lib/format';
 import type { ClientPosition } from '@/lib/positions';
@@ -53,14 +54,21 @@ export function PositionCard({ position: p }: { position: ClientPosition }) {
         <>
           <p className="mt-3 text-small text-muted">{t('positions.notCovered')}</p>
           <div className="mt-3">
-            {/* 🧪 Disabled until the cover builder (Feature 9). */}
-            <Button
-              fullWidth
+            <Link
+              href={coverHref({
+                asset: p.asset,
+                side: p.side,
+                liq: p.liquidationPrice ?? 0n,
+                margin: p.marginUsd,
+                leverage: p.leverage,
+                venue: p.venue,
+              })}
+              prefetch={false}
               aria-label={t('positions.coverThisA11y', { asset: p.asset, side: p.side })}
-              disabledReason={t('positions.coverSoon')}
+              className="inline-flex h-12 w-full items-center justify-center rounded-pill bg-accent px-6 text-body font-semibold text-accent-ink active:scale-[0.98] active:bg-accent-press"
             >
               {t('positions.coverThis')}
-            </Button>
+            </Link>
           </div>
         </>
       ) : (

@@ -534,7 +534,7 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | Method & path | Purpose | Auth | Input | Response (200) | Errors |
 |---|---|---|---|---|---|
 | `GET /health` | Liveness | None | — | `{ ok, cluster, db, rpc, lastSlot, lastPythTs, keeper: { enabled, authority, lowBalance, sol, usdc, checkedAt } }` (Feature 7; `keeper` added Feature 8) | 503 if DB/RPC down |
-| `GET /config` | Kill switch, caps, length menu | None | — | `{ buyingPaused, caps:{short,long,walletMarket}, lengths:[...] }` | — |
+| `GET /config` | Kill switch, caps, length menu | None | — | `{ buyingPaused, caps:{short,long,walletMarket}, lengths:[...], cluster, newMarkets:{today,limit} }` (`newMarkets` added Feature 8/9 for the builder's cap state) | — |
 | `GET /markets` | Live markets | None | `asset`, `direction` | `[{ pubkey, asset, direction, strike, endTs, status, seedUsdc }]`, soonest end first (built Feature 8; `yesPrice` comes with the builder, Feature 9) | 400 bad params |
 | `GET /markets/:pubkey` | One market | None | — | Market + status | 404 |
 | `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike: "143.5", expiry: unix s, wallet, nonce, signature: base64 }` | 200 `{ status: "ready", pubkey, created, market }` · 202 `{ status: "creating", pubkey }` if creation takes > 25 s (built Feature 8) | 400 `OFF_GRID` / `STRIKE_TOO_CLOSE` (with `price`) / `BAD_EXPIRY` · 401 `BAD_SIGNATURE` · 409 `DAILY_CAP` / `LONG_EXPIRY_CAP` (E-09) · 423 `BUYING_PAUSED` · 429 `RATE_LIMITED` · 503 `LOW_BALANCE` / `PRICE_UNAVAILABLE` / `KEEPER_UNAVAILABLE` / `CREATE_FAILED` |
@@ -545,6 +545,8 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | `POST /alerts/link-code` | Telegram deep-link code | Wallet signature | `{ wallet, nonce, signature }` | `{ deepLink }` | 401, 429 |
 
 Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus 10/min per IP.
+
+**Web server routes (Next.js, same origin as the app):** `GET /api/positions?wallet=` (Feature 6) · `GET /api/prices` → `{SOL,ETH,BTC}` base-unit strings, Pyth if `PYTH_API_KEY` else Phoenix oracle (Feature 9) · `GET /api/quote?market=&tokens=` → `{usdcInRaw, feeRaw, expectedYesRaw, minYesRaw, priceBefore, quotedAt, endTs}`; 409 `MARKET_CLOSED` if resolved or < 60 s left (BR-14), 409 `NO_LIQUIDITY`, 404 `NO_MARKET` (Feature 9).
 
 **There is no endpoint that moves money.** Buys and redeems are transactions the trader signs and sends straight to Solana.
 
@@ -650,7 +652,8 @@ sequenceDiagram
     K-->>API: pubkey
     API-->>UI: ready, pubkey
   end
-  UI->>AMM: quote 100 YES
+  UI->>UI: GET /api/quote (server route reads the pool)
+  UI->>AMM: (server) read market account
   AMM-->>UI: cost + fee
   T->>UI: Review → Confirm
   UI->>T: wallet signature request
@@ -665,7 +668,7 @@ sequenceDiagram
 | Connect | Wallet adapter | — | — | Wallet | Address chip | E-01, E-03 |
 | Positions | perps-adapter | RPC reads | — | Jupiter | Position cards | E-10, empty state |
 | Market | — | `GET /markets` / `POST /markets/request` | API, keeper | pm-AMM | Builder with quote | E-09, E-12, E-14 |
-| Quote | pm-amm-client | RPC reads | — | pm-AMM | Cost, fee, payout time | E-05 |
+| Quote | `GET /api/quote` (web server route using pm-amm-client; **changed Dec 2, Feature 9**: the SDK needs Node-only code, and this keeps RPC keys off the browser) | RPC reads | Next.js server | pm-AMM | Cost, fee, payout time | E-05 |
 | Buy | Build tx | Wallet sign + send | — | pm-AMM | S-06 success | E-01, E-02, E-04, E-07 |
 | Record | — | — | Indexer | RPC | Cover in My covers ≤ 10 s | Re-index |
 

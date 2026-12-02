@@ -198,6 +198,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 6 done: `packages/perps-adapter` reads Phoenix positions (liquidation prices from the Phoenix SDK's margin maths) and Jupiter positions (estimated liquidation), served by `/api/positions`; real Positions screen. Found that Pyth Hermes now needs an API key. |
 | Dec 2, 2026 | Feature 7 done: `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite, deployed on Render with a Neon database and an UptimeRobot pinger. |
 | Dec 2, 2026 | Feature 8 done: the keeper. Signed `POST /markets/request` gets or creates a pm-AMM market on the strike grid and expiry schedule (exact end time, one market per key even after a crash), seeds it ($500 on devnet, 5 new markets/day), and prices it at the chance of a touch. Plus `GET /markets`, `GET /auth/nonce` and a temporary `/dev/keeper` page. |
+| Dec 2, 2026 | Feature 9 built (in review): the cover builder. "Cover this" opens `/cover/new` prefilled from the position (suggested strike, 1 hour, 100%), with the cushion meter, 7 length chips with exact end times, strike stepper, coverage, and a live pm-AMM quote every 5 s (valid 15 s). Missing markets are opened from the builder with a signed request. |
 
 ## Credits and disclosures
 

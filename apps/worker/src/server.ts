@@ -112,6 +112,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       caps: { short: row.capShort, long: row.capLong, walletMarket: row.capWalletMkt },
       lengths: COVER_LENGTHS,
       cluster: deps.cluster,
+      newMarkets: deps.keeper ? await deps.keeper.newMarketsToday() : null,
     });
   });
 

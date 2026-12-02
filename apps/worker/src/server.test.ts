@@ -69,6 +69,7 @@ describe('GET /config', () => {
       caps: { short: 500, long: 200, walletMarket: 1000 },
       lengths: ['5m', '15m', '1h', '4h', '24h', '7d', '30d'],
       cluster: 'devnet',
+      newMarkets: null,
     });
   });
   it('reflects the kill switch (BR-16)', async () => {
@@ -171,6 +172,8 @@ describe('market routes (Feature 8)', () => {
     });
     expect(b.json()).toMatchObject({ status: 'ready', created: false, pubkey: a.json().pubkey });
     expect(chain.created).toHaveLength(1);
+    const cfg = await app.inject({ method: 'GET', url: '/config' });
+    expect(cfg.json().newMarkets).toEqual({ today: 1, limit: 5 });
     const list = await app.inject({ method: 'GET', url: '/markets?asset=SOL&direction=down' });
     expect(list.json()).toEqual([
       expect.objectContaining({ pubkey: a.json().pubkey, strike: '143.5' }),

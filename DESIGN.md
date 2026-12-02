@@ -1035,7 +1035,9 @@ interface Quote {
 | `positions.entry` / `size` / `liq` | Entry · Size · Liq *(added Dec 2)* |
 | `positions.liqEstimate` | estimate *(shown after Jupiter liquidation prices, which are Cushn's estimate; added Dec 2)* |
 | `positions.coverThis` / `positions.coverThisA11y` | Cover this · Cover this {asset} {side} *(until quotes exist, the "from {amount}" part of `positions.cover` is left out; added Dec 2)* |
-| `positions.coverSoon` | The cover builder arrives in the next build. *(Temporary, Feature 6 only — removed in Feature 9)* |
+| ~~`positions.coverSoon`~~ | *(Removed in Feature 9, Dec 2)* |
+| `builder.buySoon` | Buying arrives in the next build. *(Temporary, Feature 9 only — removed in Feature 10)* |
+| `error.badCoverLink` | That cover link isn't valid. Go back to your positions and tap Cover this. *(Added Dec 2: builder opened with a broken or incomplete link)* |
 | `positions.venueError` | Couldn't load your {venue} positions. Showing the rest. *(one venue failed; added Dec 2)* |
 
 ### S-04 Builder

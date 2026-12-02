@@ -1,0 +1,421 @@
+'use client';
+
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  COVERAGE_OPTIONS,
+  COVER_LENGTHS,
+  type CoverLength,
+  type CoveragePct,
+  DEFAULT_CAPS,
+  basisGap,
+  coverSize,
+  marketDirection,
+  nextExpiry,
+  suggestStrike,
+  toBase,
+} from 'core';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { Banner } from '@/components/ui/Banner';
+import { Button } from '@/components/ui/Button';
+import { ChipGroup, type ChipOption } from '@/components/ui/ChipGroup';
+import { CushionMeter } from '@/components/ui/CushionMeter';
+import { QuoteBreakdown, type QuoteState } from '@/components/ui/QuoteBreakdown';
+import { useConnectSheet } from '@/components/wallet/WalletProviders';
+import { StrikeStepper } from './StrikeStepper';
+import { t } from '@/lib/copy';
+import { lengthForExpiry, parseCoverTarget, toDecimal } from '@/lib/cover';
+import { formatPrice, formatTime, formatUsd } from '@/lib/format';
+import { useNow } from '@/lib/useNow';
+import {
+  WorkerError,
+  fetchConfig,
+  fetchMarkets,
+  requestMarket,
+  type MarketView,
+} from '@/lib/worker';
+
+/**
+ * S-04 Cover builder (DESIGN Part C, F-02/F-03/F-12/F-13, UF-02/UF-04).
+ * Prefilled from the position: suggested strike (BR-03), 1 hour, 100% coverage (BR-04).
+ * Quote from /api/quote every 5 s, valid 15 s (BR-13). Missing market → "Open market" (D-1).
+ */
+const QUOTE_EVERY_MS = 5_000;
+const QUOTE_VALID_SECS = 15;
+
+interface QuoteJson {
+  usdcInRaw: string;
+  feeRaw: string;
+  quotedAt: number;
+  endTs: number;
+}
+
+type OpenState =
+  | { kind: 'idle' }
+  | { kind: 'opening'; since: number }
+  | { kind: 'failed'; message: string; nearby: MarketView[] }
+  | { kind: 'rateLimited'; until: number };
+
+export function CoverBuilder() {
+  const target = parseCoverTarget(useSearchParams());
+  if (!target)
+    return (
+      <div className="grid gap-4">
+        <p className="text-muted">{t('error.badCoverLink')}</p>
+        <Link href="/positions" className="text-accent underline">
+          {t('nav.positions')}
+        </Link>
+      </div>
+    );
+  return <Builder target={target} />;
+}
+
+function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverTarget>> }) {
+  const { asset, side, liq, margin } = target;
+  const direction = marketDirection(side);
+  const now = useNow(1_000);
+  const queryClient = useQueryClient();
+  const { publicKey, signMessage, connected } = useWallet();
+  const openConnect = useConnectSheet();
+
+  const prices = useQuery({
+    queryKey: ['prices'],
+    queryFn: async () => {
+      const r = await fetch('/api/prices');
+      if (!r.ok) throw new Error('prices');
+      return (await r.json()) as Record<string, string>;
+    },
+    refetchInterval: QUOTE_EVERY_MS,
+  });
+  const config = useQuery({
+    queryKey: ['worker-config'],
+    queryFn: fetchConfig,
+    refetchInterval: 30_000,
+  });
+  const markets = useQuery({
+    queryKey: ['markets', asset, direction],
+    queryFn: () => fetchMarkets(asset, direction),
+    refetchInterval: 15_000,
+  });
+
+  const price = prices.data?.[asset] ? BigInt(prices.data[asset]) : null;
+  const [length, setLength] = useState<CoverLength>('1h');
+  const [coverage, setCoverage] = useState<CoveragePct>(100);
+  const [chosenStrike, setChosenStrike] = useState<bigint | null>(null);
+  const [gapAccepted, setGapAccepted] = useState(false);
+  const [open, setOpen] = useState<OpenState>({ kind: 'idle' });
+  const [announce, setAnnounce] = useState<'polite' | 'off'>('off');
+
+  // Suggested strike (BR-03) until the trader moves it.
+  const suggested = useMemo(() => {
+    if (price === null) return null;
+    try {
+      return suggestStrike({ asset, side, liq, price }).strike;
+    } catch {
+      return null;
+    }
+  }, [asset, side, liq, price]);
+  const strike = chosenStrike ?? suggested;
+
+  const expiry = now === null ? null : nextExpiry(length, now);
+  const live = useMemo(
+    () => (markets.data ?? []).map((m) => ({ ...m, strikeBase: toBase(m.strike) })),
+    [markets.data],
+  );
+  const findMarket = (s: bigint | null, end: number | null) =>
+    s === null || end === null
+      ? undefined
+      : live.find((m) => m.strikeBase === s && m.endTs === end);
+  const market = findMarket(strike, expiry);
+
+  const caps = config.data
+    ? { short: config.data.caps.short, long: config.data.caps.long }
+    : DEFAULT_CAPS;
+  const size = coverSize(margin, coverage, length, caps);
+  const gap = strike !== null ? basisGap({ strike, liq, side }) : null;
+  const capReached = config.data?.newMarkets
+    ? config.data.newMarkets.today >= config.data.newMarkets.limit
+    : false;
+
+  const quote = useQuery({
+    queryKey: ['quote', market?.pubkey, size.tokens],
+    queryFn: async () => {
+      const r = await fetch(`/api/quote?market=${market!.pubkey}&tokens=${size.tokens}`);
+      if (!r.ok) throw new Error('quote');
+      return (await r.json()) as QuoteJson;
+    },
+    enabled: Boolean(market) && size.tokens > 0,
+    refetchInterval: QUOTE_EVERY_MS,
+  });
+
+  const changed =
+    <T,>(fn: (v: T) => void) =>
+    (v: T) => {
+      setAnnounce('polite'); // announce only user-driven changes (A-23)
+      setGapAccepted(false);
+      fn(v);
+    };
+
+  let state: QuoteState;
+  if (open.kind === 'opening') state = 'opening';
+  else if (!market) state = 'loading';
+  else if (quote.data && now !== null && now - quote.data.quotedAt > QUOTE_VALID_SECS)
+    state = 'expired';
+  else if (quote.data) state = quote.isFetching ? 'refreshing' : 'ready';
+  else if (quote.isError) state = 'unavailable';
+  else state = 'loading';
+
+  const nextRefreshIn =
+    quote.data && now !== null
+      ? Math.max(0, Math.ceil((quote.dataUpdatedAt + QUOTE_EVERY_MS) / 1000) - now)
+      : undefined;
+
+  const lengthOptions: ChipOption<CoverLength>[] = COVER_LENGTHS.map((l) => {
+    const end = now === null ? null : nextExpiry(l, now);
+    const exists = Boolean(findMarket(strike, end));
+    const status: ChipOption<CoverLength>['status'] = exists
+      ? 'available'
+      : capReached
+        ? 'disabled'
+        : 'new';
+    return {
+      value: l,
+      label: t(`builder.length.${l}`),
+      description:
+        end !== null && now !== null
+          ? t('builder.endsAt', { time: formatTime(end, { now }) })
+          : undefined,
+      status,
+    };
+  });
+
+  async function openMarket() {
+    if (!connected || !publicKey || !signMessage) return openConnect();
+    if (strike === null || expiry === null) return;
+    setOpen({ kind: 'opening', since: now ?? 0 });
+    try {
+      await requestMarket({
+        wallet: publicKey.toBase58(),
+        signMessage,
+        asset,
+        direction,
+        strike: toDecimal(strike),
+        expiry,
+      });
+      // "ready" or "creating": either way, poll the list until the market shows up.
+      for (let i = 0; i < 20; i++) {
+        const list = await queryClient.fetchQuery({
+          queryKey: ['markets', asset, direction],
+          queryFn: () => fetchMarkets(asset, direction),
+          staleTime: 0,
+        });
+        if (list.some((m) => toBase(m.strike) === strike && m.endTs === expiry)) break;
+        await new Promise((r) => setTimeout(r, 2_000));
+      }
+      setOpen({ kind: 'idle' });
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        /reject|cancel|denied/i.test(e.message) &&
+        !(e instanceof WorkerError)
+      ) {
+        setOpen({ kind: 'failed', message: t('error.E-01'), nearby: [] });
+      } else if (e instanceof WorkerError && e.code === 'RATE_LIMITED') {
+        setOpen({
+          kind: 'rateLimited',
+          until: (now ?? 0) + (e.retryAfter ?? 30),
+        });
+      } else {
+        // E-09: list the nearest open markets (each tappable).
+        const nearby = [...live]
+          .filter((m) => lengthForExpiry(m.endTs, now ?? 0) !== null)
+          .sort((a, b) => {
+            const da =
+              a.strikeBase > (strike ?? 0n)
+                ? a.strikeBase - (strike ?? 0n)
+                : (strike ?? 0n) - a.strikeBase;
+            const db =
+              b.strikeBase > (strike ?? 0n)
+                ? b.strikeBase - (strike ?? 0n)
+                : (strike ?? 0n) - b.strikeBase;
+            return da < db ? -1 : da > db ? 1 : a.endTs - b.endTs;
+          })
+          .slice(0, 3);
+        setOpen({ kind: 'failed', message: t('error.E-09'), nearby });
+      }
+    }
+  }
+
+  function pickMarket(m: MarketView) {
+    const l = now === null ? null : lengthForExpiry(m.endTs, now);
+    if (l) setLength(l);
+    setChosenStrike(toBase(m.strike));
+    setOpen({ kind: 'idle' });
+  }
+
+  const paused = config.data?.buyingPaused ?? false;
+  const rateWait = open.kind === 'rateLimited' && now !== null ? Math.max(0, open.until - now) : 0;
+
+  return (
+    <div className="mx-auto grid w-full max-w-xl min-w-0 gap-6 pb-56 [&>*]:min-w-0">
+      <div>
+        <Link href="/positions" className="inline-flex h-11 items-center gap-2 text-muted">
+          <ArrowLeft aria-hidden="true" className="size-5" />
+          {t('common.back')}
+        </Link>
+        <h1 className="mt-2 font-heading text-h1 font-bold">
+          {t('builder.title', { asset, side })}
+        </h1>
+        <p className="figure mt-1 text-small text-muted">
+          {t('builder.header', { liq: formatPrice(asset, liq), margin: formatUsd(margin) })}
+        </p>
+      </div>
+
+      {paused && <Banner variant="buyingPaused">{t('banner.buyingPaused')}</Banner>}
+
+      {strike !== null ? (
+        <CushionMeter asset={asset} side={side} price={price} strike={strike} liq={liq} />
+      ) : (
+        <p className="text-muted">{prices.isError ? t('meter.noData') : '…'}</p>
+      )}
+
+      <div>
+        <p aria-hidden="true" className="mb-2 text-label text-muted">
+          {t('builder.lengthLabel')}
+        </p>
+        <ChipGroup
+          label={t('builder.lengthLabel')}
+          options={lengthOptions}
+          value={length}
+          onChange={changed(setLength)}
+          scroll
+        />
+        {expiry !== null && now !== null && (
+          <p className="figure mt-2 text-small text-muted">
+            {t('builder.endsAt', { time: formatTime(expiry, { now }) })}
+          </p>
+        )}
+      </div>
+
+      {strike !== null && price !== null && (
+        <StrikeStepper
+          asset={asset}
+          side={side}
+          value={strike}
+          price={price}
+          marketExists={Boolean(market)}
+          onChange={changed(setChosenStrike)}
+        />
+      )}
+      {gap?.warn && !market && (
+        <p className="-mt-3 text-center text-small text-warn">
+          {gap.beyondLiq ? t('builder.beyondLiqWarn') : t('builder.gapWarn')}
+        </p>
+      )}
+
+      <div>
+        <p aria-hidden="true" className="mb-2 text-label text-muted">
+          {t('builder.coverageLabel')}
+        </p>
+        <ChipGroup
+          label={t('builder.coverageLabel')}
+          options={COVERAGE_OPTIONS.map((c) => ({ value: c, label: `${c}%` }))}
+          value={coverage}
+          onChange={changed(setCoverage)}
+        />
+        {size.capped && (
+          <p className="mt-2 text-small text-warn">
+            {t('builder.capNote', { cap: String(size.cap) })}
+          </p>
+        )}
+      </div>
+
+      {(market || open.kind === 'opening') && now !== null && (
+        <QuoteBreakdown
+          state={state}
+          now={now}
+          announce={announce}
+          nextRefreshIn={nextRefreshIn}
+          openingSecs={open.kind === 'opening' ? Math.max(0, now - open.since) : 0}
+          quote={
+            quote.data
+              ? {
+                  costUsd: BigInt(quote.data.usdcInRaw),
+                  feeUsd: BigInt(quote.data.feeRaw),
+                  payoutUsd: BigInt(size.tokens) * 1_000_000n,
+                  endTs: quote.data.endTs,
+                  gap: gap ?? undefined,
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {open.kind === 'failed' && (
+        <div role="alert" className="grid gap-2 rounded-md border border-border bg-surface p-4">
+          <p>{open.message}</p>
+          {open.nearby.map((m) => (
+            <button
+              key={m.pubkey}
+              type="button"
+              onClick={() => pickMarket(m)}
+              className="figure h-11 rounded-sm bg-surface-2 px-3 text-left text-small"
+            >
+              {formatPrice(asset, toBase(m.strike))} ·{' '}
+              {now !== null && t('builder.endsAt', { time: formatTime(m.endTs, { now }) })}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {gap?.warn && market && !gapAccepted && (
+        <Button variant="secondary" fullWidth onClick={() => setGapAccepted(true)}>
+          {t('builder.gapContinue')}
+        </Button>
+      )}
+
+      {/* C-24 sticky action bar */}
+      <div className="fixed inset-x-0 bottom-16 z-10 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur lg:bottom-0">
+        <div className="mx-auto max-w-xl">
+          {!market ? (
+            <Button
+              fullWidth
+              loading={open.kind === 'opening'}
+              loadingLabel={t('builder.opening', {
+                s: String(
+                  open.kind === 'opening' && now !== null ? Math.max(0, now - open.since) : 0,
+                ),
+              })}
+              disabledReason={
+                paused
+                  ? t('banner.buyingPaused')
+                  : capReached
+                    ? t('builder.capReached')
+                    : rateWait > 0
+                      ? t('error.E-12', { s: String(rateWait) })
+                      : strike === null
+                        ? t('meter.noData')
+                        : undefined
+              }
+              onClick={() => void openMarket()}
+            >
+              {connected ? t('builder.openMarket') : t('landing.cta')}
+            </Button>
+          ) : state === 'expired' ? (
+            <Button fullWidth onClick={() => void quote.refetch()}>
+              {t('builder.refreshQuote')}
+            </Button>
+          ) : (
+            /* 🧪 Buying arrives in Feature 10. */
+            <Button fullWidth disabledReason={t('builder.buySoon')}>
+              {t('builder.review')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

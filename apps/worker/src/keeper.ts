@@ -193,6 +193,17 @@ export class Keeper {
     return (row as typeof schema.markets.$inferSelect | undefined) ?? null;
   }
 
+  /** New markets created today (UTC) and the daily limit (BR-06), for the builder's cap state. */
+  async newMarketsToday(): Promise<{ today: number; limit: number }> {
+    const cfg = await this.config();
+    const dayStart = new Date(Math.floor(this.nowSecs() / DAY) * DAY * 1000);
+    const [{ n }] = await this.d.db
+      .select({ n: count() })
+      .from(schema.markets)
+      .where(gte(schema.markets.createdAt, dayStart));
+    return { today: Number(n), limit: cfg.maxNewMarketsPerDay };
+  }
+
   /** Live markets (GET /markets), soonest end first. */
   async listLive(filter: { asset?: Asset; direction?: Direction } = {}): Promise<MarketView[]> {
     const conds = [
