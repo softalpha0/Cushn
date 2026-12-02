@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeNav } from '@/components/wallet/AppShell';
+import { activeNav } from '@/lib/nav';
 import { formatCountdown } from '@/lib/format';
 import { renderWithWallet } from '@/test/render';
 import { CoverDetail } from './CoverDetail';

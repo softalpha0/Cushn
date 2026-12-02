@@ -5,27 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Wordmark } from '@/components/Wordmark';
-import { AppNav, type NavKey } from '@/components/ui/AppNav';
+import { AppNav } from '@/components/ui/AppNav';
+import { activeNav } from '@/lib/nav';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
 import { WalletButton } from './WalletButton';
 import { useConnectSheet } from './WalletProviders';
-
-const NAV_FOR_PATH: [string, NavKey][] = [
-  ['/positions', 'positions'],
-  ['/cover', 'positions'],
-  ['/covers', 'covers'],
-  ['/stats', 'stats'],
-];
-
-/** Whole path segments only: "/cover/new" → positions, but "/covers" must not match "/cover". */
-export function activeNav(pathname: string): NavKey {
-  return (
-    NAV_FOR_PATH.find(
-      ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )?.[1] ?? 'more'
-  );
-}
 
 /**
  * App frame (DESIGN Part C §0): header (wordmark · nav on ≥ 768 px · wallet), devnet note,
