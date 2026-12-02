@@ -1,17 +1,26 @@
 import { createDb, runMigrations } from 'db';
+import { loadKeypair, pmAmmChain, pmAmmResolverChain, solanaIndexerChain } from './chain';
 import { readEnv } from './env';
-import { loadKeypair, pmAmmChain, solanaIndexerChain } from './chain';
 import { Indexer } from './indexer';
 import { Keeper, applyClusterDefaults } from './keeper';
 import { phoenixOraclePrice } from './prices';
+import { HermesFeed, PhoenixDevnetFeed } from './prices-pyth';
+import { Resolver } from './resolver';
 import { buildServer, rpcGetSlot } from './server';
 
+type Log = { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
+
 /**
- * Worker entry point (TDD §10 startup order): config → database (+ migrations) → API.
- * Keeper (Feature 8) runs inside the API; resolver and indexer arrive with later features.
+ * Worker entry point (TDD §10 startup order): config → database (+ migrations) → API, then the
+ * keeper (in the API), indexer (Feature 11) and resolver (Feature 12) timers and price stream.
  */
 async function main() {
   const env = readEnv();
+  // Resolver prices (Q-16 decision A): Pyth Hermes. Without a key only devnet may run, on a
+  // labelled Phoenix fallback; mainnet refuses to start.
+  if (!env.pythApiKey && env.cluster === 'mainnet-beta')
+    throw new Error('PYTH_API_KEY is required on mainnet');
+
   const { db, pool } = createDb(env.databaseUrl);
   // Migrations need one dedicated connection: a pool may send BEGIN, the SQL and COMMIT over
   // different connections, which would break the transaction.
@@ -23,22 +32,38 @@ async function main() {
     client.release();
   }
   const defaultsApplied = await applyClusterDefaults(db, env.cluster);
-  const chain = env.authorityKeypair
-    ? pmAmmChain({
-        cluster: env.cluster,
-        rpcUrl: env.rpcUrl,
-        authority: loadKeypair(env.authorityKeypair),
-      })
+
+  let log: Log | undefined;
+  const logProxy: Log = {
+    info: (o, m) => log?.info(o, m),
+    error: (o, m) => log?.error(o, m),
+  };
+
+  const authority = env.authorityKeypair ? loadKeypair(env.authorityKeypair) : null;
+  const chain = authority
+    ? pmAmmChain({ cluster: env.cluster, rpcUrl: env.rpcUrl, authority })
     : null;
-  let log:
-    { info: (o: object, m: string) => void; error: (o: object, m: string) => void } | undefined;
   const keeper = new Keeper({
     db,
     cluster: env.cluster,
     chain,
     getPrice: phoenixOraclePrice,
-    log: { info: (o, m) => log?.info(o, m), error: (o, m) => log?.error(o, m) },
+    log: logProxy,
   });
+
+  const feed = env.pythApiKey
+    ? new HermesFeed(env.pythHermesUrl, env.pythApiKey, ['SOL', 'ETH', 'BTC'], logProxy)
+    : new PhoenixDevnetFeed();
+  const resolver = new Resolver({
+    db,
+    chain: authority
+      ? pmAmmResolverChain({ cluster: env.cluster, rpcUrl: env.rpcUrl, authority })
+      : null,
+    feed,
+    cluster: env.cluster,
+    log: logProxy,
+  });
+
   const app = buildServer({
     db,
     cluster: env.cluster,
@@ -46,6 +71,8 @@ async function main() {
     getSlot: rpcGetSlot(env.rpcUrl),
     logger: true,
     keeper,
+    lastPythTs: () => resolver.status().lastPriceTs,
+    resolverStatus: () => resolver.status(),
   });
   log = app.log;
   app.log.info(
@@ -54,6 +81,7 @@ async function main() {
       migrationsApplied: applied,
       clusterDefaultsApplied: defaultsApplied,
       keeper: chain ? { authority: chain.authority } : 'disabled (no AUTHORITY_KEYPAIR)',
+      resolverPrices: feed.source,
     },
     'worker starting',
   ); // never log secrets
@@ -75,6 +103,10 @@ async function main() {
   );
   void indexer.run();
 
+  // Resolver (DP-5): live prices for touches; settles ended markets every 10 s.
+  await resolver.start();
+  const resolveTimer = setInterval(() => void resolver.tick().catch(() => undefined), 10_000);
+
   // Housekeeping every 60 s (TDD §10): authority balance check (low → refuse new markets, log error).
   const housekeeping = async () => {
     try {
@@ -94,6 +126,8 @@ async function main() {
     clearInterval(timer);
     clearInterval(indexTimer);
     clearInterval(nightlyTimer);
+    clearInterval(resolveTimer);
+    resolver.stop();
     await app.close();
     await pool.end();
     process.exit(0);

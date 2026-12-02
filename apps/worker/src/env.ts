@@ -13,6 +13,9 @@ export interface WorkerEnv {
   authorityKeypair: string | null;
   /** Cushn-owned wallets (D-6): their covers are marked internal and left out of stats. */
   internalWallets: Set<string>;
+  /** Pyth Hermes (resolver prices, Q-16 A). Secret key: never logged. */
+  pythApiKey: string | null;
+  pythHermesUrl: string;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
@@ -33,6 +36,8 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
       .map((s) => s.trim())
       .filter(Boolean),
     authorityKeypair: readAuthority(env, cluster),
+    pythApiKey: env.PYTH_API_KEY?.trim() || null,
+    pythHermesUrl: env.PYTH_HERMES_URL?.trim() || 'https://pyth.dourolabs.app/hermes',
     internalWallets: new Set(
       (env.INTERNAL_WALLETS ?? '')
         .split(',')

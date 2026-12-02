@@ -132,6 +132,14 @@ export function CoverDetail({ market }: { market: string }) {
           {t('cover.howResolves', { asset, dir, strike: fmtStrike })}
         </p>
       </section>
+
+      <Link
+        href={`/proof/${c.market.pubkey}`}
+        prefetch={false}
+        className="inline-flex h-12 items-center justify-center rounded-pill bg-surface-2 px-6 font-semibold"
+      >
+        {t('tx.viewProof')}
+      </Link>
     </div>
   );
 }

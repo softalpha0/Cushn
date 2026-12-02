@@ -207,6 +207,27 @@ export const copy = {
   'error.coversUnavailable': "Can't load your covers right now.",
   'error.coverNotFound': "We couldn't find that cover in this wallet.",
 
+  // §4 S-09 Proof (DESIGN Part E)
+  'proof.title': 'Market proof',
+  'proof.rule':
+    'YES if Pyth {asset}/USD is at or {dir} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ 10 s.',
+  'proof.live': 'No result yet. This page fills in when the market ends.',
+  'proof.awaitingResolution': 'Price touched the strike. The market settles at {time}.',
+  'proof.noTouch': 'Price never reached the strike before the end. Result: NO.',
+  'proof.share': 'Copy link',
+  'proof.question': 'Market',
+  'proof.result': 'Result',
+  'proof.resultYes': 'YES — price touched the strike',
+  'proof.touchPrice': 'Touch price',
+  'proof.touchTime': 'Touch time',
+  'proof.feed': 'Price feed',
+  'proof.feedFallback': 'Phoenix oracle (devnet test fallback, not Pyth)',
+  'proof.resolveTx': 'Resolve transaction',
+  'proof.marketAddress': 'Market address',
+  'proof.createTx': 'Created',
+  'tx.viewProof': 'View proof',
+  'error.proofNotFound': "There's no Cushn market at this address.",
+
   // S-13 How it works (DESIGN Part E §4 S-13 and §8 FAQ)
   'howItWorks.title': 'How Cushn works',
   'howItWorks.risksTitle': 'The risks, plainly',

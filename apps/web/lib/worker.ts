@@ -9,6 +9,8 @@ export interface WorkerConfig {
   lengths: string[];
   cluster: string;
   newMarkets: { today: number; limit: number } | null;
+  /** E-15: a market ended more than 5 minutes ago and isn't settled yet. */
+  resolvingLate?: boolean;
 }
 
 export interface MarketView {
@@ -105,3 +107,29 @@ export interface CoverView {
   buys: { tx: string; tokensRaw: string; costRaw: string; at: number }[];
 }
 export const fetchCovers = (wallet: string) => call<CoverView[]>(`/covers?wallet=${wallet}`);
+
+/** GET /proof/:pubkey (S-09). */
+export interface ProofView {
+  market: {
+    pubkey: string;
+    asset: Asset;
+    direction: Direction;
+    strike: string;
+    startTs: number;
+    endTs: number;
+    status: string;
+    outcome: 'yes' | 'no' | null;
+    createTx: string;
+    resolveTx: string | null;
+  };
+  rule: { maxConfBps: number; maxAgeSecs: number; feedSource: 'pyth' | 'phoenix' };
+  touched: boolean;
+  proof: {
+    feedId: string;
+    price: string;
+    conf: string;
+    publishTime: number;
+    rawUpdateHex: string;
+  } | null;
+}
+export const fetchProof = (pubkey: string) => call<ProofView>(`/proof/${pubkey}`);

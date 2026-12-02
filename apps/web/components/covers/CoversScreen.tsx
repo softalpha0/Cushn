@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
 import { useNow } from '@/lib/useNow';
-import type { CoverView } from '@/lib/worker';
+import { type CoverView, fetchConfig } from '@/lib/worker';
 import { CoverCard } from './CoverCard';
 import { useCovers } from './useCovers';
 
@@ -14,6 +16,11 @@ export function CoversScreen() {
   const { data, isLoading, isError, refetch } = useCovers();
   const now = useNow(1_000);
   const [showPast, setShowPast] = useState(false);
+  const config = useQuery({
+    queryKey: ['worker-config'],
+    queryFn: fetchConfig,
+    refetchInterval: 30_000,
+  });
 
   const by = (statuses: CoverView['status'][]) =>
     (data ?? []).filter((c) => statuses.includes(c.status));
@@ -30,6 +37,9 @@ export function CoversScreen() {
   return (
     <div className="grid gap-6">
       <h1 className="font-heading text-h1 font-bold">{t('covers.title')}</h1>
+      {config.data?.resolvingLate && (
+        <Banner variant="resolvingLate">{t('banner.resolvingLate')}</Banner>
+      )}
 
       {isLoading && (
         <div className="grid gap-3" aria-hidden="true">

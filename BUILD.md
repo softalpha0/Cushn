@@ -66,7 +66,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ✅ |
-| 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
+| 12 | Resolver + proof page | Must | 8, 11 | 🟦 |
 | 13 | Redeem | Must | 12 | ⬜ |
 | 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
 | 15 | Kill switch | Must | 7, 9 | ⬜ |

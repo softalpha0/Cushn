@@ -21,6 +21,8 @@ export interface ServerDeps {
   /** Last qualifying Pyth publish time (resolver, Feature 12); null until then. */
   lastPythTs?: () => number | null;
   logger?: boolean;
+  /** Resolver status for /config (E-15 "results are late"). */
+  resolverStatus?: () => { resolvingLate: boolean };
   /** Market keeper (Feature 8). Without it, market routes answer 503. */
   keeper?: Keeper;
   /** Injectable clock for tests. */
@@ -151,6 +153,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       lengths: COVER_LENGTHS,
       cluster: deps.cluster,
       newMarkets: deps.keeper ? await deps.keeper.newMarketsToday() : null,
+      resolvingLate: deps.resolverStatus?.().resolvingLate ?? false,
     });
   });
 
@@ -246,6 +249,51 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       (a, b) => Math.max(...b.buys.map((x) => x.at)) - Math.max(...a.buys.map((x) => x.at)),
     );
     return reply.header('cache-control', 'no-store').send(list);
+  });
+
+  // GET /proof/:pubkey (TDD §12, S-09): the rule, the touch proof and the resolution. Public.
+  app.get<{ Params: { pubkey: string } }>('/proof/:pubkey', async (req, reply) => {
+    const wait = getLimit.hit(req.ip);
+    if (wait) return limited(reply, wait);
+    const [row] = (await deps.db
+      .select({ market: schema.markets, proof: schema.touchProofs })
+      .from(schema.markets)
+      .leftJoin(schema.touchProofs, eq(schema.touchProofs.marketId, schema.markets.id))
+      .where(eq(schema.markets.pubkey, req.params.pubkey))) as {
+      market: typeof schema.markets.$inferSelect;
+      proof: typeof schema.touchProofs.$inferSelect | null;
+    }[];
+    if (!row) return sendError(reply, 404, 'NOT_FOUND', 'No Cushn market at that address');
+    const { market: m, proof: p } = row;
+    return reply.header('cache-control', 'public, max-age=5').send({
+      market: {
+        pubkey: m.pubkey,
+        asset: m.asset,
+        direction: m.direction,
+        strike: formatStrike(toBase6(m.strike)),
+        startTs: Math.floor(m.createdAt.getTime() / 1000),
+        endTs: Math.floor(m.endTs.getTime() / 1000),
+        status: m.status,
+        outcome: m.outcome,
+        createTx: m.createTx,
+        resolveTx: m.resolveTx,
+      },
+      rule: {
+        maxConfBps: 50,
+        maxAgeSecs: 10,
+        feedSource: p?.pythFeedId?.startsWith('phoenix:') ? 'phoenix' : 'pyth',
+      },
+      touched: p !== null,
+      proof: p
+        ? {
+            feedId: p.pythFeedId,
+            price: p.price,
+            conf: p.conf,
+            publishTime: Math.floor(p.publishTime.getTime() / 1000),
+            rawUpdateHex: Buffer.from(p.rawUpdate).toString('hex'),
+          }
+        : null,
+    });
   });
 
   app.post<{ Body: Record<string, unknown> }>('/markets/request', async (req, reply) => {

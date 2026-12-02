@@ -351,7 +351,7 @@ One Node.js process (`apps/worker`) with:
 |---|---|---|
 | `api/` | HTTP (Fastify) | Endpoints in §12; rate limiting; signature checks |
 | `keeper/` | Market requests + 60 s housekeeping timer (low-balance check; marking expired/touched is the resolver's job, Feature 12) | Get-or-create + seed per D-1. **Built Feature 8 (Dec 2):** exact scheduled `end_ts` (SDK instruction builders, not `send.createMarket`, which uses the local clock); market id = hash of (asset, direction, strike, end) so the same market can never be created twice on-chain, even after a crash or retry; creations run one at a time; starting price = touch probability (decision Dec 2, option A, below); price from Phoenix's oracle until Pyth is decided (Q-16) |
-| `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11 |
+| `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11. **Built Feature 12 (Dec 2):** Hermes SSE stream (`/v2/updates/price/stream`, key in `Authorization: Bearer`); touch = first update meeting BR-10, stored in `touch_proofs` with the raw signed update; NO is only sent when the market's whole life was seen live or backfilled from Hermes `/v2/updates/price/{t}` (5 s samples) — on mainnet a gap that can't be backfilled blocks resolution (E-16); resolve is idempotent (reads on-chain state first). Without `PYTH_API_KEY`: devnet-only Phoenix-oracle fallback, labelled on the proof page; mainnet refuses to start |
 | `indexer/` | RPC account/log subscriptions + nightly job | DP-6. **Built Feature 11 (Dec 2):** polls each active Cushn market every 5 s with `getSignaturesForAddress(until = markets.last_indexed_sig)` instead of subscriptions (works on the free RPC and survives sleep/restart), parses buys from token-balance changes (buyer = YES up + USDC down; fee = paid − pool share), `covers.buy_tx` unique; full re-index every 24 h and `pnpm --filter worker reindex`. Each tx's own signature is used (batched RPC answers can arrive out of order, bug 2) |
 | `alerts/` | Internal events | Telegram |
 | `admin/` | CLI (`pnpm --filter worker admin pause`) | Kill switch, caps — **no HTTP admin endpoint** |
@@ -539,7 +539,7 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | `GET /markets` | Live markets | None | `asset`, `direction` | `[{ pubkey, asset, direction, strike, endTs, status, seedUsdc }]`, soonest end first (built Feature 8; `yesPrice` comes with the builder, Feature 9) | 400 bad params |
 | `GET /markets/:pubkey` | One market | None | — | Market + status | 404 |
 | `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike: "143.5", expiry: unix s, wallet, nonce, signature: base64 }` | 200 `{ status: "ready", pubkey, created, market }` · 202 `{ status: "creating", pubkey }` if creation takes > 25 s (built Feature 8) | 400 `OFF_GRID` / `STRIKE_TOO_CLOSE` (with `price`) / `BAD_EXPIRY` · 401 `BAD_SIGNATURE` · 409 `DAILY_CAP` / `LONG_EXPIRY_CAP` (E-09) · 423 `BUYING_PAUSED` · 429 `RATE_LIMITED` · 503 `LOW_BALANCE` / `PRICE_UNAVAILABLE` / `KEEPER_UNAVAILABLE` / `CREATE_FAILED` |
-| `GET /proof/:pubkey` | Proof page data | None | — | `{ rule, touched, proof?, resolveTx?, outcome? }` | 404 |
+| `GET /proof/:pubkey` | Proof page data | None | — | `{ market:{pubkey,asset,direction,strike,startTs,endTs,status,outcome,createTx,resolveTx}, rule:{maxConfBps,maxAgeSecs,feedSource}, touched, proof:{feedId,price,conf,publishTime,rawUpdateHex}? }` (built Feature 12) | 404 |
 | `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market:{pubkey,asset,direction,strike,endTs,status,outcome}, status, tokensRaw, costRaw, feeRaw, buys:[{tx,tokensRaw,costRaw,at}] }]`, one entry per market, newest first; `status` ∈ live · touched · resolving · ready · redeemed · expired (built Feature 11) | 400 |
 | `GET /stats` | Traction | None | — | `{ users, covers, volumeUsdc, feesUsdc, payoutsUsdc, recent:[...] }` | — |
 | `GET /auth/nonce?wallet=` | One-time nonce to sign | None | `wallet` | `{ nonce, expiresAt }` | 400 |
@@ -1030,7 +1030,7 @@ Maps this design to `BUILD.md Part A` features.
 | Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still open after Feature 6 (approved Dec 2, option A):** compare Cushn's liquidation price with phoenix.trade on a real isolated position (first real position or a tester's, by Feature 19) | D-10 |
 | Q-14 | How does an app get Solflare Notifications access (auth, endpoint, user opt-in)? | Email Solflare | D-11, F-11 |
 | Q-15 | Does World have a developer API or partner program? | World team on X | §13.8 |
-| Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | Benjamin (decision) | BR-10, Feature 12, R-14 |
+| Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | ✅ **Decided Dec 2: A, Pyth Hermes with a free key** (sees every update, signed proof). Key in worker env `PYTH_API_KEY` | BR-10, Feature 12, R-14 |
 
 ---
 

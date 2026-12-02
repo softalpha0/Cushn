@@ -70,6 +70,7 @@ describe('GET /config', () => {
       lengths: ['5m', '15m', '1h', '4h', '24h', '7d', '30d'],
       cluster: 'devnet',
       newMarkets: null,
+      resolvingLate: false,
     });
   });
   it('reflects the kill switch (BR-16)', async () => {

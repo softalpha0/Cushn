@@ -3,6 +3,7 @@ import { Keypair, PublicKey } from '@solana/web3.js';
 import { CushnPmAmm, clusterConfig, marketAddress, marketIdForKey } from 'pm-amm-client';
 import { type IndexerChain, type ParsedBuy, buyFromBalances } from './indexer';
 import type { KeeperChain } from './keeper';
+import type { ResolverChain } from './resolver';
 
 /**
  * AUTHORITY_KEYPAIR is either the keypair JSON itself ("[12,34,...]", how it's pasted into
@@ -97,5 +98,29 @@ export function solanaIndexerChain(p: {
       });
       return buys;
     },
+  };
+}
+
+/** ResolverChain: read a market's resolution and resolve it as the authority. */
+export function pmAmmResolverChain(p: {
+  cluster: 'devnet' | 'mainnet-beta';
+  rpcUrl: string;
+  authority: Keypair;
+}): ResolverChain {
+  const amm = new CushnPmAmm(clusterConfig(p.cluster, p.rpcUrl), p.authority);
+  return {
+    async marketState(pubkey) {
+      const m = await amm.fetchMarket(new PublicKey(pubkey));
+      // pm-AMM Side enum: 0 = Yes, 1 = No.
+      const winning = m.resolved
+        ? m.winningSide === 0
+          ? 'yes'
+          : m.winningSide === 1
+            ? 'no'
+            : null
+        : null;
+      return { resolved: m.resolved, winning };
+    },
+    resolve: (pubkey, side) => amm.resolve(new PublicKey(pubkey), side),
   };
 }

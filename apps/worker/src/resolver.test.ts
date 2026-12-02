@@ -1,0 +1,247 @@
+import { PGlite } from '@electric-sql/pglite';
+import { runMigrations, schema } from 'db';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { type PriceFeed, type PriceUpdate, parseHermes, scale } from './prices-pyth';
+import { Resolver, type ResolverChain, qualifies } from './resolver';
+
+const T0 = Date.UTC(2026, 11, 2, 15, 0) / 1000; // market start
+const END = T0 + 3600;
+let db: ReturnType<typeof drizzle<typeof schema>>;
+let clock = T0 + 60;
+
+beforeEach(async () => {
+  const pg = new PGlite();
+  await runMigrations(pg);
+  db = drizzle(pg, { schema });
+  clock = T0 + 60;
+  await db.insert(schema.markets).values({
+    pubkey: 'MktDown',
+    marketId: 1n,
+    asset: 'SOL',
+    direction: 'down',
+    strike: '143.5',
+    endTs: new Date(END * 1000),
+    seedUsdc: '500',
+    status: 'live',
+    createTx: 'c1',
+    createdAt: new Date(T0 * 1000),
+  });
+});
+
+/** Fake feed: push updates by hand; optional history for backfill. */
+function feed(history?: (t: number) => PriceUpdate[]) {
+  let push: (u: PriceUpdate) => void = () => {};
+  const f: PriceFeed & { push: (u: PriceUpdate) => Promise<void> } = {
+    source: 'pyth',
+    start(on) {
+      push = on;
+      return () => {};
+    },
+    ...(history ? { priceAt: async (_a: unknown, t: number) => history(t) } : {}),
+    push: async (u) => {
+      push(u);
+      await new Promise((r) => setTimeout(r, 5));
+    },
+  };
+  return f;
+}
+const upd = (price: string, opts: Partial<PriceUpdate> = {}): PriceUpdate => ({
+  asset: 'SOL',
+  price: scale(BigInt(Math.round(Number(price) * 1e8)), -8),
+  conf: 5_000_000n, // $0.05
+  publishTime: clock - 1,
+  feedId: 'ef0d',
+  source: 'pyth',
+  raw: Buffer.from('signed-update'),
+  ...opts,
+});
+function chain(alreadyResolved: 'yes' | 'no' | null = null) {
+  const calls: string[] = [];
+  const c: ResolverChain = {
+    marketState: async () => ({ resolved: alreadyResolved !== null, winning: alreadyResolved }),
+    resolve: async (_p, side) => {
+      calls.push(side);
+      return `resolve-${side}`;
+    },
+  };
+  return { c, calls };
+}
+const market = async () =>
+  (await db.select().from(schema.markets).where(eq(schema.markets.pubkey, 'MktDown')))[0]!;
+const make = (f: PriceFeed, c: ResolverChain | null = chain().c) =>
+  new Resolver({ db, chain: c, feed: f, cluster: 'mainnet-beta', nowMs: () => clock * 1000 });
+
+describe('BR-10 touch rule', () => {
+  it('qualifies only at/through the strike with confidence ≤ 0.5%', () => {
+    const strike = 14_350_000_000n; // $143.50 at 8 dp
+    expect(qualifies({ price: 14_348_000_000n, conf: 5_000_000n }, 'down', strike)).toBe(true);
+    expect(qualifies({ price: 14_350_000_000n, conf: 0n }, 'down', strike)).toBe(true);
+    expect(qualifies({ price: 14_351_000_000n, conf: 0n }, 'down', strike)).toBe(false);
+    expect(qualifies({ price: 14_348_000_000n, conf: 100_000_000n }, 'down', strike)).toBe(false); // 0.7%
+    expect(qualifies({ price: 14_351_000_000n, conf: 0n }, 'up', strike)).toBe(true);
+  });
+});
+
+describe('Resolver', () => {
+  it('AC-07: a valid update at $143.48 marks the market Touched and stores the proof', async () => {
+    const f = feed();
+    const r = make(f);
+    await r.start();
+    await f.push(upd('143.60'));
+    expect((await market()).status).toBe('live');
+    await f.push(upd('143.48'));
+    expect((await market()).status).toBe('touched');
+    const [proof] = await db.select().from(schema.touchProofs);
+    expect(proof).toMatchObject({ price: '143.48000000', conf: '0.05000000', pythFeedId: 'ef0d' });
+    expect(Buffer.from(proof!.rawUpdate).toString()).toBe('signed-update');
+  });
+
+  it('ignores stale (> 10 s) and wide-confidence updates', async () => {
+    const f = feed();
+    await make(f).start();
+    await f.push(upd('143.00', { publishTime: clock - 11 }));
+    await f.push(upd('143.00', { conf: 1_000_000_000n })); // $10 conf
+    expect((await market()).status).toBe('live');
+    expect(await db.select().from(schema.touchProofs)).toHaveLength(0);
+  });
+
+  it('AC-08: touched → resolves YES after the end; never before', async () => {
+    const f = feed();
+    const { c, calls } = chain();
+    const r = make(f, c);
+    await r.start();
+    await f.push(upd('143.00'));
+    await r.tick();
+    expect(calls).toEqual([]); // not ended yet
+    clock = END + 5;
+    await r.tick();
+    expect(calls).toEqual(['yes']);
+    expect(await market()).toMatchObject({
+      status: 'resolved',
+      outcome: 'yes',
+      resolveTx: 'resolve-yes',
+    });
+  });
+
+  it('AC-08: no touch with full coverage → resolves NO after a price past the end', async () => {
+    const f = feed();
+    const { c, calls } = chain();
+    // Coverage from before the market started: start the resolver early.
+    clock = T0 - 5;
+    const r = make(f, c);
+    await r.start();
+    await f.push(upd('150', { publishTime: T0 - 6 }));
+    for (clock = T0; clock <= END + 2; clock += 10) await f.push(upd('150'));
+    await r.tick();
+    expect(calls).toEqual(['no']);
+    expect((await market()).outcome).toBe('no');
+  });
+
+  it('restart mid-market: backfills the unseen part from history and finds the touch', async () => {
+    // Worker came up 30 min into the market; history shows a touch at T0 + 600.
+    const hist = (t: number) => [
+      upd(t >= T0 + 600 && t < T0 + 610 ? '143.40' : '150', {
+        publishTime: t,
+        source: 'pyth-history',
+      }),
+    ];
+    const f = feed(hist);
+    const { c, calls } = chain();
+    clock = T0 + 1800;
+    const r = make(f, c);
+    await r.start();
+    for (; clock <= END + 2; clock += 10) await f.push(upd('150'));
+    for (let i = 0; i < 10 && calls.length === 0; i++) await r.tick(); // backfill runs in slices
+    expect(calls).toEqual(['yes']);
+    const [proof] = await db.select().from(schema.touchProofs);
+    expect(proof?.price).toBe('143.40000000');
+  });
+
+  it('mainnet without history refuses to resolve NO over a gap', async () => {
+    const f = feed(); // no priceAt
+    const { c, calls } = chain();
+    clock = T0 + 1800; // came up late → gap
+    const r = make(f, c);
+    await r.start();
+    for (; clock <= END + 2; clock += 10) await f.push(upd('150'));
+    await r.tick();
+    expect(calls).toEqual([]);
+    expect((await market()).outcome).toBeNull();
+  });
+
+  it('idempotent: an already-resolved market is recorded, not resolved again', async () => {
+    const f = feed();
+    const { c, calls } = chain('yes');
+    const r = make(f, c);
+    await r.start();
+    await f.push(upd('143.00'));
+    clock = END + 5;
+    await r.tick();
+    await r.tick();
+    expect(calls).toEqual([]);
+    expect((await market()).outcome).toBe('yes');
+  });
+
+  it('without an authority key, touches are recorded but nothing is resolved', async () => {
+    const f = feed();
+    const r = make(f, null);
+    await r.start();
+    await f.push(upd('143.00'));
+    clock = END + 5;
+    await r.tick();
+    expect(await market()).toMatchObject({ status: 'touched', outcome: null });
+  });
+});
+
+describe('parseHermes', () => {
+  it('reads Hermes JSON (parsed + binary) into 8-dp prices', () => {
+    const [u] = parseHermes(
+      {
+        binary: { encoding: 'hex', data: ['504e4155'] },
+        parsed: [
+          {
+            id: 'ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d',
+            price: { price: '14348000000', conf: '5000000', expo: -8, publish_time: 1796220000 },
+          },
+        ],
+      },
+      'pyth',
+    );
+    expect(u).toMatchObject({
+      asset: 'SOL',
+      price: 14_348_000_000n,
+      conf: 5_000_000n,
+      publishTime: 1796220000,
+    });
+    expect(u!.raw.toString('hex')).toBe('504e4155');
+  });
+  it('scales other exponents', () => {
+    expect(scale(1435n, -1)).toBe(14_350_000_000n);
+    expect(scale(1_434_800_000_000n, -10)).toBe(14_348_000_000n);
+  });
+});
+
+describe('GET /proof/:pubkey', () => {
+  it('returns the market, rule and touch proof; 404 for unknown markets', async () => {
+    const { buildServer } = await import('./server');
+    const f = feed();
+    await make(f).start();
+    await f.push(upd('143.48'));
+    const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
+    const res = await app.inject({ method: 'GET', url: '/proof/MktDown' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      market: { pubkey: 'MktDown', strike: '143.5', status: 'touched', outcome: null },
+      rule: { maxConfBps: 50, maxAgeSecs: 10, feedSource: 'pyth' },
+      touched: true,
+      proof: {
+        price: '143.48000000',
+        conf: '0.05000000',
+        rawUpdateHex: Buffer.from('signed-update').toString('hex'),
+      },
+    });
+    expect((await app.inject({ method: 'GET', url: '/proof/Nope' })).statusCode).toBe(404);
+  });
+});
