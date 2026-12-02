@@ -9,7 +9,15 @@ import { buildServer, rpcGetSlot } from './server';
 async function main() {
   const env = readEnv();
   const { db, pool } = createDb(env.databaseUrl);
-  const applied = await runMigrations(pool);
+  // Migrations need one dedicated connection: a pool may send BEGIN, the SQL and COMMIT over
+  // different connections, which would break the transaction.
+  const client = await pool.connect();
+  let applied: string[];
+  try {
+    applied = await runMigrations(client);
+  } finally {
+    client.release();
+  }
   const app = buildServer({
     db,
     cluster: env.cluster,
