@@ -188,7 +188,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 1–2, 2026 | Feature 2 done: `pm-amm-client` ran create → buy → resolve → redeem on devnet twice. Found that exactly-300 s markets fail (330 s minimum in practice) and that a $20 seed makes a 100-YES cover cost ~16× its fair price (seed-size decision pending). |
 | Dec 2, 2026 | Feature 3 done: `packages/core` (liquidation estimate, strike grid, expiry schedule with a 330 s floor, cover size and caps, fees, basis gap), 30 tests, and a temporary `/dev/calc` page. |
 | Dec 2, 2026 | Phoenix test (Q-13) done; **Phoenix chosen as first venue**, Jupiter as fallback. Feature 4 done: 9 base UI components (button, chips, status badge, quote breakdown, cushion meter, sheet, toast, banner, tab bar) and a temporary `/dev/kit` page. |
-| Dec 2, 2026 | Feature 5 built (in review): wallet connect (Phantom, Solflare, Backpack, Android mobile wallets) with the S-02 sheet, address menu, app shell with tab bar, and a devnet note. |
+| Dec 2, 2026 | Feature 5 done: wallet connect (Phantom, Solflare, Backpack, Android mobile wallets) with the S-02 sheet, address menu, app shell with tab bar, and a devnet note. |
 
 ## Credits and disclosures
 

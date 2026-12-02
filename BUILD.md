@@ -59,7 +59,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
 | 3 | `core` maths package with tests | Must | 1 | ✅ |
 | 4 | Design tokens + base components | Must | 1 | ✅ |
-| 5 | Wallet connect + network check | Must | 4 | 🟦 |
+| 5 | Wallet connect + network check | Must | 4 | ✅ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ⬜ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ⬜ |
@@ -360,6 +360,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 2 | ✅ Approved. Full create → buy → resolve → redeem cycle ran twice on Benjamin's PC (authority wallet) and twice in the cloud; Q-3 measured; 330 s minimum found | `0343480` (review) + approval commit |
 | Dec 2 | 3 | ✅ Approved. `packages/core` with 30 tests; `/dev/calc` checked by Benjamin | `07cb6c4` (review) + approval commit |
 | Dec 2 | 4 | ✅ Approved. 9 base components + `/dev/kit`; axe 0 violations; Phoenix Day 2 test done and D-10 decided (Phoenix first) | `f76cca3` (review) + approval commit |
+| Dec 2 | 5 | ✅ Approved. Wallet connect, address menu, app shell; e2e checked with a Wallet Standard test wallet | `d6a660d` (review) + approval commit |
 
 ---
 
@@ -1402,6 +1403,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 2 · pm-AMM proof script | Dec 2 | [Feature 2](#guide-feature-2--pm-amm-proof-script) |
 | 3 · core maths package | Dec 2 | [Feature 3](#guide-feature-3--core-maths-package) |
 | 4 · Base UI components | Dec 2 | [Feature 4](#guide-feature-4--base-ui-components) |
+| 5 · Wallet connect | Dec 2 | [Feature 5](#guide-feature-5--wallet-connect) |
 
 
 ---
@@ -1634,3 +1636,49 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - `/dev/kit` and `/dev/calc` **must be deleted before submission** (Feature 21).
 
 **11. Before demoing to judges.** The cushion meter is the brand's visual signature: worth showing on the landing page and in the pitch.
+
+---
+
+## Guide: Feature 5 · Wallet connect
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** Wallet connection (S-02 sheet), the header address chip and menu, a working landing button, and the app shell (header, tab bar, devnet note) with a placeholder `/positions` page.
+
+**2. Why it's needed.** Every trader action starts with a connected wallet: reading positions, buying, redeeming.
+
+**3. What happens when a user interacts.** Connect opens the sheet listing the wallets installed in the browser; inside a wallet's own browser it connects in one tap. Cancelling shows E-01 and keeps the sheet open. Approving goes to `/positions`. The chip menu copies the address, opens the devnet explorer, or disconnects (toast, back to the landing page). A refresh reconnects automatically. Wallet-only pages ask you to connect and stay where you are.
+
+**4. How it works behind the scenes.**
+- `WalletProviders` (in the root layout) sets up the Solana connection (our own devnet RPC) and the wallet adapter.
+- Phantom, Solflare and Backpack announce themselves through the **Wallet Standard**, so the app finds them without wallet-specific code; the library adds the Mobile Wallet Adapter on Android.
+- One context (`useConnectSheet`) lets any button open the sheet.
+- Wallet errors are handled in one place (no duplicate toasts) and only while the sheet is open.
+- The sheet's contents are only rendered while it's open. The server can't see wallets, so rendering them earlier caused a hydration error (found by the end-to-end test and fixed).
+- **Wrong network:** wallets don't tell websites which cluster they're on, so Cushn uses its own RPC, shows "Demo on Solana devnet. Test money only." and will raise E-03 only when a mismatch is actually detected (Feature 10).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `components/wallet/WalletProviders.tsx` | Connection + wallet context, error handling, `useConnectSheet` |
+| `components/wallet/ConnectSheet.tsx` | S-02 |
+| `components/wallet/AddressChip.tsx` · `WalletButton.tsx` · `LandingCta.tsx` | Header chip and menu · Connect/chip switch · landing button |
+| `components/wallet/AppShell.tsx` · `app/(app)/layout.tsx` | Frame for wallet-only routes |
+| `app/(app)/positions/` | 🧪 placeholder until Feature 6 |
+| `components/wallet/wallet.test.tsx` · `test/render.tsx` | Tests and a test helper (router + wallet providers) |
+
+**6–8. Services, inputs and outputs.** The browser wallet (Wallet Standard) and the devnet RPC (`NEXT_PUBLIC_MARKETS_RPC_URL`, default public devnet). Input: the user's approval in their wallet. Output: the connected public key. Nothing is stored on a server.
+
+**9. Terms.**
+- **Wallet Standard:** a common way for wallets to announce themselves to websites.
+- **Wallet adapter:** the library that talks to wallets.
+- **autoConnect:** reconnects the last-used wallet after a refresh.
+- **Route group `(app)`:** a folder that shares a layout without changing URLs.
+
+**10. Limitations.**
+- The Covers, Stats and More tabs lead to "not found" until Features 11, 14 and 20.
+- Wrong-network detection waits for transaction simulation (Feature 10).
+- `/positions` is a placeholder until Feature 6.
+- The "Open in Solflare" deeplink comes in Feature 18.
+
+**11. Before demoing to judges.** Show connecting inside the **Solflare** and **Phantom** mobile browsers: one tap, no wallet list.
