@@ -9,6 +9,13 @@ import { CushnPmAmm, clusterConfig, quoteBuyYesFromAccount } from 'pm-amm-client
  */
 export const dynamic = 'force-dynamic';
 
+/** Error text for the server log, including Node's network cause (e.g. ENOTFOUND, ETIMEDOUT). */
+function describe(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  return cause ? `${e.message} (cause: ${cause.code ?? cause.message})` : e.message;
+}
+
 const cluster = (process.env.NEXT_PUBLIC_MARKETS_CLUSTER ?? 'devnet') as 'devnet' | 'mainnet-beta';
 let amm: CushnPmAmm | null = null;
 const client = () =>
@@ -58,6 +65,7 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    console.error(JSON.stringify({ at: 'api/quote', error: describe(e) }));
     if (msg.includes('Not enough liquidity'))
       return err(409, 'NO_LIQUIDITY', 'Not enough liquidity for that size');
     if (msg.includes('No pm-AMM market')) return err(404, 'NO_MARKET', 'Market not found');

@@ -8,6 +8,13 @@ import { referencePrices } from 'perps-adapter';
  */
 export const dynamic = 'force-dynamic';
 
+/** Error text for the server log, including Node's network cause (e.g. ENOTFOUND, ETIMEDOUT). */
+function describe(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  return cause ? `${e.message} (cause: ${cause.code ?? cause.message})` : e.message;
+}
+
 export async function GET() {
   try {
     const prices = await referencePrices(process.env.PYTH_API_KEY || undefined)([
@@ -19,7 +26,8 @@ export async function GET() {
       Object.fromEntries(Object.entries(prices).map(([k, v]) => [k, String(v)])),
       { headers: { 'cache-control': 'no-store' } },
     );
-  } catch {
+  } catch (e) {
+    console.error(JSON.stringify({ at: 'api/prices', error: describe(e) }));
     return NextResponse.json(
       { error: { code: 'PRICE_UNAVAILABLE', message: 'Prices unavailable' } },
       { status: 503 },
