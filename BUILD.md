@@ -58,7 +58,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ✅ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
 | 3 | `core` maths package with tests | Must | 1 | ✅ |
-| 4 | Design tokens + base components | Must | 1 | 🟦 |
+| 4 | Design tokens + base components | Must | 1 | ✅ |
 | 5 | Wallet connect + network check | Must | 4 | ⬜ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ⬜ |
@@ -359,6 +359,7 @@ A feature is ✅ only when all of these are true:
 | Dec 1 | 1 | ✅ Approved. Landing page live at https://cushn-web-6euh.vercel.app; CI green; tested on laptop, phone and Vercel | `c255a7e` (review) + approval commit |
 | Dec 2 | 2 | ✅ Approved. Full create → buy → resolve → redeem cycle ran twice on Benjamin's PC (authority wallet) and twice in the cloud; Q-3 measured; 330 s minimum found | `0343480` (review) + approval commit |
 | Dec 2 | 3 | ✅ Approved. `packages/core` with 30 tests; `/dev/calc` checked by Benjamin | `07cb6c4` (review) + approval commit |
+| Dec 2 | 4 | ✅ Approved. 9 base components + `/dev/kit`; axe 0 violations; Phoenix Day 2 test done and D-10 decided (Phoenix first) | `f76cca3` (review) + approval commit |
 
 ---
 
@@ -1400,6 +1401,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 1 · Monorepo skeleton + landing page | Dec 1 | [Feature 1](#guide-feature-1--monorepo-skeleton--landing-page) |
 | 2 · pm-AMM proof script | Dec 2 | [Feature 2](#guide-feature-2--pm-amm-proof-script) |
 | 3 · core maths package | Dec 2 | [Feature 3](#guide-feature-3--core-maths-package) |
+| 4 · Base UI components | Dec 2 | [Feature 4](#guide-feature-4--base-ui-components) |
 
 
 ---
@@ -1587,3 +1589,48 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - `/dev/calc` uses plain dev-only text, not product copy, and **must be deleted before submission** (Feature 21).
 
 **11. Before demoing to judges.** Nothing user-facing yet; the strongest point is the test suite (`pnpm test`), which encodes the business rules.
+
+---
+
+## Guide: Feature 4 · Base UI components
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** The nine reusable building blocks from DESIGN Part B/D (button, chips, status badge, quote breakdown, cushion meter, bottom sheet, toast, banner, tab bar), plus a temporary `/dev/kit` page showing every one in every state. The landing page now uses the real cushion meter.
+
+**2. Why it's needed.** Every screen from Feature 5 on is assembled from these, so the look, the accessibility and the behaviour only have to be right once.
+
+**3. What happens when a user interacts.** Buttons shrink slightly when pressed and show a spinner plus a verb while loading. Chips behave like radio buttons (arrow keys). Sheets slide up on phones and close with ×, Esc, a tap outside or a swipe, unless locked while a wallet is open. Toasts disappear on their own (errors stay longer). Banners stay until the problem is gone.
+
+**4. How it works behind the scenes.**
+- All text comes from `lib/copy.ts` (DESIGN Part E keys), all numbers and times from `lib/format.ts`, and all maths from `packages/core`.
+- **CushionMeter** places the markers on a window from the lowest to the highest value ± 2%, so long and short positions mirror automatically. "Near" (within 2%) pulses the strike marker once; "touched" fills to the strike.
+- **QuoteBreakdown** never shows a cost without its fee, and never shows an old quote as current (expired = faint grey with the cost struck through).
+- **BottomSheet** uses the browser's own `<dialog>`, which keeps keyboard focus inside and makes the page behind it inert. Focus goes to the title on open and back to the button on close.
+- **`useNow`** reads the clock only after the page loads, which avoids Next.js "hydration" mismatches.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/components/ui/*.tsx` | The 9 components |
+| `apps/web/components/ui/ui.test.tsx` | 22 component tests |
+| `apps/web/lib/format.ts` | Added `formatTime` (local time first, UTC in brackets) and `spokenUsd` |
+| `apps/web/lib/useNow.ts` | Hydration-safe clock |
+| `apps/web/app/globals.css` | One-time pulse animation; no focus ring on code-focused headings |
+| `apps/web/app/dev/kit/` | Temporary showcase page |
+
+**6–8. Services, inputs and outputs.** None. Components take data as props; live data arrives with later features.
+
+**9. Terms.**
+- **Component:** a reusable piece of UI.
+- **Props:** the values a component is given.
+- **aria-live:** tells screen readers to announce changes.
+- **Hydration:** the browser taking over server-made HTML. If the two differ, React errors.
+
+**10. Limitations.**
+- Tab-bar links point to pages that don't exist yet (they come in Features 6, 11, 14 and 20).
+- The landing meter still uses fixed example numbers until a live price source exists (Feature 12).
+- Remaining components (C-03 PositionCard, C-04 CoverCard, C-08, C-09, C-16–C-24) are built with the screens that use them.
+- `/dev/kit` and `/dev/calc` **must be deleted before submission** (Feature 21).
+
+**11. Before demoing to judges.** The cushion meter is the brand's visual signature: worth showing on the landing page and in the pitch.

@@ -187,7 +187,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 1, 2026 | Feature 1 done: pnpm + Turborepo monorepo, Next.js 16 landing page with the Cushn design tokens, Vitest tests, GitHub Actions CI. |
 | Dec 1–2, 2026 | Feature 2 done: `pm-amm-client` ran create → buy → resolve → redeem on devnet twice. Found that exactly-300 s markets fail (330 s minimum in practice) and that a $20 seed makes a 100-YES cover cost ~16× its fair price (seed-size decision pending). |
 | Dec 2, 2026 | Feature 3 done: `packages/core` (liquidation estimate, strike grid, expiry schedule with a 330 s floor, cover size and caps, fees, basis gap), 30 tests, and a temporary `/dev/calc` page. |
-| Dec 2, 2026 | Phoenix test (Q-13) done; **Phoenix chosen as first venue**, Jupiter as fallback. Feature 4 built (in review): 9 base UI components (button, chips, status badge, quote breakdown, cushion meter, sheet, toast, banner, tab bar) and a temporary `/dev/kit` page. |
+| Dec 2, 2026 | Phoenix test (Q-13) done; **Phoenix chosen as first venue**, Jupiter as fallback. Feature 4 done: 9 base UI components (button, chips, status badge, quote breakdown, cushion meter, sheet, toast, banner, tab bar) and a temporary `/dev/kit` page. |
 
 ## Credits and disclosures
 
