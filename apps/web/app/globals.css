@@ -119,10 +119,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* C-07 "near" state: one 400 ms pulse of the strike marker, never loops (DESIGN Part B §5) */
+@keyframes cushn-pulse {
+  0%,
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleY(1.6);
+    opacity: 0.6;
+  }
+}
+@utility animate-pulse-once {
+  animation: cushn-pulse 400ms var(--ease-out) 1;
+}
+
 /* A-13: visible focus — 2 px accent ring, 2 px offset */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Elements focused by code (e.g. a sheet title, tabindex="-1") aren't controls: no focus ring */
+[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 /* §2.4 / A-07: reduced motion */

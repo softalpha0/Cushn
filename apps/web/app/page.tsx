@@ -1,8 +1,13 @@
 import Link from 'next/link';
-import { DemoMeter } from '@/components/landing/DemoMeter';
+import { CushionMeter } from '@/components/ui/CushionMeter';
 import { StatTiles } from '@/components/landing/StatTiles';
 import { Wordmark } from '@/components/Wordmark';
 import { t } from '@/lib/copy';
+import { formatPrice, usdToBase } from '@/lib/format';
+
+// 🧪 Example numbers for the landing meter (DESIGN Part D: SOL $150.00, strike $143.50, liq $143.20).
+// Replaced by a live SOL price once a price source exists (Feature 12).
+const EXAMPLE = { price: usdToBase('150'), strike: usdToBase('143.50'), liq: usdToBase('143.20') };
 
 const REPO_URL = 'https://github.com/softalpha0/Cushn';
 
@@ -44,7 +49,17 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-6 xl:mt-0">
-            <DemoMeter />
+            <CushionMeter
+              asset="SOL"
+              side="long"
+              price={EXAMPLE.price}
+              strike={EXAMPLE.strike}
+              liq={EXAMPLE.liq}
+              exampleLabel={t('landing.demoMeterLabel', {
+                price: formatPrice('SOL', EXAMPLE.price),
+                strike: formatPrice('SOL', EXAMPLE.strike),
+              })}
+            />
           </div>
 
           <div className="mt-6 flex flex-col gap-2 xl:col-start-1 xl:mt-0">

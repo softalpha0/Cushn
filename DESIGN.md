@@ -846,7 +846,7 @@ interface Quote {
 | Purpose | The money summary: you pay, paid if hit, fee, paid out at, gap |
 | Props | `quote?: Quote`, `state: 'loading' \| 'ready' \| 'refreshing' \| 'expired' \| 'unavailable' \| 'opening'`, `nextRefreshIn?: number` |
 | Shows | Cost (`figure-xl`), payout, fee "(2%)", payout time (local), gap row with C-08 wording |
-| Behaviour | Cross-fade on change; expired dims to 50% and shows `builder.quoteExpired`; opening shows skeleton + `builder.opening` |
+| Behaviour | Cross-fade on change; expired ~~dims to 50%~~ **switches every row to `text-faint` and strikes through the cost** (changed Dec 2: 50% opacity gave 2.67:1 contrast and failed A-01; `text-faint` keeps 5.2:1) and shows `builder.quoteExpired`; opening shows skeleton + `builder.opening` |
 | Validation | Never shows a cost without a fee row; never shows a stale quote as current |
 | A11y | `aria-live="polite"` region updated only on user-driven changes; figures have full spoken labels ("You pay 6 dollars 12 cents") |
 | Tests | Fee = 2% of cost leg displayed; expired state after 15 s; no flicker on identical refresh |
@@ -999,6 +999,10 @@ interface Quote {
 | `meter.liq` / `meter.strike` / `meter.now` | Liq · Strike · Now *(C-07 marker labels, added Dec 1)* |
 | `footer.github` | GitHub *(added Dec 1)* |
 | `footer.home` | Cushn home *(accessible name of the wordmark link, added Dec 1)* |
+| `status.live` / `touched` / `ready` / `redeemed` / `expired` / `resolving` / `new` | Live · Touched · Ready · Redeemed · Expired · Resolving · New market *(C-05 badge words from Part C S-08 and Part B C-05, added Dec 2)* |
+| `meter.noData` | Price unavailable *(C-07 no-data state, Part D, added Dec 2)* |
+| `meter.a11y` | {asset} at {price}. Cover pays at {strike}, {pct} away. *(C-07 screen-reader text, Part D, added Dec 2)* |
+| `meter.a11yLiq` | Liquidation at {liq}. *(added Dec 2)* |
 
 ### S-02 Connect
 | Key | Text |

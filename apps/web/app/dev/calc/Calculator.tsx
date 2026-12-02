@@ -15,8 +15,9 @@ import {
   suggestStrike,
   toBase,
 } from 'core';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatPct, formatPrice, formatUsd } from '@/lib/format';
+import { useNow } from '@/lib/useNow';
 
 // 🧪 Temporary dev tool: plain text labels on purpose (not product copy).
 const ASSET_OPTIONS: Asset[] = ['SOL', 'ETH', 'BTC'];
@@ -87,14 +88,7 @@ export function Calculator() {
   const [margin, setMargin] = useState('100');
   const [coverage, setCoverage] = useState<CoveragePct>(100);
   const [offset, setOffset] = useState(0); // grid steps away from the suggestion
-  // Clock read after mount (not during render) so server and browser HTML match; refreshed every 30 s.
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Math.floor(Date.now() / 1000));
-    tick();
-    const id = setInterval(tick, 30_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow(); // read after mount so server and browser HTML match
 
   const result = useMemo(() => {
     const e = parseDollars(entry);

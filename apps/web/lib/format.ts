@@ -72,3 +72,66 @@ export function usdToBase(text: string): bigint {
   const value = BigInt(whole) * BASE + BigInt(frac.padEnd(BASE_DECIMALS, '0'));
   return sign ? -value : value;
 }
+
+export interface TimeOptions {
+  /** "now" in unix seconds, to decide Today / Tomorrow. */
+  now: number;
+  /** IANA zone; defaults to the device's zone. Tests pass one so results don't depend on the machine. */
+  timeZone?: string;
+  /** Add the UTC time in brackets (detail views, DESIGN §4). */
+  withUtc?: boolean;
+}
+
+function dayKey(ts: number, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(ts * 1000));
+}
+
+/**
+ * Device-local time first (DESIGN Part B §4): "Today 5:00 PM", "Tomorrow 1:00 AM",
+ * "Mon 7 Dec, 1:00 AM"; with `withUtc`: "Today 5:00 PM (16:00 UTC)". 12/24 h follows the device.
+ */
+export function formatTime(ts: number, opts: TimeOptions): string {
+  const date = new Date(ts * 1000);
+  const time = new Intl.DateTimeFormat(undefined, {
+    timeZone: opts.timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+  const today = dayKey(opts.now, opts.timeZone);
+  const tomorrow = dayKey(opts.now + 86_400, opts.timeZone);
+  const key = dayKey(ts, opts.timeZone);
+  let text: string;
+  if (key === today) text = `Today ${time}`;
+  else if (key === tomorrow) text = `Tomorrow ${time}`;
+  else {
+    const day = new Intl.DateTimeFormat('en-GB', {
+      timeZone: opts.timeZone,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }).format(date);
+    text = `${day.replace(',', '')}, ${time}`;
+  }
+  if (!opts.withUtc) return text;
+  const utc = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+  return `${text} (${utc} UTC)`;
+}
+
+/** Spoken form for screen readers: 6_120_000n → "6 dollars 12 cents" (DESIGN Part D C-06 a11y). */
+export function spokenUsd(baseUnits: bigint): string {
+  const cents = (baseUnits + 5_000n) / 10_000n;
+  const dollars = cents / 100n;
+  const rest = cents % 100n;
+  const d = `${dollars} dollar${dollars === 1n ? '' : 's'}`;
+  return rest === 0n ? d : `${d} ${rest} cent${rest === 1n ? '' : 's'}`;
+}

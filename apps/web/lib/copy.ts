@@ -30,6 +30,50 @@ export const copy = {
   'meter.now': 'Now',
   'builder.meterCaption': '{amount} ({pct}) until cover pays',
 
+  // §3 Global (navigation, banners, common)
+  'nav.positions': 'Positions',
+  'nav.covers': 'Covers',
+  'nav.stats': 'Stats',
+  'nav.more': 'More',
+  'common.close': 'Close',
+  'common.retry': 'Try again',
+  'banner.offline': "You're offline. Showing the last data we had.",
+  'banner.wrongNetwork':
+    'Your wallet is on the wrong network. Switch to Solana {cluster} to continue.',
+  'banner.buyingPaused':
+    'New cover is paused while we check something. Your existing covers are safe and still pay out.',
+  'banner.resolvingLate': "Results are taking longer than usual. Your payout isn't affected.",
+
+  // C-05 status badge words (DESIGN Part C S-08 status table, Part B C-05)
+  'status.live': 'Live',
+  'status.touched': 'Touched',
+  'status.ready': 'Ready',
+  'status.redeemed': 'Redeemed',
+  'status.expired': 'Expired',
+  'status.resolving': 'Resolving',
+  'status.new': 'New market',
+
+  // §4 S-04 builder (used by C-06 quote breakdown)
+  'builder.youPay': 'You pay',
+  'builder.paidIfHit': 'Paid if hit',
+  'builder.fee': 'Fee (2%)',
+  'builder.payoutAt': 'Paid out at',
+  'builder.nextPrice': 'New price in {s}s',
+  'builder.quoteExpired': 'This price is out of date.',
+  'builder.refreshQuote': 'Get a new price',
+  'builder.opening': 'Opening market… {s}s',
+  'builder.bestMatch': 'Best match · {gap} from your liq',
+  'builder.gapWarn': 'Big gap: price could liquidate you without touching this strike.',
+  'builder.beyondLiqWarn':
+    'This strike is past your liquidation price. You could be liquidated before cover pays.',
+  'error.quoteUnavailable': "Can't get a price right now. Retrying…",
+
+  // C-07 meter no-data state (DESIGN Part D)
+  'meter.noData': 'Price unavailable',
+  // Screen-reader text for C-07 (sentence from DESIGN Part D C-07 a11y)
+  'meter.a11y': '{asset} at {price}. Cover pays at {strike}, {pct} away.',
+  'meter.a11yLiq': 'Liquidation at {liq}.',
+
   // Footer
   'footer.github': 'GitHub',
   'footer.home': 'Cushn home',

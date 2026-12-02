@@ -3,3 +3,13 @@ import { afterEach } from 'vitest';
 
 // Unmount rendered components after each test so tests don't see each other's output.
 afterEach(() => cleanup());
+
+// jsdom doesn't implement <dialog>.showModal()/close(); a minimal stand-in for tests only.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
+}

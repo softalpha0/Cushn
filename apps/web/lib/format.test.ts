@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount, formatPct, formatPrice, formatUsd, usdToBase } from './format';
+import {
+  formatCount,
+  formatPct,
+  formatPrice,
+  formatTime,
+  formatUsd,
+  spokenUsd,
+  usdToBase,
+} from './format';
 
 // Examples come from DESIGN.md Part B §4.
 describe('formatUsd', () => {
@@ -62,5 +70,37 @@ describe('usdToBase', () => {
     for (const bad of ['', 'abc', '1.2345678', '1,000', '$5']) {
       expect(() => usdToBase(bad)).toThrow();
     }
+  });
+});
+
+describe('formatTime', () => {
+  const now = Date.UTC(2026, 11, 1, 10, 0) / 1000; // Tue 1 Dec 2026, 10:00 UTC
+  const opts = { now, timeZone: 'UTC' };
+  it('says Today / Tomorrow / weekday + date', () => {
+    expect(formatTime(Date.UTC(2026, 11, 1, 16, 0) / 1000, opts)).toMatch(/^Today 4:00\s?PM$/);
+    expect(formatTime(Date.UTC(2026, 11, 2, 1, 0) / 1000, opts)).toMatch(/^Tomorrow 1:00\s?AM$/);
+    expect(formatTime(Date.UTC(2026, 11, 7, 1, 0) / 1000, opts)).toMatch(/^Mon 7 Dec, 1:00\s?AM$/);
+  });
+  it('adds UTC in brackets for detail views', () => {
+    expect(formatTime(Date.UTC(2026, 11, 1, 16, 0) / 1000, { ...opts, withUtc: true })).toMatch(
+      /\(16:00 UTC\)$/,
+    );
+  });
+  it('uses the given time zone for the local part (Lagos is UTC+1)', () => {
+    expect(
+      formatTime(Date.UTC(2026, 11, 1, 16, 0) / 1000, {
+        now,
+        timeZone: 'Africa/Lagos',
+        withUtc: true,
+      }),
+    ).toMatch(/^Today 5:00\s?PM \(16:00 UTC\)$/);
+  });
+});
+
+describe('spokenUsd', () => {
+  it('reads amounts as words', () => {
+    expect(spokenUsd(usdToBase('6.12'))).toBe('6 dollars 12 cents');
+    expect(spokenUsd(usdToBase('100'))).toBe('100 dollars');
+    expect(spokenUsd(usdToBase('1.01'))).toBe('1 dollar 1 cent');
   });
 });
