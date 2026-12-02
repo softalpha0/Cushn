@@ -4,6 +4,7 @@ import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
 import { Keeper, KeeperError, formatStrike, parseMarketRequest } from './keeper';
+import { MAX_AGE_SECS } from './prices-pyth';
 
 /** Minimal surface the server needs from a Drizzle database (pg in production, PGlite in tests). */
 export interface WorkerDb {
@@ -27,6 +28,8 @@ export interface ServerDeps {
   keeper?: Keeper;
   /** Injectable clock for tests. */
   nowMs?: () => number;
+  /** The resolver's live price source, for the proof rule when there is no touch proof. */
+  priceSource?: 'pyth' | 'pyth-history' | 'pyth-onchain';
 }
 
 /** numeric(18,6) text → 6-dp base units ("1.964851" → 1964851n). */
@@ -267,6 +270,17 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     }[];
     if (!row) return sendError(reply, 404, 'NOT_FOUND', 'No Cushn market at that address');
     const { market: m, proof: p } = row;
+    // With a touch proof, the rule follows the proof's own source; without one (a NO result),
+    // it follows the source this worker resolves with.
+    const ruleSource: 'pyth' | 'pyth-onchain' | 'manual-devnet-test' = p
+      ? p.pythFeedId.startsWith('pyth-onchain:')
+        ? 'pyth-onchain'
+        : p.pythFeedId === 'manual-devnet-test'
+          ? 'manual-devnet-test'
+          : 'pyth'
+      : deps.priceSource === 'pyth-onchain'
+        ? 'pyth-onchain'
+        : 'pyth';
     return reply.header('cache-control', 'public, max-age=5').send({
       market: {
         pubkey: m.pubkey,
@@ -282,12 +296,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       },
       rule: {
         maxConfBps: 50,
-        maxAgeSecs: p?.pythFeedId?.startsWith('pyth-onchain:') ? 90 : 10,
-        feedSource: p?.pythFeedId?.startsWith('pyth-onchain:')
-          ? 'pyth-onchain'
-          : p?.pythFeedId === 'manual-devnet-test'
-            ? 'manual-devnet-test'
-            : 'pyth',
+        maxAgeSecs: MAX_AGE_SECS[ruleSource === 'pyth-onchain' ? 'pyth-onchain' : 'pyth'],
+        feedSource: ruleSource,
       },
       touched: p !== null,
       proof: p

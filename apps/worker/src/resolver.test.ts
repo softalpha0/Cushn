@@ -244,6 +244,24 @@ describe('GET /proof/:pubkey', () => {
     });
     expect((await app.inject({ method: 'GET', url: '/proof/Nope' })).statusCode).toBe(404);
   });
+
+  it('without a touch proof, states the rule of the source this worker resolves with', async () => {
+    const { buildServer } = await import('./server');
+    await make(feed()).start();
+    const app = buildServer({
+      db,
+      cluster: 'devnet',
+      allowedOrigins: [],
+      getSlot: async () => 1,
+      priceSource: 'pyth-onchain',
+    });
+    const res = await app.inject({ method: 'GET', url: '/proof/MktDown' });
+    expect(res.json()).toMatchObject({
+      rule: { maxAgeSecs: 90, feedSource: 'pyth-onchain' },
+      touched: false,
+      proof: null,
+    });
+  });
 });
 
 describe('Pyth on-chain feed (Q-16 decision B)', () => {

@@ -76,6 +76,7 @@ async function main() {
     keeper,
     lastPythTs: () => resolver.status().lastPriceTs,
     resolverStatus: () => resolver.status(),
+    priceSource: feed.source,
   });
   log = app.log;
   app.log.info(
