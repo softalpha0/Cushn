@@ -1195,6 +1195,7 @@ Every message: what happened · money line · next step.
 | — | `error.positionsUnavailable` | Can't load your positions right now. |
 | — | `error.quoteUnavailable` | Can't get a price right now. Retrying… |
 | — | `error.coversUnavailable` | Can't load your covers right now. |
+| — | `error.coverNotFound` | We couldn't find that cover in this wallet. *(Added Dec 2, Feature 11: S-08 "not found" state named the key but had no text)* |
 | — | `error.statsUnavailable` | Stats are unavailable right now. |
 | — | `error.coverNotFound` | We couldn't find that cover. |
 | — | `error.proofNotFound` | We couldn't find that market. |

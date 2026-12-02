@@ -352,7 +352,7 @@ One Node.js process (`apps/worker`) with:
 | `api/` | HTTP (Fastify) | Endpoints in §12; rate limiting; signature checks |
 | `keeper/` | Market requests + 60 s housekeeping timer (low-balance check; marking expired/touched is the resolver's job, Feature 12) | Get-or-create + seed per D-1. **Built Feature 8 (Dec 2):** exact scheduled `end_ts` (SDK instruction builders, not `send.createMarket`, which uses the local clock); market id = hash of (asset, direction, strike, end) so the same market can never be created twice on-chain, even after a crash or retry; creations run one at a time; starting price = touch probability (decision Dec 2, option A, below); price from Phoenix's oracle until Pyth is decided (Q-16) |
 | `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11 |
-| `indexer/` | RPC account/log subscriptions + nightly job | DP-6 |
+| `indexer/` | RPC account/log subscriptions + nightly job | DP-6. **Built Feature 11 (Dec 2):** polls each active Cushn market every 5 s with `getSignaturesForAddress(until = markets.last_indexed_sig)` instead of subscriptions (works on the free RPC and survives sleep/restart), parses buys from token-balance changes (buyer = YES up + USDC down; fee = paid − pool share), `covers.buy_tx` unique; full re-index every 24 h and `pnpm --filter worker reindex`. Each tx's own signature is used (batched RPC answers can arrive out of order, bug 2) |
 | `alerts/` | Internal events | Telegram |
 | `admin/` | CLI (`pnpm --filter worker admin pause`) | Kill switch, caps — **no HTTP admin endpoint** |
 
@@ -486,6 +486,7 @@ create table config (
   max_open_long_expiry    int not null default 2,    -- open 7d/30d markets (mainnet)
   updated_at     timestamptz not null default now()
 );
+-- Added Feature 11 (migration 0003, Dec 2): markets.last_indexed_sig text (indexer cursor)
 -- Added Feature 8 (migration 0002, Dec 2):
 --   vol_sol_bps 8000, vol_eth_bps 6000, vol_btc_bps 5000  (starting-price volatility, option A)
 --   defaults_for text  (cluster whose defaults were applied once: devnet seed 500, 5 new markets/day)
@@ -539,7 +540,7 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | `GET /markets/:pubkey` | One market | None | — | Market + status | 404 |
 | `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike: "143.5", expiry: unix s, wallet, nonce, signature: base64 }` | 200 `{ status: "ready", pubkey, created, market }` · 202 `{ status: "creating", pubkey }` if creation takes > 25 s (built Feature 8) | 400 `OFF_GRID` / `STRIKE_TOO_CLOSE` (with `price`) / `BAD_EXPIRY` · 401 `BAD_SIGNATURE` · 409 `DAILY_CAP` / `LONG_EXPIRY_CAP` (E-09) · 423 `BUYING_PAUSED` · 429 `RATE_LIMITED` · 503 `LOW_BALANCE` / `PRICE_UNAVAILABLE` / `KEEPER_UNAVAILABLE` / `CREATE_FAILED` |
 | `GET /proof/:pubkey` | Proof page data | None | — | `{ rule, touched, proof?, resolveTx?, outcome? }` | 404 |
-| `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market, tokens, cost, status, ... }]` | 400 |
+| `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market:{pubkey,asset,direction,strike,endTs,status,outcome}, status, tokensRaw, costRaw, feeRaw, buys:[{tx,tokensRaw,costRaw,at}] }]`, one entry per market, newest first; `status` ∈ live · touched · resolving · ready · redeemed · expired (built Feature 11) | 400 |
 | `GET /stats` | Traction | None | — | `{ users, covers, volumeUsdc, feesUsdc, payoutsUsdc, recent:[...] }` | — |
 | `GET /auth/nonce?wallet=` | One-time nonce to sign | None | `wallet` | `{ nonce, expiresAt }` | 400 |
 | `POST /alerts/link-code` | Telegram deep-link code | Wallet signature | `{ wallet, nonce, signature }` | `{ deepLink }` | 401, 429 |

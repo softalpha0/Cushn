@@ -65,7 +65,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
-| 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
+| 11 | Indexer + My covers + Cover detail | Must | 7, 10 | 🟦 |
 | 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
 | 13 | Redeem | Must | 12 | ⬜ |
 | 14 | Stats page + live stats on landing | Must | 11 | ⬜ |
@@ -982,6 +982,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | # | Date | Feature | Bug | Root cause | Fix commit | Approved |
 |---|---|---|---|---|---|---|
 | 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
+| 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | Feature 11 review commit (use each tx's own signature) | pending |
 
 ---
 

@@ -15,6 +15,8 @@ export function TxStatus(p: {
   signature: string | null;
   successText: string;
   onDone: () => void;
+  /** S-06 success (buy): "View cover" → S-08. */
+  onViewCover?: () => void;
   onRetry: () => void;
   onCheckAgain: () => void;
 }) {
@@ -61,9 +63,20 @@ export function TxStatus(p: {
         )}
         <div className="grid w-full gap-3">
           {p.state === 'success' && (
-            <Button fullWidth onClick={p.onDone}>
-              {t('tx.done')}
-            </Button>
+            <>
+              {p.onViewCover && (
+                <Button fullWidth onClick={p.onViewCover}>
+                  {t('tx.viewCover')}
+                </Button>
+              )}
+              <Button
+                fullWidth
+                variant={p.onViewCover ? 'secondary' : 'primary'}
+                onClick={p.onDone}
+              >
+                {t('tx.done')}
+              </Button>
+            </>
           )}
           {p.state === 'failure' && (
             <>

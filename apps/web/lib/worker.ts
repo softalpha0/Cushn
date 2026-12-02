@@ -86,3 +86,22 @@ export async function requestMarket(p: {
     }),
   });
 }
+
+/** GET /covers?wallet= (one entry per market; raw 6-dp amounts as strings). */
+export interface CoverView {
+  market: {
+    pubkey: string;
+    asset: Asset;
+    direction: Direction;
+    strike: string;
+    endTs: number;
+    status: string;
+    outcome: 'yes' | 'no' | null;
+  };
+  status: 'live' | 'touched' | 'resolving' | 'ready' | 'redeemed' | 'expired';
+  tokensRaw: string;
+  costRaw: string;
+  feeRaw: string;
+  buys: { tx: string; tokensRaw: string; costRaw: string; at: number }[];
+}
+export const fetchCovers = (wallet: string) => call<CoverView[]>(`/covers?wallet=${wallet}`);

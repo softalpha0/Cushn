@@ -140,3 +140,18 @@ export function spokenUsd(baseUnits: bigint): string {
 export function formatAddress(address: string): string {
   return address.length <= 9 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
+
+/**
+ * C-09 Countdown text (DESIGN Part B): long → "2h 05m" / "3d 4h"; short (< 1 h) → "42:10";
+ * ended → "0:00".
+ */
+export function formatCountdown(secs: number): string {
+  const s = Math.max(0, Math.floor(secs));
+  const d = Math.floor(s / 86_400);
+  const h = Math.floor((s % 86_400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  return `${m}:${String(sec).padStart(2, '0')}`;
+}

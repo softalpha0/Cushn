@@ -11,6 +11,8 @@ export interface WorkerEnv {
   allowedOrigins: string[];
   /** Market-authority keypair (JSON or file path). Unset → keeper disabled. Secret: never logged. */
   authorityKeypair: string | null;
+  /** Cushn-owned wallets (D-6): their covers are marked internal and left out of stats. */
+  internalWallets: Set<string>;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
@@ -31,6 +33,12 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
       .map((s) => s.trim())
       .filter(Boolean),
     authorityKeypair: readAuthority(env, cluster),
+    internalWallets: new Set(
+      (env.INTERNAL_WALLETS ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
   };
 }
 

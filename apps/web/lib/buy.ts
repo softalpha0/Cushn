@@ -80,6 +80,8 @@ export async function checkSignature(signature: string): Promise<TxState> {
 const KEY = 'cushn.pendingBuy';
 export interface PendingBuy {
   signature: string;
+  /** Market address, for "View cover" (S-08). */
+  market?: string;
   sentAt: number;
   asset: string;
   strike: string;

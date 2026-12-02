@@ -30,6 +30,7 @@ export const markets = pgTable('markets', {
   createTx: text('create_tx').notNull().unique(),
   resolveTx: text('resolve_tx').unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastIndexedSig: text('last_indexed_sig'),
 });
 
 export const touchProofs = pgTable('touch_proofs', {

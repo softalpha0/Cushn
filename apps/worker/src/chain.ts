@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { CushnPmAmm, clusterConfig, marketAddress, marketIdForKey } from 'pm-amm-client';
+import { type IndexerChain, type ParsedBuy, buyFromBalances } from './indexer';
 import type { KeeperChain } from './keeper';
 
 /**
@@ -35,5 +36,66 @@ export function pmAmmChain(p: {
       return { signature: r.signature };
     },
     balances: () => amm.authorityBalances(),
+  };
+}
+
+/** IndexerChain backed by a Solana RPC (read-only; no keys). */
+export function solanaIndexerChain(p: {
+  cluster: 'devnet' | 'mainnet-beta';
+  rpcUrl: string;
+}): IndexerChain {
+  const cfg = clusterConfig(p.cluster, p.rpcUrl);
+  const amm = new CushnPmAmm(cfg);
+  const usdcMint = cfg.usdcMint.toBase58();
+  return {
+    async signaturesFor(market, until) {
+      const out: { signature: string; failed: boolean }[] = [];
+      let before: string | undefined;
+      for (let page = 0; page < 20; page++) {
+        const sigs = await amm.connection.getSignaturesForAddress(new PublicKey(market), {
+          before,
+          until: until ?? undefined,
+          limit: 1000,
+        });
+        out.push(...sigs.map((s) => ({ signature: s.signature, failed: s.err !== null })));
+        if (sigs.length < 1000) break;
+        before = sigs[sigs.length - 1]!.signature;
+      }
+      return out;
+    },
+    async parseBuys(market, signatures) {
+      const yesMint = amm.sdk.yesMint(new PublicKey(market)).toBase58();
+      const txs = await amm.connection.getParsedTransactions(signatures, {
+        maxSupportedTransactionVersion: 0,
+        commitment: 'confirmed',
+      });
+      const buys: ParsedBuy[] = [];
+      // Use each transaction's own signature: batched RPC answers can come back in a different
+      // order than asked (found Dec 2: a buy was saved under the market's create tx).
+      txs.forEach((tx) => {
+        if (!tx?.meta || tx.meta.err) return;
+        const signature = tx.transaction.signatures[0];
+        if (!signature || !signatures.includes(signature)) return;
+        if (!(tx.meta.logMessages ?? []).some((l) => l.includes('Instruction: Swap'))) return;
+        const map = (b: NonNullable<typeof tx.meta.preTokenBalances>) =>
+          b.map((x) => ({
+            accountIndex: x.accountIndex,
+            mint: x.mint,
+            owner: x.owner,
+            amount: x.uiTokenAmount.amount,
+          }));
+        const buy = buyFromBalances({
+          signature,
+          market,
+          yesMint,
+          usdcMint,
+          blockTime: tx.blockTime ?? null,
+          pre: map(tx.meta.preTokenBalances ?? []),
+          post: map(tx.meta.postTokenBalances ?? []),
+        });
+        if (buy) buys.push(buy);
+      });
+      return buys;
+    },
   };
 }

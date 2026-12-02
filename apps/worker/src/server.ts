@@ -3,7 +3,7 @@ import { schema } from 'db';
 import { eq, sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
-import { Keeper, KeeperError, parseMarketRequest } from './keeper';
+import { Keeper, KeeperError, formatStrike, parseMarketRequest } from './keeper';
 
 /** Minimal surface the server needs from a Drizzle database (pg in production, PGlite in tests). */
 export interface WorkerDb {
@@ -25,6 +25,44 @@ export interface ServerDeps {
   keeper?: Keeper;
   /** Injectable clock for tests. */
   nowMs?: () => number;
+}
+
+/** numeric(18,6) text → 6-dp base units ("1.964851" → 1964851n). */
+function toBase6(v: string): bigint {
+  const [w = '0', f = ''] = v.split('.');
+  return BigInt(w) * 1_000_000n + BigInt((f + '000000').slice(0, 6));
+}
+
+export interface CoverView {
+  market: {
+    pubkey: string;
+    asset: string;
+    direction: string;
+    strike: string;
+    endTs: number;
+    status: string;
+    outcome: string | null;
+  };
+  /** S-08 status: live · touched · resolving · ready · redeemed · expired */
+  status: 'live' | 'touched' | 'resolving' | 'ready' | 'redeemed' | 'expired';
+  tokensRaw: string;
+  costRaw: string;
+  feeRaw: string;
+  buys: { tx: string; tokensRaw: string; costRaw: string; at: number }[];
+}
+
+/** S-08 status table from the market and the cover row. */
+export function coverStatus(
+  market: { status: string; outcome: string | null },
+  endTs: number,
+  nowSecs: number,
+  coverRow: string,
+): CoverView['status'] {
+  if (coverRow === 'redeemed') return 'redeemed';
+  if (market.outcome === 'yes') return 'ready';
+  if (market.outcome === 'no') return 'expired';
+  if (market.status === 'touched') return 'touched';
+  return endTs > nowSecs ? 'live' : 'resolving';
 }
 
 /** TDD §12 error shape. */
@@ -154,6 +192,61 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       return reply.header('cache-control', 'no-store').send(markets);
     },
   );
+
+  // GET /covers?wallet= (TDD §12): a wallet's covers, one entry per market, newest first.
+  // Public on-chain data, so no auth; the list only contains that wallet's buys.
+  app.get<{ Querystring: { wallet?: string } }>('/covers', async (req, reply) => {
+    const wait = getLimit.hit(req.ip);
+    if (wait) return limited(reply, wait);
+    const wallet = req.query.wallet;
+    if (!isWallet(wallet)) return sendError(reply, 400, 'BAD_WALLET', 'Not a Solana address');
+    const rows = (await deps.db
+      .select({ cover: schema.covers, market: schema.markets })
+      .from(schema.covers)
+      .innerJoin(schema.markets, eq(schema.covers.marketId, schema.markets.id))
+      .where(eq(schema.covers.wallet, wallet))) as {
+      cover: typeof schema.covers.$inferSelect;
+      market: typeof schema.markets.$inferSelect;
+    }[];
+    const nowSecs = Math.floor(now() / 1000);
+    const byMarket = new Map<string, CoverView>();
+    for (const { cover, market } of rows) {
+      const endTs = Math.floor(market.endTs.getTime() / 1000);
+      let v = byMarket.get(market.pubkey);
+      if (!v) {
+        v = {
+          market: {
+            pubkey: market.pubkey,
+            asset: market.asset,
+            direction: market.direction,
+            strike: formatStrike(toBase6(market.strike)),
+            endTs,
+            status: market.status,
+            outcome: market.outcome,
+          },
+          status: coverStatus(market, endTs, nowSecs, cover.status),
+          tokensRaw: '0',
+          costRaw: '0',
+          feeRaw: '0',
+          buys: [],
+        };
+        byMarket.set(market.pubkey, v);
+      }
+      v.tokensRaw = (BigInt(v.tokensRaw) + toBase6(cover.tokens)).toString();
+      v.costRaw = (BigInt(v.costRaw) + toBase6(cover.costUsdc)).toString();
+      v.feeRaw = (BigInt(v.feeRaw) + toBase6(cover.feeUsdc)).toString();
+      v.buys.push({
+        tx: cover.buyTx,
+        tokensRaw: toBase6(cover.tokens).toString(),
+        costRaw: toBase6(cover.costUsdc).toString(),
+        at: Math.floor(cover.createdAt.getTime() / 1000),
+      });
+    }
+    const list = [...byMarket.values()].sort(
+      (a, b) => Math.max(...b.buys.map((x) => x.at)) - Math.max(...a.buys.map((x) => x.at)),
+    );
+    return reply.header('cache-control', 'no-store').send(list);
+  });
 
   app.post<{ Body: Record<string, unknown> }>('/markets/request', async (req, reply) => {
     const ipWait = postIpLimit.hit(req.ip);

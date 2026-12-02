@@ -1,6 +1,7 @@
 import { createDb, runMigrations } from 'db';
 import { readEnv } from './env';
-import { loadKeypair, pmAmmChain } from './chain';
+import { loadKeypair, pmAmmChain, solanaIndexerChain } from './chain';
+import { Indexer } from './indexer';
 import { Keeper, applyClusterDefaults } from './keeper';
 import { phoenixOraclePrice } from './prices';
 import { buildServer, rpcGetSlot } from './server';
@@ -57,6 +58,23 @@ async function main() {
     'worker starting',
   ); // never log secrets
 
+  // Indexer (DP-6): new buys every 5 s; full re-read of every market once a day (nightly job).
+  // The authority wallet is always internal (D-6), plus any INTERNAL_WALLETS.
+  const internal = new Set(env.internalWallets);
+  if (chain) internal.add(chain.authority);
+  const indexer = new Indexer({
+    db,
+    chain: solanaIndexerChain({ cluster: env.cluster, rpcUrl: env.rpcUrl }),
+    internalWallets: internal,
+    log: app.log,
+  });
+  const indexTimer = setInterval(() => void indexer.run().catch(() => undefined), 5_000);
+  const nightlyTimer = setInterval(
+    () => void indexer.run(true).catch(() => undefined),
+    24 * 60 * 60 * 1000,
+  );
+  void indexer.run();
+
   // Housekeeping every 60 s (TDD §10): authority balance check (low → refuse new markets, log error).
   const housekeeping = async () => {
     try {
@@ -74,6 +92,8 @@ async function main() {
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
     clearInterval(timer);
+    clearInterval(indexTimer);
+    clearInterval(nightlyTimer);
     await app.close();
     await pool.end();
     process.exit(0);

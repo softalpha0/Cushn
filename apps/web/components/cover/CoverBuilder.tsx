@@ -392,6 +392,7 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
       if (review.firstTime) acceptDisclosure(wallet);
       const pending: PendingBuy = {
         signature,
+        market: market.pubkey,
         sentAt: nowMs(),
         asset,
         strike: formatPrice(asset, strike),
@@ -626,6 +627,16 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
             setTx(null);
             router.push('/positions');
           }}
+          onViewCover={
+            tx.pending.market
+              ? () => {
+                  const m = tx.pending.market!;
+                  clearPending();
+                  setTx(null);
+                  router.push(`/covers/${m}`);
+                }
+              : undefined
+          }
           onRetry={() => {
             clearPending();
             setTx(null);

@@ -29,7 +29,7 @@ export function AppNav({ active, preview = false }: { active: NavKey; preview?: 
             <li key={key}>
               <Link
                 href={href}
-                // Not prefetched yet: Covers, Stats and More pages arrive in later features.
+                // Not prefetched: Stats and More pages arrive in later features.
                 prefetch={false}
                 aria-current={current ? 'page' : undefined}
                 className={`flex h-full flex-col items-center justify-center gap-0.5 text-label lg:h-11 lg:flex-row lg:gap-2 lg:rounded-pill lg:px-4 lg:text-body ${
