@@ -62,7 +62,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 5 | Wallet connect + network check | Must | 4 | ✅ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ✅ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ✅ |
-| 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | 🟦 |
+| 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
 | 9 | Cover builder with live quote | Must | 3, 6, 8 | ⬜ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ⬜ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
@@ -363,6 +363,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 5 | ✅ Approved. Wallet connect, address menu, app shell; e2e checked with a Wallet Standard test wallet | `d6a660d` (review) + approval commit |
 | Dec 2 | 6 | ✅ Approved (option A). AC-02 ✅; live data ✅ (0.7 s API, 0.9 s to cards). **AC-01 exact Phoenix liquidation match still open**: needs a real isolated position (Benjamin has no mainnet SOL yet; recheck with first real position or testers, Feature 19) | `6770092` (review) + approval commit |
 | Dec 2 | 7 | ✅ Approved. Migrations ran on Neon from Benjamin's PC (`0001_init.sql`), then Render reused them (`[]`); worker live at https://cushn-worker.onrender.com (`/health` ok, `/config` ok); UptimeRobot pings `/health` every 5 min | `5cb6e6c` (review), `854b85e`, `449275d` (fixes) + approval commit |
+| Dec 2 | 8 | ✅ Approved. Real devnet market created by the keeper from Benjamin's PC via `/dev/keeper` (`CUTceap3q5weCyLFJejFJSZT1Dd1GxCFGNgGcZYc5Z2p`, SOL down 65.5, ends exactly 12:00:00 UTC, start price 1%); OFF_GRID refusal checked by hand; rate limit, too-close, low balance, concurrency and restart covered by automated tests (Benjamin chose shorter hand tests to move faster) | `98ad789` (review) + approval commit |
 
 ---
 
@@ -1408,6 +1409,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 5 · Wallet connect | Dec 2 | [Feature 5](#guide-feature-5--wallet-connect) |
 | 6 · Positions screen | Dec 2 | [Feature 6](#guide-feature-6--positions-screen) |
 | 7 · Database + worker skeleton | Dec 2 | [Feature 7](#guide-feature-7--database--worker-skeleton) |
+| 8 · Keeper | Dec 2 | [Feature 8](#guide-feature-8--keeper) |
 
 
 ---
@@ -1783,3 +1785,56 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The Render service deploys from `claude/relaxed-ride-hmo9gk`; switch it to `main` after the merge.
 
 **11. Before demoing to judges.** Open `/health` live to show the backend, database and RPC are up. Do it once a few minutes before the demo so a cold start doesn't happen on camera.
+
+## Guide: Feature 8 · Keeper
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** The keeper inside the worker: signed `POST /markets/request` gets or creates a pm-AMM market on the strike grid and expiry schedule (D-1), seeds it and records it. Also `GET /markets`, `GET /auth/nonce`, keeper status on `/health`, a 60 s balance check, and a temporary `/dev/keeper` page.
+
+**2. Why it's needed.** Traders can only buy cover in a market that exists. D-1 says markets are created on first demand and shared, so cost follows real use.
+
+**3. What happens when a user interacts.** (Today via `/dev/keeper`; from Feature 9 via the builder's "Open market" button.) The page gets a one-time code, the wallet signs "Cushn request: <code>" (free), and the worker checks it. If the market exists, it's returned at once; if not, the keeper creates and seeds it (5–15 s) and returns it.
+
+**4. How it works behind the scenes.**
+- **Checks (V-12):** strike on the grid, ≥ 0.5% from the current price (Phoenix oracle; Pyth later, Q-16), end time is the next scheduled expiry for some length (60 s grace), buying not paused.
+- **No duplicates:** the market id is a hash of (asset, direction, strike, end), so the on-chain address is known in advance and Solana refuses to create it twice. Same-key requests share one creation; all creations run one at a time; the DB has a unique key. After a crash, an existing on-chain market is adopted, not recreated.
+- **Exact end time:** built from the SDK's instruction builders (its shortcut uses the local clock).
+- **Starting price (option A):** chance of a touch, `2·N(−|ln(K/S)|/(σ√T))`, σ from `config` (SOL 80%, ETH 60%, BTC 50%), clamped 1%–99%.
+- **Limits:** daily cap (devnet 5), mainnet 7d/30d cap, refuses when SOL < 0.05 or USDC < one seed, 3 retries (each checks first whether an earlier try landed), "creating" reply if it takes > 25 s.
+- **Mainnet lock:** needs `ALLOW_MAINNET_KEEPER=yes`.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/keeper.ts` | Get-or-create logic, limits, cluster defaults |
+| `apps/worker/src/chain.ts` | Real Solana/pm-AMM adapter, keypair loading |
+| `apps/worker/src/auth.ts` | Nonces, signature check, rate limiter |
+| `apps/worker/src/server.ts` | New routes |
+| `packages/core/src/pricing.ts` | Touch-probability starting price |
+| `packages/pm-amm-client/src/client.ts` | `createScheduledMarket`, `marketIdForKey` |
+| `packages/db/migrations/0002_keeper.sql` | Volatility settings + `defaults_for` |
+| `apps/web/app/dev/keeper/` | 🧪 Temporary test page (delete before submission) |
+
+**6. Frontend ↔ backend.** Browser → `GET /auth/nonce` → wallet signs → `POST /markets/request` → keeper → Solana. `GET /markets` lists live markets.
+
+**7. Services.** Solana devnet (pm-AMM program), Phoenix public price API, Neon.
+
+**8. Inputs and outputs.** Input: `{asset, direction, strike, expiry, wallet, nonce, signature}`. Output: `{status: "ready", pubkey, created, market}` or an error code (E-09 / E-12 mapping in TDD §12).
+
+**9. Terms.**
+- **Nonce:** a one-time code.
+- **ed25519 signature:** the wallet's proof that it signed the text.
+- **PDA:** an address derived from seeds.
+- **Seed liquidity:** the USDC Cushn adds so traders can buy.
+- **Touch probability:** the chance price reaches the strike before the end.
+
+**10. Limitations.**
+- The volatility values are a proposal, not measured.
+- Nonces and rate limits live in memory (one worker).
+- Low-balance alerts only go to the log and `/health` until Feature 20.
+- Mainnet seed and cap are still open (Q-3, Feature 19).
+- Render has no `AUTHORITY_KEYPAIR` yet, so the hosted worker can't create markets until it's added.
+- Markets stay unresolved after their end until Feature 12.
+
+**11. Before demoing to judges.** Show a market being opened live (5–15 s), then open it on Solana Explorer. Point out the exact scheduled end time and that a second request returns the same market.
