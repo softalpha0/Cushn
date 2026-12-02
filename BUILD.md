@@ -166,6 +166,8 @@ flowchart LR
 
 #### Feature 6 · Positions screen (Phoenix + Jupiter adapters)
 > **Step 1 — Phoenix test (1–2 h, Day 2):** with `@ellipsis-labs/rise`, read a test wallet's **isolated** Phoenix position: size, entry, margin, liquidation estimate (TDD §13.2a, Q-13). **Pass →** build the Phoenix adapter first, Jupiter second. **Fail →** Jupiter first; Phoenix goes to the roadmap (R-13). Tell me the result before continuing.
+>
+> **Result (Dec 2):** done early as a read-only check (TDD Q-13). Data available; liquidation price via the SDK margin calculator; not yet run on a real isolated position. **Benjamin approved Phoenix first, Jupiter second** (D-10). Feature 6 starts by running the calculation on a real isolated position (address needed).
 
 | | |
 |---|---|

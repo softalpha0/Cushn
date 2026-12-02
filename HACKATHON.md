@@ -143,7 +143,7 @@ The question judges ask: **"Could this be a real product that people will actual
 
 | Partner | How Cushn uses it | Status |
 |---|---|---|
-| **Phoenix** | **Venue:** read the trader's isolated Phoenix position with `@ellipsis-labs/rise` (public API, no auth) and set the strike from its liquidation estimate | Day 2 test decides Phoenix-first vs Jupiter-first |
+| **Phoenix** | **Venue:** read the trader's isolated Phoenix position with `@ellipsis-labs/rise` (public API, no auth) and set the strike from its liquidation estimate | ✅ **Phoenix first, Jupiter second** (Day 2 test done, approved Dec 2; TDD D-10) |
 | **Solflare** | **Wallet surface:** "Open in Solflare" browse deeplink; must work perfectly in Solflare's in-app browser; touch/payout alerts in the wallet's Notification Center if Solflare grants access (else Telegram) | Deeplink + browser: Must. Notifications: email Solflare today |
 | **World** | **Design input only** (no public API): works in Phantom's in-app browser where World lives; one-tap redeem + alerts; public proof pages answer "who decides?" | No integration — don't fake one |
 
@@ -640,5 +640,5 @@ These are defined in [PRODUCT.md Part C](PRODUCT.md#3-business-rules) and repeat
 1. Can a pm-AMM market resolve early or stop swaps after a touch? → affects BR-11, UF-06, R-1. Ask Mathis (@mathis_btc).
 2. Which oracle does Jupiter use for liquidations? → affects BR-10, R-3. Ask the Jupiter dev Discord.
 3. ~~Hackathon start time, solo entries, prior code~~ — answered Dec 1 (§2, §3.5). AI use still not addressed → disclose in README.
-4. Phoenix position data for isolated positions (TDD Q-13) → Day 2 test.
+4. Phoenix position data for isolated positions (TDD Q-13) → ✅ Day 2 test done (Dec 2): data available, liquidation price via SDK margin calculator; verify on a real isolated position in Feature 6.
 5. Solflare notifications access (TDD Q-14) → email Solflare.

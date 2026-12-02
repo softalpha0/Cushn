@@ -573,7 +573,7 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 | Price that liquidates | Phoenix mark price = median(adjusted oracle price, book price, external exchange price). Our touch rule uses Pyth → basis gap; show it (R-3) |
 | Region | Not available in the U.S. or sanctioned jurisdictions |
 | If unavailable | Positions can't load → manual cover still works (F-15) |
-| Unverified | Exact fields in the trader snapshot (position size, entry, margin, liquidation estimate) — Day 2 test (Q-13) |
+| Day 2 test (Q-13) | **Day 2 test result (Dec 2):** public `GET /v1/trader/state/{authority}` returns the cross account (subaccount 0) and every isolated subaccount (index ≥ 1, max 1 position each, own collateral) in one call; per position `symbol`, `basePositionLots`, `entryPriceUsd`; per subaccount `collateral` and `margin` (effective collateral, maintenance margin). **No liquidation price in the API**: compute it with the Rise SDK margin calculator (binary search for the mark price where the subaccount turns liquidatable; Hawkeye simulation is authoritative). SOL, ETH and BTC markets exist. No devnet mentioned (mainnet read-only, like Jupiter). Not yet run on a real isolated position (no address available; public RPC rate-limited the search) |
 | Later | Builder codes (Flight): earn a fee on routed orders → "open Phoenix trade + cover in one tap" (roadmap) |
 
 ### 13.2 Jupiter Perps
@@ -934,7 +934,10 @@ Proves wallet ownership without accounts; no admin surface on the internet.
 ### D-8 · Mobile-first PWA (ADR-007)
 One codebase, no app-store review. Trade-off: some native features wait.
 
-### D-10 · Phoenix as a venue (judging partner) — APPROVED (Dec 1), order decided Day 2
+### D-10 · Phoenix as a venue (judging partner) — APPROVED (Dec 1); **Phoenix first, Jupiter second — approved Dec 2**
+
+**Decision (Dec 2):** after the Day 2 test (Q-13), Benjamin approved Phoenix as the first venue with Jupiter as the fallback. Fallback rule: if the SDK liquidation estimate fails on a real isolated position in Feature 6, Jupiter goes first (R-13).
+
 Add a Phoenix adapter using `@ellipsis-labs/rise`. **Day 2 test:** read a wallet's isolated Phoenix position (size, entry, margin, liquidation estimate). If it works → Phoenix first, Jupiter second. If not → Jupiter first, Phoenix on the roadmap. Reason: Phoenix and Solflare (two of three judges) are linked through Phoenix perps. Trade-off: +1–2 h test; account-level liquidation limits us to isolated positions.
 
 ### D-11 · Solflare wallet surface — APPROVED (Dec 1)
@@ -1009,7 +1012,7 @@ Maps this design to `BUILD.md Part A` features.
 | Q-10 | AI-use policy? | Not addressed — disclose in README | README disclosure |
 | Q-11 | Code written before the start allowed? | ✅ No; build during the event, disclose open-source parts | Plan |
 | Q-12 | Does Jupiter Perps have a devnet deployment? | Jupiter Discord | D-4 |
-| Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | Day 2 test; Phoenix docs/Discord | D-10 |
+| Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still to do in Feature 6:** run it on a real isolated position (Benjamin to provide an address or open a small one) | D-10 |
 | Q-14 | How does an app get Solflare Notifications access (auth, endpoint, user opt-in)? | Email Solflare | D-11, F-11 |
 | Q-15 | Does World have a developer API or partner program? | World team on X | §13.8 |
 
