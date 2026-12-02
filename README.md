@@ -6,7 +6,7 @@
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–8): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), the database + worker API (live on Render), and the keeper that opens and seeds pm-AMM markets on demand (first real devnet market created Dec 2). Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
+> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–9): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), the database + worker API (live on Render), and the keeper that opens and seeds pm-AMM markets on demand (first real devnet market created Dec 2), and the cover builder with a live pm-AMM quote. Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
 
 ---
 
@@ -58,7 +58,7 @@ Markets are created the first time a trader needs one, on a fixed strike grid an
 | Feature | Status |
 |---|---|
 | Read positions from Phoenix and Jupiter Perps | Done (Feature 6) |
-| Cover builder with live quote, strike grid, cover length and size | Planned |
+| Cover builder with live quote, strike grid, cover length and size | Done (Feature 9) |
 | Buy cover on the pm-AMM (user-signed) | Planned |
 | Market keeper (get-or-create markets) | Done (Feature 8, devnet) |
 | Resolver using Pyth + public proof pages | Planned |
@@ -198,7 +198,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 6 done: `packages/perps-adapter` reads Phoenix positions (liquidation prices from the Phoenix SDK's margin maths) and Jupiter positions (estimated liquidation), served by `/api/positions`; real Positions screen. Found that Pyth Hermes now needs an API key. |
 | Dec 2, 2026 | Feature 7 done: `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite, deployed on Render with a Neon database and an UptimeRobot pinger. |
 | Dec 2, 2026 | Feature 8 done: the keeper. Signed `POST /markets/request` gets or creates a pm-AMM market on the strike grid and expiry schedule (exact end time, one market per key even after a crash), seeds it ($500 on devnet, 5 new markets/day), and prices it at the chance of a touch. Plus `GET /markets`, `GET /auth/nonce` and a temporary `/dev/keeper` page. |
-| Dec 2, 2026 | Feature 9 built (in review): the cover builder. "Cover this" opens `/cover/new` prefilled from the position (suggested strike, 1 hour, 100%), with the cushion meter, 7 length chips with exact end times, strike stepper, coverage, and a live pm-AMM quote every 5 s (valid 15 s). Missing markets are opened from the builder with a signed request. |
+| Dec 2, 2026 | Feature 9 done: the cover builder. "Cover this" opens `/cover/new` prefilled from the position (suggested strike, 1 hour, 100%), with the cushion meter, 7 length chips with exact end times, strike stepper, coverage, and a live pm-AMM quote every 5 s (valid 15 s). Missing markets are opened from the builder with a signed request. |
 
 ## Credits and disclosures
 

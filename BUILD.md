@@ -63,7 +63,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ✅ |
 | 7 | Database + worker skeleton + `/health`, `/config` | Must | 1 | ✅ |
 | 8 | Keeper: get-or-create markets on the strike/expiry grid (D-1) | Must | 2, 7 | ✅ |
-| 9 | Cover builder with live quote | Must | 3, 6, 8 | 🟦 |
+| 9 | Cover builder with live quote | Must | 3, 6, 8 | ✅ |
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ⬜ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ⬜ |
 | 12 | Resolver + proof page | Must | 8, 11 | ⬜ |
@@ -364,6 +364,7 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 6 | ✅ Approved (option A). AC-02 ✅; live data ✅ (0.7 s API, 0.9 s to cards). **AC-01 exact Phoenix liquidation match still open**: needs a real isolated position (Benjamin has no mainnet SOL yet; recheck with first real position or testers, Feature 19) | `6770092` (review) + approval commit |
 | Dec 2 | 7 | ✅ Approved. Migrations ran on Neon from Benjamin's PC (`0001_init.sql`), then Render reused them (`[]`); worker live at https://cushn-worker.onrender.com (`/health` ok, `/config` ok); UptimeRobot pings `/health` every 5 min | `5cb6e6c` (review), `854b85e`, `449275d` (fixes) + approval commit |
 | Dec 2 | 8 | ✅ Approved. Real devnet market created by the keeper from Benjamin's PC via `/dev/keeper` (`CUTceap3q5weCyLFJejFJSZT1Dd1GxCFGNgGcZYc5Z2p`, SOL down 65.5, ends exactly 12:00:00 UTC, start price 1%); OFF_GRID refusal checked by hand; rate limit, too-close, low balance, concurrency and restart covered by automated tests (Benjamin chose shorter hand tests to move faster) | `98ad789` (review) + approval commit |
+| Dec 2 | 9 | ✅ Approved (option B: live-quote check moved to Feature 10, when test USDC is topped up). Benjamin opened the builder on his PC (prices refreshing, lengths, strike, coverage); Claude ran it for real at iPhone size against the devnet market (quote $2.48 for 100 YES, no overflow, no errors); AC-03/AC-04/AC-14 covered by tests | `575fa32` (review) + approval commit |
 
 ---
 
@@ -1410,6 +1411,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 6 · Positions screen | Dec 2 | [Feature 6](#guide-feature-6--positions-screen) |
 | 7 · Database + worker skeleton | Dec 2 | [Feature 7](#guide-feature-7--database--worker-skeleton) |
 | 8 · Keeper | Dec 2 | [Feature 8](#guide-feature-8--keeper) |
+| 9 · Cover builder | Dec 2 | [Feature 9](#guide-feature-9--cover-builder) |
 
 
 ---
@@ -1838,3 +1840,48 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Markets stay unresolved after their end until Feature 12.
 
 **11. Before demoing to judges.** Show a market being opened live (5–15 s), then open it on Solana Explorer. Point out the exact scheduled end time and that a second request returns the same market.
+
+## Guide: Feature 9 · Cover builder
+
+**Approved:** Dec 2, 2026 (live quote on Benjamin's PC to be seen in Feature 10 after a test-USDC top-up)
+
+**1. What was built.** The S-04 cover builder at `/cover/new`, opened from "Cover this" on a position card. Two web server routes, `/api/prices` and `/api/quote`, and `newMarkets` on the worker's `/config`.
+
+**2. Why it's needed.** This is where a trader turns a position into a priced cover: strike, length, size and the exact cost.
+
+**3. What happens when a user interacts.** The builder opens prefilled: suggested strike (BR-03), 1 hour, 100% of margin. The trader changes the length (end time updates), the strike (one grid step) or the coverage. If the market exists, a live quote shows and refreshes every 5 s (out of date after 15 s → "Get a new price"). If not, "Open market" signs a free message, the keeper opens it in about 15 s, and then the quote appears. Review is disabled until Feature 10.
+
+**4. How it works behind the scenes.**
+- Position values travel in the URL (`asset, side, liq, margin, lev, venue`), so manual cover (Feature 16) can reuse the same page.
+- Live price: `/api/prices` (Pyth if keyed, else Phoenix oracle).
+- Market status: the worker's `GET /markets` matched on (strike, scheduled end); chips are dashed for new markets and disabled when today's cap is used (`/config.newMarkets`).
+- Quote: `/api/quote` reads the pm-AMM pool on the server (TDD change Dec 2) and finds the smallest USDC input that buys N YES; the fee is shown separately.
+- Size: `core.coverSize` with caps from `/config` (E-13 note). Gap: `core.basisGap` (BR-15 warning + extra tap).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/components/cover/CoverBuilder.tsx` | The screen and its states |
+| `apps/web/components/cover/StrikeStepper.tsx` | C-08 |
+| `apps/web/app/api/quote/route.ts` · `app/api/prices/route.ts` | Server routes |
+| `apps/web/lib/worker.ts` · `lib/cover.ts` | Worker calls (incl. signed market request) and cover-link helpers |
+| `apps/web/components/cover/cover.test.tsx` | AC-03, AC-04, AC-14 tests |
+
+**6. Frontend ↔ backend.** Browser → `/api/prices`, `/api/quote` (same Next.js app) and the worker's `/config`, `/markets`, `/auth/nonce`, `/markets/request`.
+
+**7. Services.** Phoenix (price), Solana devnet RPC (pool reads), the Cushn worker.
+
+**8. Inputs and outputs.** Input: the position plus the trader's choices. Output: cost incl. fee, payout, payout time, gap, or a new market opened.
+
+**9. Terms.**
+- **Quote:** the current price for N YES tokens.
+- **Slippage:** how far the price may move before a buy fails (1%, BR-13).
+- **Basis gap:** strike vs liquidation-price distance.
+
+**10. Limitations.**
+- Review/buy is Feature 10.
+- The phone check needs Render `AUTHORITY_KEYPAIR` and Vercel `NEXT_PUBLIC_WORKER_URL` (to do in Feature 10).
+- Jupiter positions time out on the public RPC until the OrbitFlare key is set.
+- Touched markets are hidden from Feature 12 on.
+
+**11. Before demoing to judges.** Start from a real position and tap Cover. Show the meter, switch lengths (watch the end time), and point at "You pay $X → Paid if hit $Y" refreshing live.
