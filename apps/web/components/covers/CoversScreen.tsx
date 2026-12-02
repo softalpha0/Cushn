@@ -9,6 +9,7 @@ import { t } from '@/lib/copy';
 import { useNow } from '@/lib/useNow';
 import { type CoverView, fetchConfig } from '@/lib/worker';
 import { CoverCard } from './CoverCard';
+import { RedeemButton } from './RedeemButton';
 import { useCovers } from './useCovers';
 
 /** S-07 My covers: Ready to redeem · Touched · Active · Past (collapsed, last 20). */
@@ -77,7 +78,12 @@ export function CoversScreen() {
                   {t(s.key)} <span className="text-muted">({s.items.length})</span>
                 </h2>
                 {s.items.map((c) => (
-                  <CoverCard key={c.market.pubkey} cover={c} now={now} />
+                  <div key={c.market.pubkey} className="grid gap-2">
+                    <CoverCard cover={c} now={now} />
+                    {c.status === 'ready' && (
+                      <RedeemButton market={c.market.pubkey} amountRaw={BigInt(c.tokensRaw)} />
+                    )}
+                  </div>
                 ))}
               </section>
             ),

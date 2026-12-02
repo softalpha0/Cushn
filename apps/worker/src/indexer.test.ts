@@ -3,7 +3,13 @@ import { Keypair } from '@solana/web3.js';
 import { runMigrations, schema } from 'db';
 import { drizzle } from 'drizzle-orm/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type IndexerChain, Indexer, type ParsedBuy, buyFromBalances } from './indexer';
+import {
+  type IndexerChain,
+  Indexer,
+  type ParsedBuy,
+  buyFromBalances,
+  redeemFromBalances,
+} from './indexer';
 import { buildServer, coverStatus } from './server';
 
 const MKT = 'Mkt1111111111111111111111111111111111111111';
@@ -34,7 +40,14 @@ beforeEach(async () => {
 });
 
 /** Fake chain: a list of transactions (newest last) and the buys inside them. */
-function chain(txs: { sig: string; buy?: Omit<ParsedBuy, 'signature'>; failed?: boolean }[]) {
+function chain(
+  txs: {
+    sig: string;
+    buy?: Omit<ParsedBuy, 'signature'>;
+    redeem?: { wallet: string; payoutRaw: bigint };
+    failed?: boolean;
+  }[],
+) {
   const calls: (string | null)[] = [];
   const c: IndexerChain = {
     async signaturesFor(_m, until) {
@@ -46,10 +59,15 @@ function chain(txs: { sig: string; buy?: Omit<ParsedBuy, 'signature'>; failed?: 
         failed: !!t.failed,
       }));
     },
-    async parseBuys(_m, sigs) {
-      return txs
-        .filter((t) => sigs.includes(t.sig) && t.buy)
-        .map((t) => ({ signature: t.sig, ...t.buy! }));
+    async parseActivity(_m, sigs) {
+      return {
+        buys: txs
+          .filter((t) => sigs.includes(t.sig) && t.buy)
+          .map((t) => ({ signature: t.sig, ...t.buy! })),
+        redeems: txs
+          .filter((t) => sigs.includes(t.sig) && t.redeem)
+          .map((t) => ({ signature: t.sig, ...t.redeem! })),
+      };
     },
   };
   return { c, calls };
@@ -95,7 +113,7 @@ describe('Indexer (DP-6)', () => {
   it('keeps going when one market fails', async () => {
     const c: IndexerChain = {
       signaturesFor: async () => Promise.reject(new Error('rpc down')),
-      parseBuys: async () => [],
+      parseActivity: async () => ({ buys: [], redeems: [] }),
     };
     expect(await new Indexer({ db, chain: c, internalWallets: new Set() }).run()).toEqual({
       markets: 1,
@@ -195,5 +213,60 @@ describe('GET /covers', () => {
       'redeemed',
     );
     expect(coverStatus({ status: 'resolved', outcome: 'no' }, end, 1001, 'open')).toBe('expired');
+  });
+});
+
+describe('redeems (Feature 13)', () => {
+  it('marks the wallet’s covers redeemed once; a re-index changes nothing', async () => {
+    const txs = [
+      { sig: 'buy1', buy: buy(ME) },
+      { sig: 'buy2', buy: buy(ME, 50_000_000n) },
+      { sig: 'buyOther', buy: buy(OTHER) },
+      { sig: 'redeem1', redeem: { wallet: ME, payoutRaw: 150_000_000n } },
+    ];
+    const ix = new Indexer({ db, chain: chain(txs).c, internalWallets: new Set() });
+    await ix.run();
+    const rows = await db.select().from(schema.covers);
+    const mine = rows.filter((r) => r.wallet === ME);
+    expect(mine.map((r) => r.status)).toEqual(['redeemed', 'redeemed']);
+    expect(mine.filter((r) => r.redeemTx === 'redeem1')).toHaveLength(1);
+    expect(rows.find((r) => r.wallet === OTHER)?.status).toBe('open');
+    await ix.run(true);
+    expect(
+      (await db.select().from(schema.covers)).filter((r) => r.redeemTx === 'redeem1'),
+    ).toHaveLength(1);
+  });
+  it('GET /covers shows redeemed', async () => {
+    const ix = new Indexer({
+      db,
+      chain: chain([
+        { sig: 'b', buy: buy(ME) },
+        { sig: 'r', redeem: { wallet: ME, payoutRaw: 100_000_000n } },
+      ]).c,
+      internalWallets: new Set(),
+    });
+    await ix.run();
+    const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
+    const res = await app.inject({ method: 'GET', url: `/covers?wallet=${ME}` });
+    expect(res.json()[0].status).toBe('redeemed');
+  });
+  it('redeemFromBalances: YES burned + USDC received', () => {
+    expect(
+      redeemFromBalances({
+        signature: 's',
+        market: MKT,
+        yesMint: 'YES',
+        noMint: 'NO',
+        usdcMint: 'USDC',
+        pre: [
+          { accountIndex: 1, mint: 'YES', owner: ME, amount: '100000000' },
+          { accountIndex: 2, mint: 'USDC', owner: ME, amount: '5' },
+        ],
+        post: [
+          { accountIndex: 1, mint: 'YES', owner: ME, amount: '0' },
+          { accountIndex: 2, mint: 'USDC', owner: ME, amount: '100000005' },
+        ],
+      }),
+    ).toEqual({ signature: 's', wallet: ME, payoutRaw: 100_000_000n });
   });
 });

@@ -1,5 +1,5 @@
 import { schema } from 'db';
-import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
 
 /**
  * Indexer (DP-6): reads Cushn markets' transactions from the chain and records each cover buy in
@@ -23,8 +23,18 @@ export interface IndexerChain {
     market: string,
     until: string | null,
   ): Promise<{ signature: string; failed: boolean }[]>;
-  /** YES buys in these transactions on this market (non-buys are skipped). */
-  parseBuys(market: string, signatures: string[]): Promise<ParsedBuy[]>;
+  /** YES buys and redeems in these transactions on this market (anything else is skipped). */
+  parseActivity(
+    market: string,
+    signatures: string[],
+  ): Promise<{ buys: ParsedBuy[]; redeems: ParsedRedeem[] }>;
+}
+
+/** A redeem ("claim winnings") found in a transaction (F-07). */
+export interface ParsedRedeem {
+  signature: string;
+  wallet: string;
+  payoutRaw: bigint;
 }
 
 export interface IndexerDeps {
@@ -96,7 +106,7 @@ export class Indexer {
       .reverse(); // oldest first
     let inserted = 0;
     for (let i = 0; i < ok.length; i += BATCH) {
-      const buys = await this.d.chain.parseBuys(m.pubkey, ok.slice(i, i + BATCH));
+      const { buys, redeems } = await this.d.chain.parseActivity(m.pubkey, ok.slice(i, i + BATCH));
       for (const b of buys) {
         const rows = await this.d.db
           .insert(schema.covers)
@@ -113,6 +123,30 @@ export class Indexer {
           .onConflictDoNothing()
           .returning({ id: schema.covers.id });
         inserted += rows.length;
+      }
+      // Redeems: mark that wallet's covers in this market redeemed. redeem_tx is unique, so it goes
+      // on one row (the oldest without one); every row gets status 'redeemed'.
+      for (const r of redeems) {
+        const rows = (await this.d.db
+          .select({ id: schema.covers.id, redeemTx: schema.covers.redeemTx })
+          .from(schema.covers)
+          .where(and(eq(schema.covers.marketId, m.id), eq(schema.covers.wallet, r.wallet)))
+          .orderBy(asc(schema.covers.id))) as { id: number; redeemTx: string | null }[];
+        if (rows.length === 0 || rows.some((x) => x.redeemTx === r.signature)) continue;
+        await this.d.db
+          .update(schema.covers)
+          .set({ status: 'redeemed' })
+          .where(and(eq(schema.covers.marketId, m.id), eq(schema.covers.wallet, r.wallet)));
+        const target = rows.find((x) => x.redeemTx === null);
+        if (target)
+          await this.d.db
+            .update(schema.covers)
+            .set({ redeemTx: r.signature })
+            .where(eq(schema.covers.id, target.id));
+        this.d.log?.info(
+          { market: m.pubkey, wallet: r.wallet, payoutRaw: r.payoutRaw.toString() },
+          'redeem indexed',
+        );
       }
     }
     // Move the cursor to the newest signature seen (only after every batch succeeded).
@@ -162,6 +196,37 @@ export function buyFromBalances(p: {
         feeRaw: fee,
         blockTime: p.blockTime,
       };
+    }
+  }
+  return null;
+}
+
+/**
+ * Pull a redeem out of a claim-winnings transaction's balance changes: the redeemer is the owner
+ * whose YES or NO balance went down (burned); payout is their USDC increase (0 for a loss).
+ * Exported for tests.
+ */
+export function redeemFromBalances(p: {
+  signature: string;
+  market: string;
+  yesMint: string;
+  noMint: string;
+  usdcMint: string;
+  pre: { accountIndex: number; mint: string; owner?: string; amount: string }[];
+  post: { accountIndex: number; mint: string; owner?: string; amount: string }[];
+}): ParsedRedeem | null {
+  const delta = (mint: string, owner: string) => {
+    let d = 0n;
+    for (const a of p.post) if (a.mint === mint && a.owner === owner) d += BigInt(a.amount);
+    for (const a of p.pre) if (a.mint === mint && a.owner === owner) d -= BigInt(a.amount);
+    return d;
+  };
+  const owners = new Set([...p.pre, ...p.post].map((a) => a.owner).filter((o): o is string => !!o));
+  for (const owner of owners) {
+    if (owner === p.market) continue;
+    if (delta(p.yesMint, owner) < 0n || delta(p.noMint, owner) < 0n) {
+      const usdc = delta(p.usdcMint, owner);
+      return { signature: p.signature, wallet: owner, payoutRaw: usdc > 0n ? usdc : 0n };
     }
   }
   return null;

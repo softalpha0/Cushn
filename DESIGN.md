@@ -1119,6 +1119,7 @@ interface Quote {
 | `cover.resolving` | Settling this market. Usually takes a few minutes. |
 | `cover.expired` | Ended — price never reached {strike}. |
 | `cover.redeemed` | Redeemed {amount} |
+| `proof.feedManual` | Manual devnet test (not a real price touch) *(Dec 2: label for the devnet-only `dev-touch` test tool)* |
 
 ### S-09 Proof
 | Key | Text |

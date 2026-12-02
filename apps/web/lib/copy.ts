@@ -179,6 +179,10 @@ export const copy = {
   'error.E-07': "That didn't go through. No funds moved. Try again.",
 
   'tx.viewCover': 'View cover',
+  'tx.successRedeem': '{amount} USDC is in your wallet.',
+  'covers.redeem': 'Redeem {amount}',
+  'cover.redeemed': 'Redeemed {amount}',
+  'proof.feedManual': 'Manual devnet test (not a real price touch)',
 
   // §4 S-07 / S-08 Covers (DESIGN Part E)
   'covers.title': 'My covers',

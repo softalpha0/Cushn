@@ -202,6 +202,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 10 done: buying cover. Review sheet (S-05) with first-time risk disclosure, an unsigned buy transaction prepared by `/api/buy-tx` and signed in the trader's wallet, and the transaction screen (S-06) that survives a refresh. Simulated create + seed + buy on devnet with no errors. | First real devnet cover bought from the app; it revealed a payout shortfall (99.85 of 100 YES) that was fixed the same day.
 | Dec 2, 2026 | Feature 11 done: the indexer (records every cover buy from the chain every 5 s, nightly full re-index) and My covers / Cover detail screens. Checked on the real devnet buy; caught and fixed an out-of-order RPC batch bug before review. |
 | Dec 2, 2026 | Feature 12 done: the resolver (Pyth Hermes stream, BR-10 touch rule, backfill after downtime, idempotent on-chain resolution) and the public proof page `/proof/:market`. Q-16 decided: Pyth's on-chain price accounts on Solana (Hermes API keys turned out to be paid-only). |
+| Dec 2, 2026 | Feature 13 built (in review): redeem. "Redeem $X" on winning covers builds a claim-winnings transaction for the wallet to sign; the indexer marks covers redeemed. Plus a devnet-only `dev-touch` test tool. |
 
 ## Credits and disclosures
 

@@ -551,6 +551,8 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 
 `POST /api/buy-tx` (Feature 10) → an **unsigned** buy-YES transaction for the trader's wallet `{ quote, feeLamports, tx, lastValidBlockHeight }` (`dryRun: true` = checks only). Checks V-02/V-03/V-07/V-09 and E-05 (> 1% above the shown price); the kill switch fails closed. The wallet only **signs** (`signTransaction`); the app sends the signed tx to the markets cluster itself, because a wallet's own send uses whatever network the wallet is set to. First buy creates the trader's YES/NO token accounts (~0.0015 SOL rent, shown as the network fee). **Fix Dec 2 (found in the Feature 10 test):** pm-AMM liquidity decays over time, so a buy quoted for "now" filled 99.85 of 100 YES a few seconds later. Quotes now price the input for `now + 60 s` (`BUY_GRACE_SECS`) and the on-chain minimum is the full token count, so a buy delivers exactly the promised payout or fails (E-05). BR-13's 1% tolerance now applies to the price check (E-05), not to the number of tokens.
 
+`POST /api/redeem-tx` (Feature 13) → an **unsigned** claim-winnings transaction `{ payoutRaw, tx }` (`dryRun` = checks only); 409 `NOT_RESOLVED` / `NOT_A_WIN` / `NOTHING_TO_REDEEM`. Not blocked by the kill switch (AC-17). The indexer recognises `ClaimWinnings` transactions and marks that wallet's covers `redeemed` (one row carries `redeem_tx`, which is unique). Devnet-only test tool: `pnpm --filter worker dev-touch <market>` marks a live market touched with a proof labelled "manual devnet test"; refuses on mainnet.
+
 **There is no endpoint that moves money.** Buys and redeems are transactions the trader signs and sends straight to Solana.
 
 ---

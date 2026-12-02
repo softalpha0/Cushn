@@ -17,6 +17,8 @@ export function TxStatus(p: {
   onDone: () => void;
   /** S-06 success (buy): "View cover" → S-08. */
   onViewCover?: () => void;
+  /** S-06 success (redeem): "View proof" → S-09. */
+  onViewProof?: () => void;
   onRetry: () => void;
   onCheckAgain: () => void;
 }) {
@@ -69,9 +71,14 @@ export function TxStatus(p: {
                   {t('tx.viewCover')}
                 </Button>
               )}
+              {p.onViewProof && (
+                <Button fullWidth onClick={p.onViewProof}>
+                  {t('tx.viewProof')}
+                </Button>
+              )}
               <Button
                 fullWidth
-                variant={p.onViewCover ? 'secondary' : 'primary'}
+                variant={p.onViewCover || p.onViewProof ? 'secondary' : 'primary'}
                 onClick={p.onDone}
               >
                 {t('tx.done')}

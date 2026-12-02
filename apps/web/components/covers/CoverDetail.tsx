@@ -10,6 +10,7 @@ import { explorerTx } from '@/lib/buy';
 import { t } from '@/lib/copy';
 import { formatCountdown, formatPrice, formatTime, formatUsd } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
+import { RedeemButton } from './RedeemButton';
 import { coverTitle, formatTokens } from './CoverCard';
 import { useCovers } from './useCovers';
 
@@ -132,6 +133,11 @@ export function CoverDetail({ market }: { market: string }) {
           {t('cover.howResolves', { asset, dir, strike: fmtStrike })}
         </p>
       </section>
+
+      {c.status === 'ready' && <RedeemButton market={c.market.pubkey} amountRaw={tokens} />}
+      {c.status === 'redeemed' && (
+        <p className="text-safe">{t('cover.redeemed', { amount: formatUsd(tokens) })}</p>
+      )}
 
       <Link
         href={`/proof/${c.market.pubkey}`}

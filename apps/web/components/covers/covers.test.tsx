@@ -121,3 +121,23 @@ describe('nav highlight', () => {
     expect(activeNav('/settings')).toBe('more');
   });
 });
+
+describe('Feature 13: redeem', () => {
+  it('a ready cover shows "Redeem $99.85" on the list and the detail page', async () => {
+    covers = [cover('M2', 'ready', -60)];
+    renderWithWallet(<CoversScreen />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Redeem $99.85' })).toBeTruthy());
+  });
+  it('lost and live covers have no redeem button; redeemed shows the amount', async () => {
+    covers = [cover('M1', 'live'), cover('M3', 'expired', -9000)];
+    renderWithWallet(<CoversScreen />);
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Active/ })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Redeem/ })).toBeNull();
+  });
+  it('redeemed detail page says so', async () => {
+    covers = [cover('M4', 'redeemed', -60)];
+    renderWithWallet(<CoverDetail market="M4" />);
+    await waitFor(() => expect(screen.getByText('Redeemed $99.85')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Redeem/ })).toBeNull();
+  });
+});

@@ -84,7 +84,9 @@ export function ProofView({ market }: { market: string }) {
       {
         label: t('proof.feed'),
         value:
-          rule.feedSource === 'pyth-onchain' ? (
+          rule.feedSource === 'manual-devnet-test' ? (
+            t('proof.feedManual')
+          ) : rule.feedSource === 'pyth-onchain' ? (
             // Pyth prices live on Solana mainnet, whatever cluster the markets use.
             <a
               href={`https://explorer.solana.com/address/${proof.feedId.replace('pyth-onchain:', '')}`}

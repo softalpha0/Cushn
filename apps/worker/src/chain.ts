@@ -7,7 +7,13 @@ import {
   marketIdForKey,
   marketState,
 } from 'pm-amm-client';
-import { type IndexerChain, type ParsedBuy, buyFromBalances } from './indexer';
+import {
+  type IndexerChain,
+  type ParsedBuy,
+  type ParsedRedeem,
+  buyFromBalances,
+  redeemFromBalances,
+} from './indexer';
 import type { KeeperChain } from './keeper';
 import type { ResolverChain } from './resolver';
 
@@ -70,20 +76,22 @@ export function solanaIndexerChain(p: {
       }
       return out;
     },
-    async parseBuys(market, signatures) {
+    async parseActivity(market, signatures) {
       const yesMint = amm.sdk.yesMint(new PublicKey(market)).toBase58();
+      const noMint = amm.sdk.noMint(new PublicKey(market)).toBase58();
       const txs = await amm.connection.getParsedTransactions(signatures, {
         maxSupportedTransactionVersion: 0,
         commitment: 'confirmed',
       });
       const buys: ParsedBuy[] = [];
+      const redeems: ParsedRedeem[] = [];
       // Use each transaction's own signature: batched RPC answers can come back in a different
-      // order than asked (found Dec 2: a buy was saved under the market's create tx).
+      // order than asked (bug 2: a buy was saved under the market's create tx).
       txs.forEach((tx) => {
         if (!tx?.meta || tx.meta.err) return;
         const signature = tx.transaction.signatures[0];
         if (!signature || !signatures.includes(signature)) return;
-        if (!(tx.meta.logMessages ?? []).some((l) => l.includes('Instruction: Swap'))) return;
+        const logs = tx.meta.logMessages ?? [];
         const map = (b: NonNullable<typeof tx.meta.preTokenBalances>) =>
           b.map((x) => ({
             accountIndex: x.accountIndex,
@@ -91,18 +99,25 @@ export function solanaIndexerChain(p: {
             owner: x.owner,
             amount: x.uiTokenAmount.amount,
           }));
-        const buy = buyFromBalances({
-          signature,
-          market,
-          yesMint,
-          usdcMint,
-          blockTime: tx.blockTime ?? null,
-          pre: map(tx.meta.preTokenBalances ?? []),
-          post: map(tx.meta.postTokenBalances ?? []),
-        });
-        if (buy) buys.push(buy);
+        const pre = map(tx.meta.preTokenBalances ?? []);
+        const post = map(tx.meta.postTokenBalances ?? []);
+        if (logs.some((l) => l.includes('Instruction: Swap'))) {
+          const buy = buyFromBalances({
+            signature,
+            market,
+            yesMint,
+            usdcMint,
+            blockTime: tx.blockTime ?? null,
+            pre,
+            post,
+          });
+          if (buy) buys.push(buy);
+        } else if (logs.some((l) => l.includes('Instruction: ClaimWinnings'))) {
+          const r = redeemFromBalances({ signature, market, yesMint, noMint, usdcMint, pre, post });
+          if (r) redeems.push(r);
+        }
       });
-      return buys;
+      return { buys, redeems };
     },
   };
 }

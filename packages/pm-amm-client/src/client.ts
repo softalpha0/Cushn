@@ -310,6 +310,34 @@ export class CushnPmAmm {
     return { tx, lastValidBlockHeight, newAccounts: pre.length, rentLamports: rent * pre.length };
   }
 
+  /**
+   * Unsigned redeem ("claim winnings") transaction for a trader (F-07). After resolution it burns
+   * the trader's YES and NO tokens and pays the winning side 1 USDC each (BR-02). Missing token
+   * accounts are created idempotently, as the SDK's own send does.
+   */
+  async buildRedeemTx(trader: PublicKey, market: PublicKey, m: MarketAccount) {
+    const mint = m.collateralMint;
+    const yesMint = this.sdk.yesMint(market);
+    const noMint = this.sdk.noMint(market);
+    const pre = [yesMint, noMint, mint].map((t) =>
+      createAssociatedTokenAccountIdempotentInstruction(
+        trader,
+        getAssociatedTokenAddressSync(t, trader, true),
+        trader,
+        t,
+      ),
+    );
+    const ix = await this.sdk.ix.claimWinnings({ signer: trader, market, collateralMint: mint });
+    const { blockhash, lastValidBlockHeight } =
+      await this.connection.getLatestBlockhash('confirmed');
+    const tx = new Transaction({ feePayer: trader, blockhash, lastValidBlockHeight }).add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
+      ...pre,
+      ix,
+    );
+    return { tx, lastValidBlockHeight };
+  }
+
   /** Add liquidity (whole USDC). */
   async deposit(market: PublicKey, usdc: number): Promise<string> {
     if (!(usdc > 0)) throw new Error(`Deposit must be > 0 USDC`);

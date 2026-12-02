@@ -235,6 +235,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
         };
         byMarket.set(market.pubkey, v);
       }
+      // Any redeemed row means the wallet redeemed this market (redeem burns all its tokens).
+      if (cover.status === 'redeemed') v.status = 'redeemed';
       v.tokensRaw = (BigInt(v.tokensRaw) + toBase6(cover.tokens)).toString();
       v.costRaw = (BigInt(v.costRaw) + toBase6(cover.costUsdc)).toString();
       v.feeRaw = (BigInt(v.feeRaw) + toBase6(cover.feeUsdc)).toString();
@@ -281,7 +283,11 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       rule: {
         maxConfBps: 50,
         maxAgeSecs: p?.pythFeedId?.startsWith('pyth-onchain:') ? 90 : 10,
-        feedSource: p?.pythFeedId?.startsWith('pyth-onchain:') ? 'pyth-onchain' : 'pyth',
+        feedSource: p?.pythFeedId?.startsWith('pyth-onchain:')
+          ? 'pyth-onchain'
+          : p?.pythFeedId === 'manual-devnet-test'
+            ? 'manual-devnet-test'
+            : 'pyth',
       },
       touched: p !== null,
       proof: p
