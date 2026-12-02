@@ -10,10 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@solana/web3.js": "1.99.0",
     "core": "workspace:*",
     "db": "workspace:*",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
+    "pm-amm-client": "workspace:*",
     "tsx": "4.23.15"
   },
   "devDependencies": {

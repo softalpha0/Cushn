@@ -111,3 +111,14 @@ describe('config', () => {
     expect(explorerTx('abc', 'mainnet-beta')).toBe('https://explorer.solana.com/tx/abc');
   });
 });
+
+describe('marketIdForKey / marketAddress (D-1: one market per key)', () => {
+  it('is deterministic, fits in 48 bits and differs per key', async () => {
+    const { marketIdForKey, marketAddress } = await import('./client');
+    const a = marketIdForKey('SOL|down|143500000|1796220000');
+    expect(marketIdForKey('SOL|down|143500000|1796220000')).toBe(a);
+    expect(a).toBeLessThan(2n ** 48n);
+    expect(marketIdForKey('SOL|down|143000000|1796220000')).not.toBe(a);
+    expect(marketAddress(a).toBase58()).toBe(marketAddress(a).toBase58());
+  });
+});

@@ -1,10 +1,13 @@
 import { createDb, runMigrations } from 'db';
 import { readEnv } from './env';
+import { loadKeypair, pmAmmChain } from './chain';
+import { Keeper, applyClusterDefaults } from './keeper';
+import { phoenixOraclePrice } from './prices';
 import { buildServer, rpcGetSlot } from './server';
 
 /**
  * Worker entry point (TDD §10 startup order): config → database (+ migrations) → API.
- * Timers and streams (keeper, resolver, indexer) are added by later features.
+ * Keeper (Feature 8) runs inside the API; resolver and indexer arrive with later features.
  */
 async function main() {
   const env = readEnv();
@@ -18,17 +21,59 @@ async function main() {
   } finally {
     client.release();
   }
+  const defaultsApplied = await applyClusterDefaults(db, env.cluster);
+  const chain = env.authorityKeypair
+    ? pmAmmChain({
+        cluster: env.cluster,
+        rpcUrl: env.rpcUrl,
+        authority: loadKeypair(env.authorityKeypair),
+      })
+    : null;
+  let log:
+    { info: (o: object, m: string) => void; error: (o: object, m: string) => void } | undefined;
+  const keeper = new Keeper({
+    db,
+    cluster: env.cluster,
+    chain,
+    getPrice: phoenixOraclePrice,
+    log: { info: (o, m) => log?.info(o, m), error: (o, m) => log?.error(o, m) },
+  });
   const app = buildServer({
     db,
     cluster: env.cluster,
     allowedOrigins: env.allowedOrigins,
     getSlot: rpcGetSlot(env.rpcUrl),
     logger: true,
+    keeper,
   });
-  app.log.info({ cluster: env.cluster, migrationsApplied: applied }, 'worker starting'); // never log secrets
+  log = app.log;
+  app.log.info(
+    {
+      cluster: env.cluster,
+      migrationsApplied: applied,
+      clusterDefaultsApplied: defaultsApplied,
+      keeper: chain ? { authority: chain.authority } : 'disabled (no AUTHORITY_KEYPAIR)',
+    },
+    'worker starting',
+  ); // never log secrets
+
+  // Housekeeping every 60 s (TDD §10): authority balance check (low → refuse new markets, log error).
+  const housekeeping = async () => {
+    try {
+      await keeper.checkBalances();
+    } catch (err) {
+      app.log.error(
+        { error: err instanceof Error ? err.message : String(err) },
+        'balance check failed',
+      );
+    }
+  };
+  void housekeeping();
+  const timer = setInterval(() => void housekeeping(), 60_000);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
+    clearInterval(timer);
     await app.close();
     await pool.end();
     process.exit(0);

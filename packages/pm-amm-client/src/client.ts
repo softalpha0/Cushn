@@ -1,7 +1,8 @@
 import { AnchorProvider, Wallet } from '@anchor-lang/core';
-import { PmAmmClient, type MarketAccount } from '@pm-amm/sdk';
+import { createHash } from 'node:crypto';
+import { CU, PmAmmClient, deriveMarketPda, type MarketAccount } from '@pm-amm/sdk';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { PM_AMM_PROGRAM_ID, USDC_BASE, type ClusterConfig } from './config';
 import { marketState, minOutput, quoteSwap, type MarketState } from './helpers';
 
@@ -107,6 +108,33 @@ export function quoteBuyYesFromAccount(
   };
 }
 
+/** Largest pm-AMM market id the SDK uses (48 bits). */
+const U48 = 2n ** 48n;
+
+/**
+ * Market id from a stable key (D-1 market key: asset, direction, strike, end). The market's
+ * address is derived from this id, and Solana can't create the same address twice, so the same
+ * key can never produce two markets, even across worker restarts or retries.
+ */
+export function marketIdForKey(key: string): bigint {
+  const digest = createHash('sha256').update(`cushn:v1:${key}`).digest();
+  return digest.readBigUInt64LE(0) % U48;
+}
+
+export function marketAddress(marketId: bigint): PublicKey {
+  return deriveMarketPda(PM_AMM_PROGRAM_ID, marketId);
+}
+
+export interface ScheduledMarketParams {
+  marketId: bigint;
+  /** Exact end time, unix seconds (a scheduled expiry, BR-05). */
+  endTs: number;
+  name: string;
+  initialPriceBps: number;
+  /** Seed in raw 6-dp USDC units. */
+  seedRaw: bigint;
+}
+
 /** Cushn's pm-AMM client. Signing calls need a keypair (worker / scripts). */
 export class CushnPmAmm {
   readonly sdk: PmAmmClient;
@@ -137,6 +165,84 @@ export class CushnPmAmm {
       depositUsdc: p.seedUsdc,
     });
     return { marketId: r.marketId, market: new PublicKey(r.marketPda), signature: r.signature };
+  }
+
+  /**
+   * Create + seed a market that ends exactly at `endTs`, in one transaction. The SDK's
+   * `send.createMarket` sets end = local clock + duration and picks a random id; Cushn needs an
+   * exact scheduled end and a deterministic id, so it uses the SDK's instruction builders.
+   */
+  async createScheduledMarket(p: ScheduledMarketParams) {
+    if (!this.signer) throw new Error('createScheduledMarket needs a signer');
+    const ixs = await this.buildScheduledMarketIxs(this.signer.publicKey, p);
+    const signature = await this.sdk.sendIxs(ixs);
+    return { marketId: p.marketId, market: marketAddress(p.marketId), signature };
+  }
+
+  /** The instructions for createScheduledMarket (also used to simulate it). */
+  async buildScheduledMarketIxs(authority: PublicKey, p: ScheduledMarketParams) {
+    const nowSecs = Math.floor(Date.now() / 1000);
+    validateCreateMarket({
+      name: p.name,
+      durationSecs: p.endTs - nowSecs,
+      initialPriceBps: p.initialPriceBps,
+      seedUsdc: Number(p.seedRaw) / USDC_BASE,
+    });
+    const market = marketAddress(p.marketId);
+    const ata = getAssociatedTokenAddressSync(this.config.usdcMint, authority);
+    if (!(await this.connection.getAccountInfo(ata))) {
+      throw new Error('Authority has no USDC token account');
+    }
+    return [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
+      await this.sdk.ix.initializeMarket({
+        authority,
+        marketId: p.marketId,
+        endTs: p.endTs,
+        name: p.name,
+        initialPriceBps: p.initialPriceBps,
+        collateralMint: this.config.usdcMint,
+      }),
+      await this.sdk.ix.depositLiquidity({
+        signer: authority,
+        market,
+        amount: p.seedRaw,
+        collateralMint: this.config.usdcMint,
+      }),
+    ];
+  }
+
+  /** True if an account already exists at the market address. */
+  async marketExists(market: PublicKey): Promise<boolean> {
+    return (await this.connection.getAccountInfo(market)) !== null;
+  }
+
+  /** Oldest transaction signature touching an address (the create tx for a market). */
+  async firstSignature(address: PublicKey): Promise<string | null> {
+    let before: string | undefined;
+    let oldest: string | null = null;
+    for (let page = 0; page < 10; page++) {
+      const sigs = await this.connection.getSignaturesForAddress(address, { before, limit: 1000 });
+      if (sigs.length === 0) break;
+      oldest = sigs[sigs.length - 1]!.signature;
+      if (sigs.length < 1000) break;
+      before = oldest;
+    }
+    return oldest;
+  }
+
+  /** SOL (lamports) and USDC (raw) held by the signer. */
+  async authorityBalances(): Promise<{ lamports: number; usdcRaw: bigint }> {
+    if (!this.signer) throw new Error('authorityBalances needs a signer');
+    const owner = this.signer.publicKey;
+    const [lamports, usdcRaw] = await Promise.all([
+      this.connection.getBalance(owner),
+      this.connection
+        .getTokenAccountBalance(getAssociatedTokenAddressSync(this.config.usdcMint, owner))
+        .then((r) => BigInt(r.value.amount))
+        .catch(() => 0n),
+    ]);
+    return { lamports, usdcRaw };
   }
 
   /** Add liquidity (whole USDC). */

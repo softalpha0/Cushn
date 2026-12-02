@@ -350,7 +350,7 @@ One Node.js process (`apps/worker`) with:
 | Module | Trigger | Responsibility |
 |---|---|---|
 | `api/` | HTTP (Fastify) | Endpoints in §12; rate limiting; signature checks |
-| `keeper/` | Market requests + 60 s housekeeping timer (mark expired, low-balance check) | Get-or-create + seed per D-1 |
+| `keeper/` | Market requests + 60 s housekeeping timer (low-balance check; marking expired/touched is the resolver's job, Feature 12) | Get-or-create + seed per D-1. **Built Feature 8 (Dec 2):** exact scheduled `end_ts` (SDK instruction builders, not `send.createMarket`, which uses the local clock); market id = hash of (asset, direction, strike, end) so the same market can never be created twice on-chain, even after a crash or retry; creations run one at a time; starting price = touch probability (decision Dec 2, option A, below); price from Phoenix's oracle until Pyth is decided (Q-16) |
 | `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11 |
 | `indexer/` | RPC account/log subscriptions + nightly job | DP-6 |
 | `alerts/` | Internal events | Telegram |
@@ -486,6 +486,9 @@ create table config (
   max_open_long_expiry    int not null default 2,    -- open 7d/30d markets (mainnet)
   updated_at     timestamptz not null default now()
 );
+-- Added Feature 8 (migration 0002, Dec 2):
+--   vol_sol_bps 8000, vol_eth_bps 6000, vol_btc_bps 5000  (starting-price volatility, option A)
+--   defaults_for text  (cluster whose defaults were applied once: devnet seed 500, 5 new markets/day)
 
 create table alert_links (
   wallet        text primary key,
@@ -530,11 +533,11 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 
 | Method & path | Purpose | Auth | Input | Response (200) | Errors |
 |---|---|---|---|---|---|
-| `GET /health` | Liveness | None | — | `{ ok, cluster, db, rpc, lastSlot, lastPythTs }` (built Feature 7) | 503 if DB/RPC down |
+| `GET /health` | Liveness | None | — | `{ ok, cluster, db, rpc, lastSlot, lastPythTs, keeper: { enabled, authority, lowBalance, sol, usdc, checkedAt } }` (Feature 7; `keeper` added Feature 8) | 503 if DB/RPC down |
 | `GET /config` | Kill switch, caps, length menu | None | — | `{ buyingPaused, caps:{short,long,walletMarket}, lengths:[...] }` | — |
-| `GET /markets` | Live markets | None | `asset`, `direction`, `status=live` | `[{ pubkey, asset, direction, strike, endTs, yesPrice?, status }]` | 400 bad params |
+| `GET /markets` | Live markets | None | `asset`, `direction` | `[{ pubkey, asset, direction, strike, endTs, status, seedUsdc }]`, soonest end first (built Feature 8; `yesPrice` comes with the builder, Feature 9) | 400 bad params |
 | `GET /markets/:pubkey` | One market | None | — | Market + status | 404 |
-| `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike, expiry, wallet, nonce, signature }` | `{ status: "ready"|"creating", pubkey? }` | 400 invalid strike/expiry · 401 bad signature · 423 buying paused · 429 rate limited · 503 keeper unavailable |
+| `POST /markets/request` | Get-or-create a market (D-1) | Wallet signature (§15) | `{ asset, direction, strike: "143.5", expiry: unix s, wallet, nonce, signature: base64 }` | 200 `{ status: "ready", pubkey, created, market }` · 202 `{ status: "creating", pubkey }` if creation takes > 25 s (built Feature 8) | 400 `OFF_GRID` / `STRIKE_TOO_CLOSE` (with `price`) / `BAD_EXPIRY` · 401 `BAD_SIGNATURE` · 409 `DAILY_CAP` / `LONG_EXPIRY_CAP` (E-09) · 423 `BUYING_PAUSED` · 429 `RATE_LIMITED` · 503 `LOW_BALANCE` / `PRICE_UNAVAILABLE` / `KEEPER_UNAVAILABLE` / `CREATE_FAILED` |
 | `GET /proof/:pubkey` | Proof page data | None | — | `{ rule, touched, proof?, resolveTx?, outcome? }` | 404 |
 | `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market, tokens, cost, status, ... }]` | 400 |
 | `GET /stats` | Traction | None | — | `{ users, covers, volumeUsdc, feesUsdc, payoutsUsdc, recent:[...] }` | — |
@@ -716,7 +719,7 @@ stateDiagram-v2
 
 **Signed requests (RECOMMENDATION).** `POST /markets/request` and `POST /alerts/link-code` require: `GET /auth/nonce` → wallet signs `"Cushn request: <nonce>"` → server verifies the ed25519 signature against the wallet pubkey and that the nonce is unused and < 5 min old. This stops anyone linking Telegram to someone else's wallet and makes spam cost a signature.
 
-No sessions, cookies or passwords. Nothing expires except nonces.
+No sessions, cookies or passwords. Nothing expires except nonces. **Built Feature 8:** nonces are kept in the worker's memory (single process; a restart only means asking for a new one); the signature is checked before the per-wallet rate limit, so nobody can use up another wallet's limit.
 
 ---
 
@@ -826,7 +829,8 @@ MARKETS_CLUSTER=
 RPC_URL=
 RPC_URL_FALLBACK=
 DATABASE_URL=
-AUTHORITY_KEYPAIR=            # path or base58; never committed
+AUTHORITY_KEYPAIR=            # keypair JSON ("[1,2,...]", how it's pasted into Render) or a file path; never committed. Unset → keeper off
+ALLOW_MAINNET_KEEPER=         # must be "yes" before the keeper creates markets on mainnet (real money; Feature 19 only)
 INTERNAL_WALLETS=             # comma-separated pubkeys excluded from stats
 TELEGRAM_BOT_TOKEN=
 PYTH_HERMES_URL=
@@ -908,9 +912,11 @@ That's far beyond a hackathon budget, and most of those markets would never get 
 - **Fixed expiry schedule:** markets end at set clock times — 5m and 15m on the matching UTC boundary, 1h on the hour, 4h at 00/04/08/12/16/20 UTC, 24h at 00:00 UTC, 7d on Mondays 00:00 UTC, 30d on the 1st of the month. A trader's chosen length maps to the **next scheduled expiry at least that far away** (e.g. "1h" at 14:20 → 16:00 expiry). Traders choosing similar covers share a market.
 - **Fixed strike grid:** SOL every $0.50, ETH every $5, BTC every $50 (same rounding as BR-03). The suggested strike is the nearest grid level at or above the liquidation price (long) / at or below (short).
 - **Created on first request:** a market for (asset, direction, strike, expiry) is created the first time a trader asks for it, then reused by everyone (unique key in §11.3).
-- **Cushn pays rent and seed** for the hackathon (no creation fee for traders), with a daily cap on new markets in `config`: **10/day on mainnet, 50/day on devnet**; at most 2 open 7d/30d markets on mainnet.
+- **Cushn pays rent and seed** for the hackathon (no creation fee for traders), with a daily cap on new markets in `config`: **10/day on mainnet, 5/day on devnet** (devnet changed from 50 on Dec 2 with the $500 devnet seed, Q-3); at most 2 open 7d/30d markets on mainnet.
 
 **Cost check:** 10 markets/day × 0.05 SOL = **0.5 SOL/day maximum** on mainnet, and only when real traders show up. Seed per market is partly returned to the LP as liquidity winds down (pm-AMM design), so it isn't all lost.
+
+**Starting price (decision Dec 2, option A).** A new market starts at the chance that price touches the strike before the end: `P = 2 · N(−|ln(strike/price)| / (σ·√T))`, σ = yearly volatility per asset (SOL 80%, ETH 60%, BTC 50%, stored in `config`), T = years to the end, clamped to 1%–99%. Example: SOL $140, strike $135: 24 h → ~38%; 1 h → 1% (floor). The volatility values are a Dec 2 proposal, not measured; adjust in `config`.
 
 **Trade-offs:** the first trader on a new strike waits for creation (≤ 30 s); expiries are less flexible (a "1h" cover may last 1h–2h). Benefit: cost scales with real demand, and every market has a reason to exist.
 
@@ -1005,7 +1011,7 @@ Maps this design to `BUILD.md Part A` features.
 |---|---|---|---|
 | Q-1 | Can a market resolve early or stop swaps after the outcome is known? | @mathis_btc / GitHub issue | R-1, R-2 |
 | Q-2 | Can market accounts be closed to reclaim rent after resolution? | @mathis_btc | D-1 cost |
-| Q-3 | Price impact of a 100-YES buy at $25/$50 seed? | ✅ **Measured Dec 1** (`pnpm --filter pm-amm-client measure`, fresh 1h markets, fee included): 100 YES at 5% start (fair $5.10) costs $81.63 at $20 seed · $51.60 at $50 · $23.80 at $100 · $11.86 at $200 · $7.20 at $500 · $6.06 at $1,000. At 10% start (fair $10.20): $81.63 · $52.50 · $28.85 · $17.92 · $12.86 · $11.46. $20/$25/$50 are real devnet markets; larger seeds are scaled from the real $20 market (checked against the real ones: ≤ 0.11% off). **The approved $20 seed is too thin. Decision pending (Benjamin) before Feature 8: deeper/fewer markets, smaller cover cap, bigger budget, or a mix** | Seed size, R-9, §24.1 |
+| Q-3 | Price impact of a 100-YES buy at $25/$50 seed? | ✅ **Measured Dec 1** (`pnpm --filter pm-amm-client measure`, fresh 1h markets, fee included): 100 YES at 5% start (fair $5.10) costs $81.63 at $20 seed · $51.60 at $50 · $23.80 at $100 · $11.86 at $200 · $7.20 at $500 · $6.06 at $1,000. At 10% start (fair $10.20): $81.63 · $52.50 · $28.85 · $17.92 · $12.86 · $11.46. $20/$25/$50 are real devnet markets; larger seeds are scaled from the real $20 market (checked against the real ones: ≤ 0.11% off). **The approved $20 seed is too thin. Decision pending (Benjamin) before Feature 8: deeper/fewer markets, smaller cover cap, bigger budget, or a mix** **Decided Dec 2 (devnet):** option B: seed **$500** per devnet market, **5 new markets/day** (100 YES at a 5% start ≈ 1.4× fair). Mainnet seed and cap stay open until Feature 19; they're settings in `config`, not code. | Seed size, R-9, §24.1 |
 | Q-4 | Is there a redemption deadline? | @mathis_btc | BR-12 |
 | Q-5 | Any limit on markets per creator? | @mathis_btc | D-1 |
 | Q-6 | Which oracle triggers Jupiter liquidations? | Jupiter dev Discord | R-3, BR-10 |

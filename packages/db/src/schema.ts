@@ -11,7 +11,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-/** Drizzle mirror of migrations/0001_init.sql (TDD §11.3). The SQL file is the source of truth. */
+/** Drizzle mirror of migrations/*.sql (TDD §11.3). The SQL file is the source of truth. */
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 export const markets = pgTable('markets', {
@@ -70,6 +70,10 @@ export const config = pgTable('config', {
   seedUsdc: numeric('seed_usdc', { precision: 18, scale: 6 }).notNull().default('20'),
   maxNewMarketsPerDay: integer('max_new_markets_per_day').notNull().default(10),
   maxOpenLongExpiry: integer('max_open_long_expiry').notNull().default(2),
+  volSolBps: integer('vol_sol_bps').notNull().default(8000),
+  volEthBps: integer('vol_eth_bps').notNull().default(6000),
+  volBtcBps: integer('vol_btc_bps').notNull().default(5000),
+  defaultsFor: text('defaults_for'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

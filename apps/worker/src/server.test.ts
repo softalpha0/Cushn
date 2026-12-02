@@ -3,7 +3,12 @@ import { runMigrations, schema } from 'db';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Keypair } from '@solana/web3.js';
+import { nextExpiry, toBase } from 'core';
+import { requestMessage } from './auth';
 import { readEnv } from './env';
+import { Keeper, applyClusterDefaults } from './keeper';
+import { fakeChain, walletSign } from './test-helpers';
 import { buildServer } from './server';
 
 let pg: PGlite;
@@ -35,6 +40,7 @@ describe('GET /health', () => {
       rpc: 'ok',
       lastSlot: 123,
       lastPythTs: null,
+      keeper: null,
     });
   });
   it('returns 503 when the RPC is down', async () => {
@@ -115,5 +121,154 @@ describe('readEnv', () => {
         .allowedOrigins,
     ).toEqual(['https://a.app', 'https://b.app']);
     expect(() => readEnv({ DATABASE_URL: 'x', MARKETS_CLUSTER: 'testnet' })).toThrow();
+  });
+});
+
+describe('market routes (Feature 8)', () => {
+  const NOW_MS = Date.UTC(2026, 11, 2, 14, 20, 0);
+  let clock = NOW_MS;
+  const setup = async () => {
+    clock = NOW_MS;
+    await applyClusterDefaults(db, 'devnet');
+    const chain = fakeChain();
+    const keeper = new Keeper({
+      db,
+      cluster: 'devnet',
+      chain,
+      getPrice: async () => toBase('150'),
+      nowMs: () => clock,
+      sleep: async () => undefined,
+    });
+    return { app: server({ keeper, nowMs: () => clock }), chain };
+  };
+  const body = (over: Record<string, unknown> = {}) => ({
+    asset: 'SOL',
+    direction: 'down',
+    strike: '143.5',
+    expiry: nextExpiry('1h', NOW_MS / 1000),
+    ...over,
+  });
+  const signed = async (app: Awaited<ReturnType<typeof setup>>['app'], kp: Keypair) => {
+    const wallet = kp.publicKey.toBase58();
+    const n = await app.inject({ method: 'GET', url: `/auth/nonce?wallet=${wallet}` });
+    const { nonce } = n.json() as { nonce: string };
+    return { wallet, nonce, signature: walletSign(kp, requestMessage(nonce)) };
+  };
+
+  it('signed request creates the market; a second wallet gets the same one; GET /markets lists it', async () => {
+    const { app, chain } = await setup();
+    const a = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...(await signed(app, Keypair.generate())) },
+    });
+    expect(a.statusCode).toBe(200);
+    expect(a.json()).toMatchObject({ status: 'ready', created: true });
+    const b = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...(await signed(app, Keypair.generate())) },
+    });
+    expect(b.json()).toMatchObject({ status: 'ready', created: false, pubkey: a.json().pubkey });
+    expect(chain.created).toHaveLength(1);
+    const list = await app.inject({ method: 'GET', url: '/markets?asset=SOL&direction=down' });
+    expect(list.json()).toEqual([
+      expect.objectContaining({ pubkey: a.json().pubkey, strike: '143.5' }),
+    ]);
+  });
+
+  it('401 for a bad signature or a reused code', async () => {
+    const { app } = await setup();
+    const kp = Keypair.generate();
+    const s = await signed(app, kp);
+    const forged = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: {
+        ...body(),
+        ...s,
+        signature: walletSign(Keypair.generate(), requestMessage(s.nonce)),
+      },
+    });
+    expect(forged.statusCode).toBe(401);
+    expect(forged.json().error.code).toBe('BAD_SIGNATURE');
+    // The real signature works once…
+    const real = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...s },
+    });
+    expect(real.statusCode).toBe(200);
+    // …and replaying it is refused (the code is single-use).
+    clock += 31_000;
+    const replay = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...s },
+    });
+    expect(replay.statusCode).toBe(401);
+  });
+
+  it('400 with the reason for an invalid strike; 429 for a second request within 30 s (E-12)', async () => {
+    const { app } = await setup();
+    const kp = Keypair.generate();
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body({ strike: '149.5' }), ...(await signed(app, kp)) },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toMatchObject({ code: 'STRIKE_TOO_CLOSE', price: '150' });
+    const again = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...(await signed(app, kp)) },
+    });
+    expect(again.statusCode).toBe(429);
+    expect(again.json().error).toMatchObject({ code: 'RATE_LIMITED', retryAfter: 30 });
+    clock += 30_000;
+    const later = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body({ expiry: nextExpiry('1h', clock / 1000) }), ...(await signed(app, kp)) },
+    });
+    expect(later.statusCode).toBe(200);
+  });
+
+  it('423 when buying is paused; 503 without a keeper; 400 for bad params', async () => {
+    const { app } = await setup();
+    await db.update(schema.config).set({ buyingPaused: true }).where(eq(schema.config.id, 1));
+    const paused = await app.inject({
+      method: 'POST',
+      url: '/markets/request',
+      payload: { ...body(), ...(await signed(app, Keypair.generate())) },
+    });
+    expect(paused.statusCode).toBe(423);
+    const none = server();
+    expect((await none.inject({ method: 'GET', url: '/markets' })).statusCode).toBe(503);
+    expect((await app.inject({ method: 'GET', url: '/markets?asset=DOGE' })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/auth/nonce?wallet=nope' })).statusCode).toBe(
+      400,
+    );
+  });
+});
+
+describe('readEnv: authority key', () => {
+  it('is null when unset, and refused on mainnet without ALLOW_MAINNET_KEEPER=yes', () => {
+    const base = { DATABASE_URL: 'postgres://x', RPC_URL: 'https://rpc' };
+    expect(readEnv(base).authorityKeypair).toBeNull();
+    expect(readEnv({ ...base, AUTHORITY_KEYPAIR: '[1,2]' }).authorityKeypair).toBe('[1,2]');
+    expect(
+      readEnv({ ...base, MARKETS_CLUSTER: 'mainnet-beta', AUTHORITY_KEYPAIR: '[1,2]' })
+        .authorityKeypair,
+    ).toBeNull();
+    expect(
+      readEnv({
+        ...base,
+        MARKETS_CLUSTER: 'mainnet-beta',
+        AUTHORITY_KEYPAIR: '[1,2]',
+        ALLOW_MAINNET_KEEPER: 'yes',
+      }).authorityKeypair,
+    ).toBe('[1,2]');
   });
 });

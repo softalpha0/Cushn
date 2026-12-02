@@ -6,3 +6,4 @@ export * from './expiry';
 export * from './size';
 export * from './fees';
 export * from './gap';
+export * from './pricing';

@@ -1,7 +1,9 @@
-import { COVER_LENGTHS } from 'core';
+import { ASSETS, COVER_LENGTHS, type Asset } from 'core';
 import { schema } from 'db';
 import { eq, sql } from 'drizzle-orm';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
+import { Keeper, KeeperError, parseMarketRequest } from './keeper';
 
 /** Minimal surface the server needs from a Drizzle database (pg in production, PGlite in tests). */
 export interface WorkerDb {
@@ -19,6 +21,21 @@ export interface ServerDeps {
   /** Last qualifying Pyth publish time (resolver, Feature 12); null until then. */
   lastPythTs?: () => number | null;
   logger?: boolean;
+  /** Market keeper (Feature 8). Without it, market routes answer 503. */
+  keeper?: Keeper;
+  /** Injectable clock for tests. */
+  nowMs?: () => number;
+}
+
+/** TDD §12 error shape. */
+function sendError(
+  reply: FastifyReply,
+  status: number,
+  code: string,
+  message: string,
+  extra: Record<string, unknown> = {},
+) {
+  return reply.code(status).send({ error: { code, message, ...extra } });
 }
 
 const TIMEOUT_MS = 3_000;
@@ -50,6 +67,8 @@ export function rpcGetSlot(rpcUrl: string) {
 /** API routes for TDD §12 (GET /health, GET /config). More routes arrive with later features. */
 export function buildServer(deps: ServerDeps): FastifyInstance {
   const app = Fastify({
+    // Render sits behind a proxy: use X-Forwarded-For for the client IP (rate limits).
+    trustProxy: true,
     logger: deps.logger
       ? { level: 'info', redact: ['req.headers.authorization', 'req.headers.cookie'] }
       : false,
@@ -80,6 +99,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       rpc: slotCheck.status === 'fulfilled' ? 'ok' : 'down',
       lastSlot: slotCheck.status === 'fulfilled' ? slotCheck.value : null,
       lastPythTs: deps.lastPythTs?.() ?? null,
+      keeper: deps.keeper?.status() ?? null,
     });
   });
 
@@ -93,6 +113,79 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       lengths: COVER_LENGTHS,
       cluster: deps.cluster,
     });
+  });
+
+  // Rate limits (TDD §12): GETs 60/min per IP; POSTs 10/min per IP and 1 per 30 s per wallet.
+  const now = deps.nowMs ?? Date.now;
+  const getLimit = new RateLimiter(60, 60_000, now);
+  const postIpLimit = new RateLimiter(10, 60_000, now);
+  const walletLimit = new RateLimiter(1, 30_000, now);
+  const nonces = new NonceStore(now);
+  const limited = (reply: FastifyReply, retryAfter: number) =>
+    sendError(reply, 429, 'RATE_LIMITED', `Too many requests. Try again in ${retryAfter}s.`, {
+      retryAfter,
+    });
+
+  app.get<{ Querystring: { wallet?: string } }>('/auth/nonce', async (req, reply) => {
+    const wait = getLimit.hit(req.ip);
+    if (wait) return limited(reply, wait);
+    if (!isWallet(req.query.wallet))
+      return sendError(reply, 400, 'BAD_WALLET', 'Not a Solana address');
+    return reply.header('cache-control', 'no-store').send(nonces.issue(req.query.wallet));
+  });
+
+  app.get<{ Querystring: { asset?: string; direction?: string } }>(
+    '/markets',
+    async (req, reply) => {
+      const wait = getLimit.hit(req.ip);
+      if (wait) return limited(reply, wait);
+      const { asset, direction } = req.query;
+      if (asset !== undefined && !ASSETS.includes(asset as Asset))
+        return sendError(reply, 400, 'BAD_REQUEST', 'asset must be SOL, ETH or BTC');
+      if (direction !== undefined && direction !== 'down' && direction !== 'up')
+        return sendError(reply, 400, 'BAD_REQUEST', 'direction must be down or up');
+      if (!deps.keeper)
+        return sendError(reply, 503, 'KEEPER_UNAVAILABLE', 'Markets are not available');
+      const markets = await deps.keeper.listLive({
+        asset: asset as Asset | undefined,
+        direction: direction as 'down' | 'up' | undefined,
+      });
+      return reply.header('cache-control', 'no-store').send(markets);
+    },
+  );
+
+  app.post<{ Body: Record<string, unknown> }>('/markets/request', async (req, reply) => {
+    const ipWait = postIpLimit.hit(req.ip);
+    if (ipWait) return limited(reply, ipWait);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const { wallet, nonce, signature } = body;
+    if (!isWallet(wallet)) return sendError(reply, 400, 'BAD_WALLET', 'Not a Solana address');
+    if (typeof nonce !== 'string' || typeof signature !== 'string')
+      return sendError(reply, 401, 'BAD_SIGNATURE', 'Signed nonce required');
+    // Check the signature first, so nobody can use up another wallet's rate limit.
+    if (
+      !verifySignature(wallet, requestMessage(nonce), signature) ||
+      !nonces.consume(wallet, nonce)
+    )
+      return sendError(reply, 401, 'BAD_SIGNATURE', 'Signature or code is invalid or expired');
+    const walletWait = walletLimit.hit(wallet);
+    if (walletWait) return limited(reply, walletWait);
+    if (!deps.keeper)
+      return sendError(reply, 503, 'KEEPER_UNAVAILABLE', 'Markets are not available');
+    try {
+      const result = await deps.keeper.request(parseMarketRequest(body));
+      return reply.code(result.status === 'ready' ? 200 : 202).send(result);
+    } catch (err) {
+      if (err instanceof KeeperError) {
+        const { cause: _cause, ...extra } = err.extra; // internal detail stays in the logs
+        return sendError(reply, err.httpStatus, err.code, err.message, extra);
+      }
+      req.log.error(
+        { error: err instanceof Error ? err.message : String(err) },
+        'market request failed',
+      );
+      return sendError(reply, 503, 'KEEPER_UNAVAILABLE', "Couldn't open that market right now");
+    }
   });
 
   return app;

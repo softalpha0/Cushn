@@ -152,7 +152,7 @@ Variables starting with `NEXT_PUBLIC_` reach the browser, so they must never con
 pnpm --filter worker dev
 ```
 
-Then open http://localhost:4000/health and http://localhost:4000/config.
+Then open http://localhost:4000/health and http://localhost:4000/config. To let it create devnet markets (the keeper), also set `AUTHORITY_KEYPAIR=../../keys/devnet-authority.json` in `apps/worker/.env`; then try it from the web app at http://localhost:3000/dev/keeper (temporary test page).
 
 **pm-AMM proof scripts (devnet only, need `keys/devnet-authority.json` with devnet SOL and mUSDC):**
 
@@ -197,6 +197,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 2, 2026 | Feature 5 done: wallet connect (Phantom, Solflare, Backpack, Android mobile wallets) with the S-02 sheet, address menu, app shell with tab bar, and a devnet note. |
 | Dec 2, 2026 | Feature 6 done: `packages/perps-adapter` reads Phoenix positions (liquidation prices from the Phoenix SDK's margin maths) and Jupiter positions (estimated liquidation), served by `/api/positions`; real Positions screen. Found that Pyth Hermes now needs an API key. |
 | Dec 2, 2026 | Feature 7 done: `packages/db` (Postgres schema from TDD §11.3, SQL migrations, Drizzle) and `apps/worker` (Fastify API with `/health` and `/config`), tested with PGlite, deployed on Render with a Neon database and an UptimeRobot pinger. |
+| Dec 2, 2026 | Feature 8 built (in review): the keeper. Signed `POST /markets/request` gets or creates a pm-AMM market on the strike grid and expiry schedule (exact end time, one market per key even after a crash), seeds it ($500 on devnet, 5 new markets/day), and prices it at the chance of a touch. Plus `GET /markets`, `GET /auth/nonce` and a temporary `/dev/keeper` page. |
 
 ## Credits and disclosures
 

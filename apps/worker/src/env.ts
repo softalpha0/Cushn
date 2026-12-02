@@ -9,6 +9,8 @@ export interface WorkerEnv {
   rpcUrl: string;
   /** Browser origins allowed to call the API (the web app). */
   allowedOrigins: string[];
+  /** Market-authority keypair (JSON or file path). Unset → keeper disabled. Secret: never logged. */
+  authorityKeypair: string | null;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
@@ -28,5 +30,17 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    authorityKeypair: readAuthority(env, cluster),
   };
+}
+
+/**
+ * Mainnet market creation spends real SOL/USDC, so it also needs ALLOW_MAINNET_KEEPER=yes
+ * (project rule: ask before spending real money; switched on for Feature 19 only).
+ */
+function readAuthority(env: NodeJS.ProcessEnv, cluster: WorkerEnv['cluster']): string | null {
+  const value = env.AUTHORITY_KEYPAIR?.trim();
+  if (!value) return null;
+  if (cluster === 'mainnet-beta' && env.ALLOW_MAINNET_KEEPER !== 'yes') return null;
+  return value;
 }
