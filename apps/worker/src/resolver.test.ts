@@ -245,3 +245,40 @@ describe('GET /proof/:pubkey', () => {
     expect((await app.inject({ method: 'GET', url: '/proof/Nope' })).statusCode).toBe(404);
   });
 });
+
+describe('Pyth on-chain feed (Q-16 decision B)', () => {
+  it('decodes a real PriceUpdateV2 account (SOL/USD, captured from mainnet Dec 2)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { decodePriceUpdateV2, PYTH_FEED_IDS } = await import('./prices-pyth');
+    const raw = Buffer.from(
+      readFileSync(new URL('./fixtures/pyth-sol-price-update-v2.b64', import.meta.url), 'utf8'),
+      'base64',
+    );
+    const d = decodePriceUpdateV2(raw)!;
+    expect(d.feedId).toBe(PYTH_FEED_IDS.SOL);
+    expect(d.expo).toBe(-8);
+    expect(Number(d.price) / 1e8).toBeGreaterThan(10);
+    expect(Number(d.conf)).toBeGreaterThan(0);
+    expect(d.publishTime).toBeGreaterThan(1_790_000_000);
+  });
+  it('derives the shard accounts (SOL shard 0 and ETH shard 7 match the live ones)', async () => {
+    const { pythPriceAccounts } = await import('./prices-pyth');
+    expect(pythPriceAccounts('SOL')[0]).toBe('7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE');
+    expect(pythPriceAccounts('ETH')[7]).toBe('6YhCw6hZwkQQ22MtYeXn7zLwGRKqM1AUCTLkSiMpuuA9');
+    expect(pythPriceAccounts('BTC')[7]).toBe('GJ2bfPSgXcEBWMfuFXicboWqWf75Xy4dESX36ojBciNV');
+  });
+  it('on-chain prices may be up to 90 s old (BR-10 change); older ones are ignored', async () => {
+    const f = feed();
+    await make(f).start();
+    await f.push(upd('143.00', { source: 'pyth-onchain', publishTime: clock - 91 }));
+    expect((await market()).status).toBe('live');
+    await f.push(
+      upd('143.00', {
+        source: 'pyth-onchain',
+        publishTime: clock - 60,
+        feedId: 'pyth-onchain:7UVi',
+      }),
+    );
+    expect((await market()).status).toBe('touched');
+  });
+});

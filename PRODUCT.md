@@ -494,7 +494,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 | BR-07 | **Caps:** max 500 tokens per purchase for ≤ 24h lengths, 200 for 7d/30d; max 1,000 tokens per wallet per market; seed liquidity per market is a `config` setting: **$500 on devnet** (decided Dec 2, TDD Q-3; $20–50 proved too thin); mainnet amount decided before Feature 19. |
 | BR-08 | **Fee:** pm-AMM swap fee is 2% of the USDC leg; 50% goes to the market creator (Cushn). The quote always shows the fee separately. |
 | BR-09 | **Creation cost (D-1):** Cushn pays market rent and seed during the hackathon; traders pay no creation fee. Max 1 creation request per wallet per 30 s. When the daily cap (BR-06) is reached, only existing markets can be used. |
-| BR-10 | **Touch rule:** a down market is touched when a Pyth price update for the asset has `price ≤ strike`, `conf/price ≤ 0.5%`, and `publish_time` ≤ 10 s old and before `end_ts`. Up markets mirror (`price ≥ strike`). The first qualifying update is stored as the proof. |
+| BR-10 | **Touch rule:** a down market is touched when a Pyth price update for the asset has `price ≤ strike`, `conf/price ≤ 0.5%`, and `publish_time` ≤ 10 s old (≤ 90 s when read from Pyth's on-chain price accounts — changed Dec 2, see TDD Q-16) and before `end_ts`. Up markets mirror (`price ≥ strike`). The first qualifying update is stored as the proof. |
 | BR-11 | **Resolution:** after `end_ts` only (pm-AMM rule). YES if touched, otherwise NO. Target: resolved within 5 minutes of `end_ts`. |
 | BR-12 | **Redemption:** any time after resolution, 1:1, no deadline (to confirm with pm-AMM team). |
 | BR-13 | **Quote validity:** 15 s. Default slippage tolerance 1% (user can set 0.5–3% in S-12). |

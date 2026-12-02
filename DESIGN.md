@@ -1124,14 +1124,14 @@ interface Quote {
 | Key | Text |
 |---|---|
 | `proof.title` | Market proof |
-| `proof.rule` | YES if Pyth {asset}/USD is at or {below/above} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ 10 s. |
+| `proof.rule` | YES if Pyth {asset}/USD is at or {below/above} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ {age} s. *(age is 90 for Pyth's on-chain accounts, 10 for Hermes — Dec 2, Q-16)* |
 | `proof.live` | No result yet. This page fills in when the market ends. |
 | `proof.awaitingResolution` | Price touched the strike. The market settles at {time}. |
 | `proof.noTouch` | Price never reached the strike before the end. Result: NO. |
 | `proof.share` | Copy link |
 | `proof.question` / `result` / `touchPrice` / `touchTime` / `feed` / `resolveTx` / `marketAddress` / `createTx` | Market · Result · Touch price · Touch time · Price feed · Resolve transaction · Market address · Created *(row labels, added Dec 2)* |
 | `proof.resultYes` | YES — price touched the strike |
-| `proof.feedFallback` | Phoenix oracle (devnet test fallback, not Pyth) *(shown only while no Pyth key is set on devnet)* |
+| `proof.feedOnchain` | Pyth {asset}/USD price account on Solana *(links the mainnet account; Dec 2)* |
 
 ### S-10 Stats
 | Key | Text |

@@ -280,8 +280,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       },
       rule: {
         maxConfBps: 50,
-        maxAgeSecs: 10,
-        feedSource: p?.pythFeedId?.startsWith('phoenix:') ? 'phoenix' : 'pyth',
+        maxAgeSecs: p?.pythFeedId?.startsWith('pyth-onchain:') ? 90 : 10,
+        feedSource: p?.pythFeedId?.startsWith('pyth-onchain:') ? 'pyth-onchain' : 'pyth',
       },
       touched: p !== null,
       proof: p

@@ -351,7 +351,7 @@ One Node.js process (`apps/worker`) with:
 |---|---|---|
 | `api/` | HTTP (Fastify) | Endpoints in §12; rate limiting; signature checks |
 | `keeper/` | Market requests + 60 s housekeeping timer (low-balance check; marking expired/touched is the resolver's job, Feature 12) | Get-or-create + seed per D-1. **Built Feature 8 (Dec 2):** exact scheduled `end_ts` (SDK instruction builders, not `send.createMarket`, which uses the local clock); market id = hash of (asset, direction, strike, end) so the same market can never be created twice on-chain, even after a crash or retry; creations run one at a time; starting price = touch probability (decision Dec 2, option A, below); price from Phoenix's oracle until Pyth is decided (Q-16) |
-| `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11. **Built Feature 12 (Dec 2):** Hermes SSE stream (`/v2/updates/price/stream`, key in `Authorization: Bearer`); touch = first update meeting BR-10, stored in `touch_proofs` with the raw signed update; NO is only sent when the market's whole life was seen live or backfilled from Hermes `/v2/updates/price/{t}` (5 s samples) — on mainnet a gap that can't be backfilled blocks resolution (E-16); resolve is idempotent (reads on-chain state first). Without `PYTH_API_KEY`: devnet-only Phoenix-oracle fallback, labelled on the proof page; mainnet refuses to start |
+| `resolver/` | Pyth stream + 10 s timer for expiries | BR-10/BR-11. **Built Feature 12 (Dec 2):** prices from Pyth's on-chain price accounts (Q-16 B; Hermes SSE stream if `PYTH_API_KEY` is set); touch = first update meeting BR-10 (age ≤ 90 s on-chain / 10 s Hermes), stored in `touch_proofs` with the raw account bytes (or signed update); NO is only sent when the market's whole life was seen live (or backfilled from Hermes history when keyed) — on mainnet an unfillable gap blocks resolution (E-16), on devnet it resolves NO with a logged warning; resolve is idempotent (reads on-chain state first) |
 | `indexer/` | RPC account/log subscriptions + nightly job | DP-6. **Built Feature 11 (Dec 2):** polls each active Cushn market every 5 s with `getSignaturesForAddress(until = markets.last_indexed_sig)` instead of subscriptions (works on the free RPC and survives sleep/restart), parses buys from token-balance changes (buyer = YES up + USDC down; fee = paid − pool share), `covers.buy_tx` unique; full re-index every 24 h and `pnpm --filter worker reindex`. Each tx's own signature is used (batched RPC answers can arrive out of order, bug 2) |
 | `alerts/` | Internal events | Telegram |
 | `admin/` | CLI (`pnpm --filter worker admin pause`) | Kill switch, caps — **no HTTP admin endpoint** |
@@ -830,7 +830,8 @@ NEXT_PUBLIC_USDC_MINT=
 
 # worker / Next.js server routes (secret — never NEXT_PUBLIC_)
 POSITIONS_RPC_URL=            # mainnet RPC for reading positions (OrbitFlare when claimed); /api/positions
-PYTH_API_KEY=                 # Pyth Terminal key (Hermes needs one since ~Dec 2026); optional for positions
+PYTH_API_KEY=                 # optional Pyth Hermes key (paid-only since Dec 2026); without it prices come from Pyth's on-chain accounts
+PYTH_RPC_URL=                 # Solana mainnet RPC for Pyth price accounts (default: RPC_URL on mainnet, else public mainnet RPC)
 MARKETS_CLUSTER=
 RPC_URL=
 RPC_URL_FALLBACK=
@@ -882,7 +883,7 @@ Rollback: redeploy the previous commit on Vercel/Railway; migrations are additiv
 | R-1 | After a touch the market keeps trading until `end_ts`; anyone can buy near-certain YES cheaply | Seed liquidity lost | Short expiries, small seeds, keeper buy-on-touch, ask pm-AMM team (Q-1) |
 | R-2 | Payout only after `end_ts` | A trader liquidated early waits | Default short lengths; show payout time everywhere |
 | R-3 | Basis risk: strike ≠ exact liquidation price; Jupiter may use a different oracle; Phoenix liquidates on its own mark price (oracle + book + external) and at account level | Cover misses or overpays | Strike at/above liq; isolated Phoenix positions only; show the gap; resolve from the same source later if possible (Q-6) |
-| R-14 | Pyth Hermes needs an API key (found Dec 2); the resolver's touch rule (BR-10) depends on Pyth | No key → no resolver | Get a free Pyth Terminal key (server-only) or read Pyth's on-chain price accounts; decide before Feature 12 (Q-16) |
+| R-14 | Pyth Hermes needs a (paid) API key (found Dec 2); the resolver's touch rule (BR-10) depends on Pyth | A wick shorter than the on-chain update gap (seconds to ~1 min) can be missed | Resolved with Q-16 B (on-chain accounts); risk stated on the proof page (age ≤ 90 s) and in the FAQ's risks. No price history on-chain, so a mainnet coverage gap blocks automatic NO (E-16) — UptimeRobot keeps the worker awake |
 | R-15 | Phoenix Rise SDK 0.11.1's data loaders expect older API shapes than the live API (found Dec 2) | Positions break on an SDK/API change | Cushn fetches Phoenix data itself and uses only the SDK's pure margin maths; unit tests pin the shapes |
 | R-13 | Phoenix test fails (no usable position/liq data) | Lose the Phoenix/Solflare story | Jupiter stays first venue; Phoenix moves to roadmap in the pitch; Solflare link + browser testing still ship |
 | R-4 | pm-AMM unaudited, single upgrade key | Protocol risk | Caps, disclosure |
@@ -1030,7 +1031,7 @@ Maps this design to `BUILD.md Part A` features.
 | Q-13 | Does Phoenix's trader snapshot give per-position size, entry, margin and a liquidation estimate for isolated positions? Is there a Phoenix devnet? | ✅ Mostly answered Dec 2 (see §13.2a): size/entry/margin yes; liquidation price computed via the SDK margin calculator; no devnet. **Still open after Feature 6 (approved Dec 2, option A):** compare Cushn's liquidation price with phoenix.trade on a real isolated position (first real position or a tester's, by Feature 19) | D-10 |
 | Q-14 | How does an app get Solflare Notifications access (auth, endpoint, user opt-in)? | Email Solflare | D-11, F-11 |
 | Q-15 | Does World have a developer API or partner program? | World team on X | §13.8 |
-| Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | ✅ **Decided Dec 2: A, Pyth Hermes with a free key** (sees every update, signed proof). Key in worker env `PYTH_API_KEY` | BR-10, Feature 12, R-14 |
+| Q-16 | Resolver price source now that Hermes needs a key: free Pyth Terminal key, or Pyth's on-chain price accounts? | ✅ **Decided Dec 2: B, Pyth's on-chain price accounts** (Benjamin first chose A, then found Pyth API keys are paid-only and Pyth isn't a hackathon partner). Read from Solana mainnet every 2 s; the freshest of 8 shard accounts per feed (Dec 2: SOL shard 0, ETH/BTC shard 7; updates every few seconds to ~1 min). BR-10 age limit 90 s for this source. Hermes (`PYTH_API_KEY`) stays supported if a key is ever available | BR-10, Feature 12, R-14 |
 
 ---
 

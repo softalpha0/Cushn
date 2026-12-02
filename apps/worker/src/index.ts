@@ -4,7 +4,7 @@ import { readEnv } from './env';
 import { Indexer } from './indexer';
 import { Keeper, applyClusterDefaults } from './keeper';
 import { phoenixOraclePrice } from './prices';
-import { HermesFeed, PhoenixDevnetFeed } from './prices-pyth';
+import { HermesFeed, PythOnChainFeed, pythPriceAccounts } from './prices-pyth';
 import { Resolver } from './resolver';
 import { buildServer, rpcGetSlot } from './server';
 
@@ -16,11 +16,6 @@ type Log = { info: (o: object, m: string) => void; error: (o: object, m: string)
  */
 async function main() {
   const env = readEnv();
-  // Resolver prices (Q-16 decision A): Pyth Hermes. Without a key only devnet may run, on a
-  // labelled Phoenix fallback; mainnet refuses to start.
-  if (!env.pythApiKey && env.cluster === 'mainnet-beta')
-    throw new Error('PYTH_API_KEY is required on mainnet');
-
   const { db, pool } = createDb(env.databaseUrl);
   // Migrations need one dedicated connection: a pool may send BEGIN, the SQL and COMMIT over
   // different connections, which would break the transaction.
@@ -53,7 +48,15 @@ async function main() {
 
   const feed = env.pythApiKey
     ? new HermesFeed(env.pythHermesUrl, env.pythApiKey, ['SOL', 'ETH', 'BTC'], logProxy)
-    : new PhoenixDevnetFeed();
+    : new PythOnChainFeed(
+        env.pythRpcUrl,
+        {
+          SOL: pythPriceAccounts('SOL'),
+          ETH: pythPriceAccounts('ETH'),
+          BTC: pythPriceAccounts('BTC'),
+        },
+        logProxy,
+      );
   const resolver = new Resolver({
     db,
     chain: authority

@@ -84,8 +84,15 @@ export function ProofView({ market }: { market: string }) {
       {
         label: t('proof.feed'),
         value:
-          rule.feedSource === 'phoenix' ? (
-            t('proof.feedFallback')
+          rule.feedSource === 'pyth-onchain' ? (
+            // Pyth prices live on Solana mainnet, whatever cluster the markets use.
+            <a
+              href={`https://explorer.solana.com/address/${proof.feedId.replace('pyth-onchain:', '')}`}
+              className="text-accent underline"
+            >
+              {t('proof.feedOnchain', { asset: m.asset })} ·{' '}
+              {short(proof.feedId.replace('pyth-onchain:', ''))} ↗
+            </a>
           ) : (
             <button
               type="button"
@@ -127,7 +134,13 @@ export function ProofView({ market }: { market: string }) {
         </button>
       </div>
       <p className="text-small text-muted">
-        {t('proof.rule', { asset: m.asset, dir, strike, time: endText })}
+        {t('proof.rule', {
+          asset: m.asset,
+          dir,
+          strike,
+          time: endText,
+          age: String(rule.maxAgeSecs),
+        })}
       </p>
       <dl className="grid gap-3 rounded-md border border-border bg-surface p-4 text-small">
         {rows.map((r) => (

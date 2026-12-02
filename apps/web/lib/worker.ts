@@ -122,7 +122,7 @@ export interface ProofView {
     createTx: string;
     resolveTx: string | null;
   };
-  rule: { maxConfBps: number; maxAgeSecs: number; feedSource: 'pyth' | 'phoenix' };
+  rule: { maxConfBps: number; maxAgeSecs: number; feedSource: 'pyth' | 'pyth-onchain' };
   touched: boolean;
   proof: {
     feedId: string;

@@ -1,19 +1,19 @@
 import type { Asset } from 'core';
 import { schema } from 'db';
 import { and, eq, isNull } from 'drizzle-orm';
-import { PRICE_DECIMALS, type PriceFeed, type PriceUpdate } from './prices-pyth';
+import { MAX_AGE_SECS, PRICE_DECIMALS, type PriceFeed, type PriceUpdate } from './prices-pyth';
 
 /**
  * Resolver (DP-5, BR-10, BR-11, F-06).
  * Touch rule (BR-10): a down market is touched by a price update with price ≤ strike,
- * conf/price ≤ 0.5%, publish_time ≤ 10 s old and before end_ts (up mirrors). The first qualifying
+ * conf/price ≤ 0.5%, not older than the source's age limit (Hermes 10 s; Pyth on-chain 90 s,
+ * Dec 2 change) and published before end_ts (up mirrors). The first qualifying
  * update is stored as the proof. After end_ts: YES if touched, else NO, sent on-chain by the
  * market authority (pm-AMM only allows that after the end). Idempotent: an already-resolved
  * market is just recorded.
  */
-export const MAX_AGE_SECS = 10;
 export const MAX_CONF_BPS = 50n; // 0.5%
-/** No update for this long = a gap in coverage, which must be backfilled before resolving NO. */
+/** No accepted update for this long = a gap in coverage; NO then needs backfill (R-6). */
 const GAP_SECS = 15;
 const BACKFILL_STEP_SECS = 5;
 const BACKFILL_MAX_SAMPLES_PER_TICK = 60;
@@ -101,7 +101,7 @@ export class Resolver {
 
   async onUpdate(u: PriceUpdate) {
     const now = this.nowSecs();
-    if (now - u.publishTime > MAX_AGE_SECS) return; // stale (BR-10)
+    if (now - u.publishTime > MAX_AGE_SECS[u.source]) return; // stale (BR-10)
     this.lastPublish.set(u.asset, u.publishTime);
     const cov = this.coverage.get(u.asset);
     if (!cov || now - cov.last > GAP_SECS)

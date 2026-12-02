@@ -13,9 +13,11 @@ export interface WorkerEnv {
   authorityKeypair: string | null;
   /** Cushn-owned wallets (D-6): their covers are marked internal and left out of stats. */
   internalWallets: Set<string>;
-  /** Pyth Hermes (resolver prices, Q-16 A). Secret key: never logged. */
+  /** Optional Pyth Hermes key (paid since Dec 2026). Secret: never logged. */
   pythApiKey: string | null;
   pythHermesUrl: string;
+  /** Solana mainnet RPC for reading Pyth price accounts (Q-16 B). Pyth prices live on mainnet. */
+  pythRpcUrl: string;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
@@ -38,6 +40,11 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
     authorityKeypair: readAuthority(env, cluster),
     pythApiKey: env.PYTH_API_KEY?.trim() || null,
     pythHermesUrl: env.PYTH_HERMES_URL?.trim() || 'https://pyth.dourolabs.app/hermes',
+    pythRpcUrl:
+      env.PYTH_RPC_URL?.trim() ||
+      (cluster === 'mainnet-beta' && env.RPC_URL
+        ? env.RPC_URL
+        : 'https://api.mainnet-beta.solana.com'),
     internalWallets: new Set(
       (env.INTERNAL_WALLETS ?? '')
         .split(',')

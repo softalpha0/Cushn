@@ -210,7 +210,7 @@ export const copy = {
   // §4 S-09 Proof (DESIGN Part E)
   'proof.title': 'Market proof',
   'proof.rule':
-    'YES if Pyth {asset}/USD is at or {dir} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ 10 s.',
+    'YES if Pyth {asset}/USD is at or {dir} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ {age} s.',
   'proof.live': 'No result yet. This page fills in when the market ends.',
   'proof.awaitingResolution': 'Price touched the strike. The market settles at {time}.',
   'proof.noTouch': 'Price never reached the strike before the end. Result: NO.',
@@ -221,7 +221,7 @@ export const copy = {
   'proof.touchPrice': 'Touch price',
   'proof.touchTime': 'Touch time',
   'proof.feed': 'Price feed',
-  'proof.feedFallback': 'Phoenix oracle (devnet test fallback, not Pyth)',
+  'proof.feedOnchain': 'Pyth {asset}/USD price account on Solana',
   'proof.resolveTx': 'Resolve transaction',
   'proof.marketAddress': 'Market address',
   'proof.createTx': 'Created',

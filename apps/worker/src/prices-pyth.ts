@@ -1,9 +1,10 @@
+import { PublicKey } from '@solana/web3.js';
 import type { Asset } from 'core';
 
 /**
- * Price feeds for the resolver (BR-10, Q-16 decision A, Dec 2).
- * Pyth Hermes (API key, server-side only): live stream of signed updates + price at a past time
- * for backfill (R-6). Without a key, devnet only: Phoenix's oracle price, clearly labelled.
+ * Price feeds for the resolver (BR-10).
+ * Default (Q-16 decision B): Pyth price accounts on Solana mainnet, free and verifiable.
+ * Optional: Pyth Hermes with a (paid) key: a stream of signed updates + price history (R-6).
  */
 export const PYTH_FEED_IDS: Record<Asset, string> = {
   SOL: 'ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d',
@@ -24,10 +25,10 @@ export interface PriceUpdate {
   conf: bigint;
   /** Unix seconds when the publisher network produced it. */
   publishTime: number;
-  /** Pyth feed id, or "phoenix:SOL" for the devnet fallback. */
+  /** Pyth feed id (Hermes), or "pyth-onchain:<price account>" (on-chain feed). */
   feedId: string;
-  source: 'pyth' | 'pyth-history' | 'phoenix-devnet-fallback';
-  /** Raw signed update (Pyth) or the JSON we received (fallback), stored as proof. */
+  source: 'pyth' | 'pyth-history' | 'pyth-onchain';
+  /** Raw signed update (Hermes) or the price account's bytes (on-chain), stored as proof. */
   raw: Buffer;
 }
 
@@ -162,39 +163,127 @@ export class HermesFeed implements PriceFeed {
   }
 }
 
-/** Devnet-only fallback while no Pyth key is set: Phoenix oracle every 2 s, conf unknown (0). */
-export class PhoenixDevnetFeed implements PriceFeed {
-  readonly source = 'phoenix-devnet-fallback' as const;
-  constructor(private readonly assets: Asset[] = ['SOL', 'ETH', 'BTC']) {}
+/**
+ * Pyth prices read from Solana mainnet (Q-16 decision B, Dec 2: Hermes keys are paid-only now).
+ * Pyth's push oracle keeps one PriceUpdateV2 account per feed (shard 0), owned by the Pyth
+ * receiver program and updated about once a minute when the market is calm (measured Dec 2).
+ * Free, and anyone can verify the account on-chain. Polled every 2 s.
+ */
+export const PYTH_PUSH_ORACLE = 'pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT';
+export const PYTH_RECEIVER = 'rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ';
+
+/** Decode a PriceUpdateV2 account (Anchor). Exported for tests. null if not fully verified. */
+export function decodePriceUpdateV2(data: Buffer): {
+  feedId: string;
+  price: bigint;
+  conf: bigint;
+  expo: number;
+  publishTime: number;
+} | null {
+  let o = 8 + 32; // discriminator + write_authority
+  const level = data[o];
+  if (level === 0) return null; // Partial{num_signatures}: not fully verified by Wormhole guardians
+  o += 1; // Full
+  const feedId = data.subarray(o, o + 32).toString('hex');
+  o += 32;
+  const price = data.readBigInt64LE(o);
+  o += 8;
+  const conf = data.readBigUInt64LE(o);
+  o += 8;
+  const expo = data.readInt32LE(o);
+  o += 4;
+  const publishTime = Number(data.readBigInt64LE(o));
+  return { feedId, price, conf, expo, publishTime };
+}
+
+/** Shards Pyth may keep a feed's price account in. */
+export const PYTH_SHARDS = 8;
+
+/**
+ * A feed's price accounts: PDA of [shard as u16 LE, feed id] under the push oracle, one per
+ * shard. Which shard Pyth keeps fresh differs per feed (Dec 2: SOL shard 0, ETH/BTC shard 7),
+ * so the feed reads all of them and uses the freshest.
+ */
+export function pythPriceAccounts(asset: Asset): string[] {
+  return [...Array(PYTH_SHARDS).keys()].map((shard) => {
+    const seed = Buffer.alloc(2);
+    seed.writeUInt16LE(shard);
+    const [pda] = PublicKey.findProgramAddressSync(
+      [seed, Buffer.from(PYTH_FEED_IDS[asset], 'hex')],
+      new PublicKey(PYTH_PUSH_ORACLE),
+    );
+    return pda.toBase58();
+  });
+}
+
+/** BR-10 age limit per source: Hermes streams sub-second; on-chain accounts update ~once a minute. */
+export const MAX_AGE_SECS: Record<PriceUpdate['source'], number> = {
+  pyth: 10,
+  'pyth-history': 10,
+  'pyth-onchain': 90,
+};
+
+export class PythOnChainFeed implements PriceFeed {
+  readonly source = 'pyth-onchain' as const;
+  constructor(
+    private readonly rpcUrl: string,
+    private readonly accounts: Record<Asset, string[]>,
+    private readonly log?: { error: (o: object, m: string) => void },
+  ) {}
+
   start(onUpdate: (u: PriceUpdate) => void): () => void {
+    const entries = (Object.entries(this.accounts) as [Asset, string[]][]).flatMap(
+      ([asset, list]) => list.map((address) => [asset, address] as const),
+    );
+    let failing = false;
     const tick = async () => {
-      await Promise.all(
-        this.assets.map(async (asset) => {
-          try {
-            const res = await fetch(
-              `https://perp-api.phoenix.trade/v1/market/${asset}/stats/latest`,
-              {
-                signal: AbortSignal.timeout(5_000),
-              },
-            );
-            if (!res.ok) return;
-            const text = await res.text();
-            const st = JSON.parse(text) as { oracle_price?: number };
-            if (typeof st.oracle_price !== 'number') return;
-            onUpdate({
-              asset,
-              price: BigInt(Math.round(st.oracle_price * 1e8)),
-              conf: 0n,
-              publishTime: Math.floor(Date.now() / 1000),
-              feedId: `phoenix:${asset}`,
-              source: this.source,
-              raw: Buffer.from(text),
-            });
-          } catch {
-            /* next tick */
-          }
-        }),
-      );
+      try {
+        const res = await fetch(this.rpcUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getMultipleAccounts',
+            params: [entries.map(([, a]) => a), { encoding: 'base64', commitment: 'confirmed' }],
+          }),
+          signal: AbortSignal.timeout(5_000),
+        });
+        const body = (await res.json()) as {
+          result?: { value: ({ data: [string, string]; owner: string } | null)[] };
+        };
+        const values = body.result?.value;
+        if (!values) throw new Error('bad getMultipleAccounts response');
+        failing = false;
+        // Freshest verified account per asset.
+        const best = new Map<Asset, PriceUpdate>();
+        values.forEach((acc, i) => {
+          const [asset, address] = entries[i]!;
+          if (!acc || acc.owner !== PYTH_RECEIVER) return;
+          const raw = Buffer.from(acc.data[0], 'base64');
+          const d = decodePriceUpdateV2(raw);
+          if (!d || d.feedId !== PYTH_FEED_IDS[asset]) return;
+          const cur = best.get(asset);
+          if (cur && cur.publishTime >= d.publishTime) return;
+          best.set(asset, {
+            asset,
+            price: scale(d.price, d.expo),
+            conf: scale(d.conf, d.expo),
+            publishTime: d.publishTime,
+            feedId: `pyth-onchain:${address}`,
+            source: this.source,
+            raw,
+          });
+        });
+        for (const u of best.values()) onUpdate(u);
+      } catch (err) {
+        if (!failing)
+          this.log?.error(
+            { error: err instanceof Error ? err.message : String(err) },
+            'Pyth on-chain price read failed',
+          );
+        failing = true;
+      }
     };
     void tick();
     const id = setInterval(() => void tick(), 2_000);

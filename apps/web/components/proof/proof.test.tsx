@@ -72,21 +72,27 @@ describe('S-09 proof page', () => {
     renderWithWallet(<ProofView market="Mkt1" />);
     await waitFor(() => expect(screen.getByText(/never reached the strike/)).toBeTruthy());
   });
-  it('labels the devnet Phoenix fallback honestly', async () => {
+  it('on-chain Pyth: links the mainnet price account and states the 90 s age rule', async () => {
     body = {
       market: market(),
-      rule: { maxConfBps: 50, maxAgeSecs: 10, feedSource: 'phoenix' },
+      rule: { maxConfBps: 50, maxAgeSecs: 90, feedSource: 'pyth-onchain' },
       touched: true,
       proof: {
-        feedId: 'phoenix:SOL',
+        feedId: 'pyth-onchain:7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE',
         price: '143.40000000',
-        conf: '0.00000000',
+        conf: '0.03000000',
         publishTime: NOW / 1000 - 100,
         rawUpdateHex: '',
       },
     };
     renderWithWallet(<ProofView market="Mkt1" />);
-    await waitFor(() => expect(screen.getByText(/devnet test fallback, not Pyth/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/age ≤ 90 s/)).toBeTruthy());
+    const link = screen.getByRole('link', {
+      name: /Pyth SOL\/USD price account on Solana · 7UVi…jLiE/,
+    });
+    expect(link.getAttribute('href')).toBe(
+      'https://explorer.solana.com/address/7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE',
+    );
   });
   it('not found', async () => {
     status = 404;
