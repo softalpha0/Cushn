@@ -57,7 +57,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 0 | Environment, repo, README v1 | Must | — | ✅ |
 | 1 | Monorepo skeleton + landing page online + phone access | Must | 0 | ✅ |
 | 2 | pm-AMM proof script (create → buy → resolve → redeem on devnet) | Must | 0 | ✅ |
-| 3 | `core` maths package with tests | Must | 1 | 🟦 |
+| 3 | `core` maths package with tests | Must | 1 | ✅ |
 | 4 | Design tokens + base components | Must | 1 | ⬜ |
 | 5 | Wallet connect + network check | Must | 4 | ⬜ |
 | 6 | Positions screen (Phoenix + Jupiter adapters; Day 2 Phoenix test decides order) | Must | 3, 5 | ⬜ |
@@ -356,6 +356,7 @@ A feature is ✅ only when all of these are true:
 | Dec 1 | 0 | ✅ Approved. All tools verified on Benjamin's PC; devnet authority + trader wallets funded; pm-AMM quickstart created a devnet market and bought YES; repo files pushed to `claude/relaxed-ride-hmo9gk` | `1a00a63`, `59ae013`, + Feature 0 completion commit |
 | Dec 1 | 1 | ✅ Approved. Landing page live at https://cushn-web-6euh.vercel.app; CI green; tested on laptop, phone and Vercel | `c255a7e` (review) + approval commit |
 | Dec 2 | 2 | ✅ Approved. Full create → buy → resolve → redeem cycle ran twice on Benjamin's PC (authority wallet) and twice in the cloud; Q-3 measured; 330 s minimum found | `0343480` (review) + approval commit |
+| Dec 2 | 3 | ✅ Approved. `packages/core` with 30 tests; `/dev/calc` checked by Benjamin | `07cb6c4` (review) + approval commit |
 
 ---
 
@@ -1396,6 +1397,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | 0 · Environment, repo, README v1 | Dec 1 | [Feature 0](#guide-feature-0--environment-repo-readme-v1) |
 | 1 · Monorepo skeleton + landing page | Dec 1 | [Feature 1](#guide-feature-1--monorepo-skeleton--landing-page) |
 | 2 · pm-AMM proof script | Dec 2 | [Feature 2](#guide-feature-2--pm-amm-proof-script) |
+| 3 · core maths package | Dec 2 | [Feature 3](#guide-feature-3--core-maths-package) |
 
 
 ---
@@ -1535,3 +1537,51 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Harmless console noise: the `bigint` bindings line and Vite's "ESM syntax" notice.
 
 **11. Before demoing to judges.** This is the strongest proof so far that the pm-AMM is core: show a demo run and its explorer links (create, buy, resolve, redeem). Explain that the high quote comes from the deliberately tiny $20 test seed.
+
+---
+
+## Guide: Feature 3 · core maths package
+
+**Approved:** Dec 2, 2026
+
+**1. What was built.** `packages/core`: every money and market calculation Cushn needs, as pure functions (no network, no wallet), plus a temporary `/dev/calc` page to try them by hand.
+
+**2. Why it's needed.** The cover builder (Feature 9), the keeper (Feature 8) and manual cover (Feature 16) all need the same numbers. One tested package means the web app and the worker can't disagree about a strike, an expiry or a fee.
+
+**3. What happens on `/dev/calc`.** You enter asset, side, entry, current price, leverage, margin and coverage. The page shows the liquidation estimate, market direction, suggested strike, basis gap, and tokens + end time for each of the 7 lengths. Strike −/+ steps the strike along the grid.
+
+**4. How it works behind the scenes.**
+- **Units:** money and prices are `bigint` in 6-decimal base units (1 USDC = 1,000,000; $143.20 = 143,200,000), so no rounding errors.
+- **Strike (BR-03):** long → round the liquidation price up to the grid (SOL $0.50 / ETH $5 / BTC $50); short → round down. If that's within 0.5% of the current price, step away from it.
+- **Expiry (BR-05):** take now + the length (at least 330 s), then round up to the length's schedule: 5/15-min boundaries, the hour, 4-hour blocks from 00:00 UTC, midnight UTC, Monday 00:00 UTC, the 1st of the month.
+- **Size (BR-04/07):** floor(margin × coverage%), capped at 500 (≤ 24h) or 200 (7d/30d). Caps are settings, so the seed decision can change them in one place.
+- **Fees (BR-08):** 2% of the USDC leg; half goes to Cushn as market creator.
+- **Gap (BR-15):** strike vs liquidation in basis points; warns above 3% or when the strike is past liquidation.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `packages/core/src/units.ts` | Base units, dollar parsing, rounding helpers |
+| `market.ts` | Assets, sides, strike grid steps, long → down / short → up |
+| `liquidation.ts` | The liquidation estimate (labelled as an estimate) |
+| `strike.ts` | Suggest, step, prefer existing, 0.5% rule |
+| `expiry.ts` | Cover lengths, `nextExpiry`, schedule check (V-12) |
+| `size.ts` · `fees.ts` · `gap.ts` | Cover size and caps · fees · basis gap and distance |
+| `core.test.ts` | 30 tests |
+| `apps/web/app/dev/calc/` | Temporary calculator page (+ 3 tests) |
+
+**6–8. Services, inputs and outputs.** None: pure maths. Inputs are numbers; outputs are numbers. The web app imports it as the `core` workspace package (`transpilePackages` in `next.config.ts`).
+
+**9. Terms.**
+- **Grid:** the fixed set of allowed strikes.
+- **Basis point (bps):** 0.01%.
+- **Basis gap:** distance between strike and liquidation price.
+- **Scheduled expiry:** one of the fixed UTC end times markets can have.
+
+**10. Limitations.**
+- The liquidation price is an **estimate** (ignores maintenance margin and fees, Q-7); Feature 6 uses the venue's own value where it exists.
+- Caps are BR-07 defaults until the seed decision.
+- A "30d" cover chosen late in a month can run up to ~60 days (rule: the 1st of the month at least 30 days away).
+- `/dev/calc` uses plain dev-only text, not product copy, and **must be deleted before submission** (Feature 21).
+
+**11. Before demoing to judges.** Nothing user-facing yet; the strongest point is the test suite (`pnpm test`), which encodes the business rules.
