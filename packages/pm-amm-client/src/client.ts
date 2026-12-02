@@ -14,7 +14,7 @@ import {
   type TransactionInstruction,
 } from '@solana/web3.js';
 import { PM_AMM_PROGRAM_ID, USDC_BASE, type ClusterConfig } from './config';
-import { marketState, minOutput, quoteSwap, type MarketState } from './helpers';
+import { marketState, quoteSwap, type MarketState } from './helpers';
 
 /** pm-AMM on-chain limits (https://predict-pm-amm.dev/llms.txt, "Limits enforced on-chain"). */
 export const MIN_DURATION_SECS = 300;
@@ -93,18 +93,31 @@ export function usdcForYes(m: MarketAccount, yesRaw: number, now?: number): numb
   return hi;
 }
 
-/** Build a quote for buying `tokens` YES. `slippageBps` default 100 (1%, BR-13). */
+/**
+ * Seconds a buy may take between quote and execution (reading the sheet, approving in the wallet).
+ * pm-AMM liquidity decays over time, so the same USDC buys slightly fewer YES later; quoting the
+ * input for `now + BUY_GRACE_SECS` keeps the promised payout. Found Dec 2 (Feature 10): a buy
+ * quoted for "now" filled 99.85 of 100 YES.
+ */
+export const BUY_GRACE_SECS = 60;
+
+/**
+ * Quote buying exactly `tokens` YES (1 YES pays 1 USDC if hit). The on-chain minimum is the full
+ * `tokens`: the buy either delivers what the screen promised or fails (E-05), never fills short.
+ */
 export function quoteBuyYesFromAccount(
   market: PublicKey,
   m: MarketAccount,
   tokens: number,
-  slippageBps = 100,
   now = Math.floor(Date.now() / 1000),
 ): BuyYesQuote {
   if (!Number.isInteger(tokens) || tokens <= 0)
     throw new Error(`tokens must be a positive integer`);
   const yesRaw = tokens * USDC_BASE;
-  const usdcInRaw = usdcForYes(m, yesRaw, now);
+  const endTs = Number(m.endTs);
+  // Quote for later, but never past the market's end (the program refuses swaps after it anyway).
+  const later = Math.min(now + BUY_GRACE_SECS, endTs - 1);
+  const usdcInRaw = Math.max(usdcForYes(m, yesRaw, now), usdcForYes(m, yesRaw, later));
   const q = quoteSwap(m, 'usdcToYes', usdcInRaw, now);
   return {
     market,
@@ -112,7 +125,7 @@ export function quoteBuyYesFromAccount(
     usdcInRaw,
     feeRaw: q.fee,
     expectedYesRaw: q.out,
-    minYesRaw: minOutput(q, slippageBps),
+    minYesRaw: yesRaw,
     priceBefore: marketState(m, now).price,
     quotedAt: now,
   };
@@ -314,8 +327,8 @@ export class CushnPmAmm {
   }
 
   /** Quote the USDC cost (fee included) of `tokens` YES. */
-  async quoteBuyYes(market: PublicKey, tokens: number, slippageBps = 100): Promise<BuyYesQuote> {
-    return quoteBuyYesFromAccount(market, await this.fetchMarket(market), tokens, slippageBps);
+  async quoteBuyYes(market: PublicKey, tokens: number): Promise<BuyYesQuote> {
+    return quoteBuyYesFromAccount(market, await this.fetchMarket(market), tokens);
   }
 
   /** Execute a quote. Fails on-chain (SlippageExceeded) if the price moved too much. */

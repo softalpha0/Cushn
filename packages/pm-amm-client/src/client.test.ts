@@ -3,7 +3,7 @@ import type { MarketAccount } from '@pm-amm/sdk';
 import { capitalPhi, phi, phiInv } from '@pm-amm/sdk/math';
 import { PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { quoteBuyYesFromAccount, usdcForYes, validateCreateMarket } from './client';
+import { BUY_GRACE_SECS, quoteBuyYesFromAccount, usdcForYes, validateCreateMarket } from './client';
 import { clusterConfig, explorerTx } from './config';
 import { quoteSwap } from './helpers';
 
@@ -57,7 +57,7 @@ describe('usdcForYes', () => {
 
 describe('quoteBuyYesFromAccount', () => {
   const m = fakeMarket(0.1, 5_000, 3600);
-  const q = quoteBuyYesFromAccount(MARKET, m, 100, 100, NOW);
+  const q = quoteBuyYesFromAccount(MARKET, m, 100, NOW);
 
   it('reports the starting price', () => {
     expect(q.priceBefore).toBeCloseTo(0.1, 3);
@@ -65,9 +65,16 @@ describe('quoteBuyYesFromAccount', () => {
   it('includes the 2% fee on the USDC leg', () => {
     expect(q.feeRaw).toBe(Math.floor(q.usdcInRaw * 0.02));
   });
-  it('expects at least the tokens asked for, and allows 1% slippage', () => {
+  it('never accepts fewer tokens than promised (minimum = the full 100 YES)', () => {
+    expect(q.minYesRaw).toBe(100_000_000);
     expect(q.expectedYesRaw).toBeGreaterThanOrEqual(100_000_000);
-    expect(q.minYesRaw).toBe(Math.floor(q.expectedYesRaw * 0.99));
+  });
+  it('still delivers 100 YES if the buy lands up to 60 s later (liquidity decay, Dec 2 bug)', () => {
+    const later = quoteSwap(m, 'usdcToYes', q.usdcInRaw, NOW + BUY_GRACE_SECS);
+    expect(later.out).toBeGreaterThanOrEqual(100_000_000);
+    // …whereas the old "quote for now" input would fall short by then:
+    const old = usdcForYes(m, 100_000_000, NOW);
+    expect(quoteSwap(m, 'usdcToYes', old, NOW + BUY_GRACE_SECS).out).toBeLessThan(100_000_000);
   });
   it('costs more than price × tokens (fee + price impact) but less than the payout', () => {
     expect(q.usdcInRaw).toBeGreaterThan(0.1 * 100_000_000);
@@ -75,15 +82,9 @@ describe('quoteBuyYesFromAccount', () => {
   });
   it('refuses resolved or expired markets', () => {
     expect(() =>
-      quoteBuyYesFromAccount(
-        MARKET,
-        fakeMarket(0.1, 5_000, 3600, { resolved: true }),
-        100,
-        100,
-        NOW,
-      ),
+      quoteBuyYesFromAccount(MARKET, fakeMarket(0.1, 5_000, 3600, { resolved: true }), 100, NOW),
     ).toThrow();
-    expect(() => quoteBuyYesFromAccount(MARKET, m, 100, 100, NOW + 3601)).toThrow();
+    expect(() => quoteBuyYesFromAccount(MARKET, m, 100, NOW + 3601)).toThrow();
   });
 });
 

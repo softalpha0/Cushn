@@ -76,7 +76,7 @@ export async function POST(req: Request) {
     const now = Math.floor(Date.now() / 1000);
     if (m.resolved || Number(m.endTs) - now < 60)
       return err(409, 'MARKET_CLOSED', 'This market just closed to new cover'); // V-07, E-06
-    const q = quoteBuyYesFromAccount(market, m, tokens, PRICE_TOLERANCE_BPS, now);
+    const q = quoteBuyYesFromAccount(market, m, tokens, now);
 
     const shown = Number(body.shownUsdcInRaw);
     if (

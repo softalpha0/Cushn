@@ -27,7 +27,7 @@ function scaled(m: MarketAccount, num: number, den: number): MarketAccount {
 
 function costCell(market: PublicKey, m: MarketAccount, tokens: number, now: number): string {
   try {
-    const q = quoteBuyYesFromAccount(market, m, tokens, 100, now);
+    const q = quoteBuyYesFromAccount(market, m, tokens, now);
     return `${usd(q.usdcInRaw).replace(' USDC', '')} (avg ${pct(q.usdcInRaw / q.expectedYesRaw)})`;
   } catch {
     return 'not enough liquidity';
@@ -60,11 +60,10 @@ async function main() {
       if (seed === 20) base = { market, m };
       let check = '(base)';
       if (base && seed !== 20) {
-        const real = quoteBuyYesFromAccount(market, m, 100, 100, now).usdcInRaw;
+        const real = quoteBuyYesFromAccount(market, m, 100, now).usdcInRaw;
         const fromBase = quoteBuyYesFromAccount(
           base.market,
           scaled(base.m, seed, 20),
-          100,
           100,
           now,
         ).usdcInRaw;

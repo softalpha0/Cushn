@@ -980,7 +980,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 
 | # | Date | Feature | Bug | Root cause | Fix commit | Approved |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+| 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | pending |
 
 ---
 

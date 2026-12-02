@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     const now = Math.floor(Date.now() / 1000);
     const endTs = Number(m.endTs);
     if (m.resolved || endTs - now < 60) return err(409, 'MARKET_CLOSED', 'This market is closed'); // BR-14
-    const q = quoteBuyYesFromAccount(market, m, tokens, 100, now);
+    const q = quoteBuyYesFromAccount(market, m, tokens, now);
     return NextResponse.json(
       {
         market: market.toBase58(),
