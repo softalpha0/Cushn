@@ -1,3 +1,4 @@
+import { errorText } from './cli-error';
 import { createDb, schema } from 'db';
 import { eq } from 'drizzle-orm';
 import { readEnv } from './env';
@@ -50,7 +51,7 @@ async function main() {
 // Only run the CLI when executed directly (not when imported by tests).
 if (process.argv[1]?.endsWith('admin.ts')) {
   main().catch((e) => {
-    console.error('admin failed:', e instanceof Error ? e.message : String(e));
+    console.error('admin failed:', errorText(e));
     process.exit(1);
   });
 }

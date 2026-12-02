@@ -1,3 +1,4 @@
+import { errorText } from './cli-error';
 import { createDb } from 'db';
 import { schema } from 'db';
 import { and, eq } from 'drizzle-orm';
@@ -45,6 +46,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('dev-touch failed:', e instanceof Error ? e.message : String(e));
+  console.error('dev-touch failed:', errorText(e));
   process.exit(1);
 });

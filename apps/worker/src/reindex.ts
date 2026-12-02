@@ -1,3 +1,4 @@
+import { errorText } from './cli-error';
 import { createDb, runMigrations } from 'db';
 import { loadKeypair, solanaIndexerChain } from './chain';
 import { readEnv } from './env';
@@ -34,6 +35,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('reindex failed:', e instanceof Error ? e.message : String(e));
+  console.error('reindex failed:', errorText(e));
   process.exit(1);
 });
