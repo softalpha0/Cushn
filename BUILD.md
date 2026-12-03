@@ -70,7 +70,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 13 | Redeem | Must | 12 | ✅ |
 | 14 | Stats page + live stats on landing | Must | 11 | ✅ |
 | 15 | Kill switch | Must | 7, 9 | ✅ |
-| 16 | Manual cover | Should | 9 | 🟦 |
+| 16 | Manual cover | Should | 9 | ✅ |
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
 | 18 | PWA + mobile polish pass | Must | 1–14 | ⬜ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | ⬜ |
@@ -371,6 +371,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 13 | ✅ Approved. Real win on devnet from Benjamin's PC: bought $102.44 cover on `HqLqtrRS…` (SOL below $66, 5 min), `dev-touch` → Touched, resolver settled YES at the end, Redeem → "$102.44 USDC is in your wallet."; Covers → Redeemed. First attempt missed its market's end (a `dev-touch` DB error, then the market resolved NO correctly); bugs 4–6 fixed along the way | `7f39ee7` (review), `6cb980f`, `f3d55a6` + approval commit |
 | Dec 3 | 14 | ✅ Approved. `/stats` and landing matched the worker's raw `/stats` (1 trader, 2 covers, $0 paid) and after the win showed 4 covers, $8.00 volume, $0.16 fees, **$102.44 paid out**, "Touched · paid" linking to its proof. AC-11 totals covered by tests | `cdd2409` (review) + approval commit |
 | Dec 3 | 15 | ✅ Approved with 13–14. Pause/resume, banner, refused buys/markets, redeem still allowed and fail-closed behaviour covered by automated tests; Benjamin did not hand-run the pause/resume steps (re-check during Feature 21's end-to-end test) | `e9d65a4` (review) + approval commit |
+| Dec 3 | 16 | ✅ Approved. From Benjamin's PC: Positions → "Cover manually" → SOL long, liq $67, margin $100 → builder ($67.00 strike) → opened a new 15 min market and bought a real devnet cover ($100.55 if hit, tx `4ZN6gnDQ…`). Empty, wrong-side, >50% and margin-range checks covered by 12 tests. The first Open market failed silently: keeper wallet below the $500 seed → bug 7 | `95ca99b` (review), `ea68a20` + approval commit |
 
 ---
 
@@ -992,6 +993,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | 4 | Dec 3 | 13 | `dev-touch` failed with only "Failed query: select … from markets", hiding the reason | The CLI tools printed only Drizzle's wrapper message, not its `cause` | `6cb980f` (print the full cause chain in `dev-touch`, `admin`, `reindex` + test) | ✅ Dec 3 (with Feature 13) |
 | 5 | Dec 3 | 12 | Proof page for a NO result said "age ≤ 10 s" though the worker resolves with on-chain prices (90 s) | Without a touch proof, `/proof` fell back to the Hermes rule instead of the worker's live price source | `f3d55a6` (rule follows the resolver's source + test) | ✅ Dec 3 (with Feature 13) |
 | 6 | Dec 3 | 9 | After a failed "Open market" (worker down), the builder said "These open markets are close to it:" and listed nothing | E-09 copy assumed at least one nearby market | this commit (new `error.E-09none` copy when none are near) | ✅ Dec 3 (with Feature 13) |
+| 7 | Dec 3 | 8 | "Open market" failed with no reason anywhere: `/markets/request` returned 503 and the worker log was silent | Keeper wallet had $498.25, under the $500 seed, so it refused (`LOW_BALANCE`) as designed, but refusals weren't logged | `ea68a20` (log 5xx refusals with code + reason); wallet topped up from the faucet | ✅ Dec 3 (with Feature 16) |
 
 ---
 
@@ -2164,3 +2166,43 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Not hand-tested by Benjamin yet; covered by automated tests. Re-check in Feature 21.
 
 **11. Before demoing to judges.** Optional: show `admin status` in a terminal to prove there's an off switch, and mention redeem is never blocked.
+
+---
+## Guide: Feature 16 · Manual cover
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** The S-11 page `/cover/manual` and a "No position here? Cover manually" link on Positions.
+
+**2. Why it's needed.** Cushn can only detect Phoenix and Jupiter positions. Traders on other venues, or with a different wallet, still need a way to buy cover (F-15). It's also the simplest way for judges to reach the builder.
+
+**3. What happens when a user interacts.** Pick SOL/ETH/BTC (the current price appears), pick Long or Short, type the liquidation price and margin, tap **Continue to cover**. The builder opens with those values. Mistakes show a red message under the field; on submit, focus jumps to the first wrong field.
+
+**4. How it works behind the scenes.**
+- `lib/manual.ts` checks V-10/V-11: liquidation price > 0, below the price for a long / above for a short, within 50% of it; margin $1–$10,000.
+- Spaces and thousands commas are accepted; letters, signs and more than 6 decimals are not.
+- Errors show after leaving a field or on submit. Values are kept in session storage, so going back from the builder keeps them (A-33).
+- The builder link uses `venue=manual` and no leverage (the builder doesn't need it).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/lib/manual.ts` | Validation (V-10, V-11) |
+| `apps/web/components/cover/ManualCover.tsx` · `app/(app)/cover/manual/page.tsx` | S-11 |
+| `apps/web/components/positions/PositionsScreen.tsx` | "Cover manually" link |
+
+**6. Frontend ↔ backend.** Only `/api/prices` (current price for the side/range check); everything else happens in the browser, then the normal builder flow.
+
+**7. Services.** Phoenix price feed (via `/api/prices`).
+
+**8. Inputs and outputs.** Input: asset, side, liquidation price, margin. Output: a builder link with those values.
+
+**9. Terms.**
+- **Liquidation price:** the price where the exchange closes the position.
+- **Margin:** the money at risk in the position (what the cover pays back).
+
+**10. Limitations.**
+- Cushn can't verify a manual position exists; the trader is responsible for the numbers.
+- Needs the live price; if prices are down, it asks to try again.
+
+**11. Before demoing to judges.** Use this path in the demo video: Positions → Cover manually → SOL long → builder. It works with any wallet.
