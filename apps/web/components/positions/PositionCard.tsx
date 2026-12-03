@@ -53,6 +53,9 @@ export function PositionCard({ position: p }: { position: ClientPosition }) {
       {p.coverable ? (
         <>
           <p className="mt-3 text-small text-muted">{t('positions.notCovered')}</p>
+          {p.marginMode === 'cross' && (
+            <p className="mt-1 text-small text-muted">{t('positions.crossSingleNote')}</p>
+          )}
           <div className="mt-3">
             <Link
               href={coverHref({

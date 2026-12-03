@@ -460,7 +460,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 
 | ID | Requirement | Priority | Screens | Flow |
 |---|---|---|---|---|
-| F-01 | The system shall let a user connect a Solana wallet and shall read the wallet's open SOL, ETH and BTC perp positions on Phoenix (isolated; cross shown and routed to manual cover) and Jupiter Perps (D-10) | Must | S-01–S-03 | UF-01 |
+| F-01 | The system shall let a user connect a Solana wallet and shall read the wallet's open SOL, ETH and BTC perp positions on Phoenix (isolated, and cross accounts holding a single position; other cross positions shown and routed to manual cover) and Jupiter Perps (D-10) | Must | S-01–S-03 | UF-01 |
 | F-02 | The system shall compute, for a position, its liquidation price, suggested strike (BR-03) and cover size (BR-04) | Must | S-04 | UF-02 |
 | F-03 | The system shall quote the USDC cost of the cover from live pm-AMM pool state, including the swap fee, and refresh it every 5 s | Must | S-04, S-05 | UF-02 |
 | F-04 | The system shall build a buy transaction that the user signs in their wallet; Cushn shall never hold user funds | Must | S-05, S-06 | UF-02 |
@@ -485,7 +485,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 
 | ID | Rule |
 |---|---|
-| BR-01 | **Supported:** assets SOL, ETH, BTC; venues **Phoenix isolated positions** and **Jupiter Perps** JLP markets via the adapter (order per TDD D-10). Phoenix cross-margin positions → manual cover (no single per-position liquidation price). |
+| BR-01 | **Supported:** assets SOL, ETH, BTC; venues **Phoenix isolated positions** and **Jupiter Perps** JLP markets via the adapter (order per TDD D-10). Phoenix cross-margin positions: **coverable when the cross account holds a single position** (its liquidation then depends only on that position and the account's cash; the card says the price moves if the trader opens more positions or withdraws cash). A cross account with several positions → manual cover (no single per-position liquidation price). *(Changed Dec 3, Benjamin's decision.)* |
 | BR-02 | **Payout:** each YES token redeems for exactly 1 USDC if the market resolves YES; 0 if NO. |
 | BR-03 | **Strike grid and choice (D-1):** strikes sit on a fixed grid — SOL every $0.50, ETH every $5, BTC every $50. For a **long**, suggest the *nearest grid level at or above the liquidation price* (round up). For a **short**, the *nearest at or below* (round down). The trader can step one grid level at a time. A strike must be at least 0.5% away from the current price (otherwise it would touch almost immediately). Existing markets are preferred when they're within one grid step. |
 | BR-04 | **Cover size:** `tokens = floor(margin_usd × coverage%)`, where coverage ∈ {50, 75, 100}, then capped by BR-07. |

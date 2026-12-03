@@ -114,8 +114,10 @@ export async function getPhoenixPositions(
   );
   if (subaccounts.length === 0) return [];
 
-  // Liquidation prices are only computed for isolated subaccounts (index > 0): cross positions
-  // can't be covered (account-level liquidation, BR-01), so their other markets aren't priced.
+  // Liquidation prices are computed for isolated subaccounts (index > 0) and for a cross account
+  // holding a single position: then its liquidation depends only on that position and the
+  // account's cash, like an isolated one (BR-01, changed Dec 3). A cross account with several
+  // positions liquidates on all of them together, so it gets no per-position price (manual cover).
   // Markets priced: those of isolated positions, supported cross positions (for display), and
   // collateral pricing. One stats call each.
   const symbols = [
@@ -160,7 +162,10 @@ export async function getPhoenixPositions(
   const out: PerpPosition[] = [];
   for (const sub of subaccounts) {
     const isolated = sub.subaccountIndex > 0; // index 0 = cross account (Phoenix Accounts docs)
-    const liq = isolated
+    // Every open position counts here, including markets Cushn doesn't cover (e.g. IBM).
+    const singleCross =
+      !isolated && sub.positions.filter((p) => BigInt(p.basePositionLots) !== 0n).length === 1;
+    const liq = isolated || singleCross
       ? calculator.computeSubaccountLiquidationPricesFromInputs(
           buildSubaccountMarginInputsFromSnapshot(sub as never),
         )
@@ -190,7 +195,7 @@ export async function getPhoenixPositions(
         liquidationPrice: liqUsd === null ? null : usdToBase(liqUsd),
         liquidationSource: liqUsd === null ? null : 'venue',
         marginMode: isolated ? 'isolated' : 'cross',
-        coverable: isolated && liqUsd !== null,
+        coverable: (isolated || singleCross) && liqUsd !== null,
       });
     }
   }

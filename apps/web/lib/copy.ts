@@ -113,7 +113,9 @@ export const copy = {
   'positions.coverThis': 'Cover this',
   'positions.coverThisA11y': 'Cover this {asset} {side}',
   'positions.crossNotSupported':
-    "Cross-margin Phoenix positions don't have a single liquidation price. Cover it manually.",
+    'This cross-margin account has other positions, so its liquidation price depends on all of them. Cover it manually.',
+  'positions.crossSingleNote':
+    'Cross margin: this price moves if you open more positions or withdraw cash.',
   'positions.updatedAgo': 'Updated {ago}',
   'positions.empty': 'No open perps found on Phoenix or Jupiter for this wallet.',
   'positions.openPhoenix': 'Open a trade on Phoenix',

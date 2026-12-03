@@ -991,7 +991,8 @@ interface Quote {
 | `landing.howItWorks` | How it works |
 | `landing.openInSolflare` | Open in Solflare |
 | `positions.venuePhoenix` / `positions.venueJupiter` | Phoenix / Jupiter |
-| `positions.crossNotSupported` | Cross-margin Phoenix positions don't have a single liquidation price. Cover it manually. |
+| `positions.crossNotSupported` | This cross-margin account has other positions, so its liquidation price depends on all of them. Cover it manually. *(changed Dec 3: single-position cross accounts are now coverable, BR-01)* |
+| `positions.crossSingleNote` | Cross margin: this price moves if you open more positions or withdraw cash. *(added Dec 3, under "Not covered" on a coverable cross card)* |
 | `landing.step1` / `step2` / `step3` | Connect your wallet · Pick cover for a position · Get USDC if price touches your strike |
 | `landing.statsUsers` / `statsCovers` / `statsPaid` | Traders · Covers bought · Paid out |
 | `landing.resolutionsTitle` | Latest results |

@@ -581,7 +581,7 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 | Connect | TypeScript SDK `@ellipsis-labs/rise`: `createPhoenixClient({ apiUrl: "https://perp-api.phoenix.trade", rpcUrl })` → `client.api.traders().getTraderStateSnapshot(authority, { traderPdaIndex: 0 })` — CONFIRMED in docs |
 | Also useful | `GET /v1/market/{symbol}/mark-price`; `GET /v1/users/{user}/liquidation-history`; isolated "enhanced" order builders return a **liquidation estimate**; WebSocket `wss://perp-api.phoenix.trade/v1/ws` |
 | Credentials | None for public reads |
-| Liquidation model | Account-level risk tiers (effective collateral vs maintenance margin). Cross accounts have no single per-position liquidation price → **MVP covers isolated positions** (and cross positions via manual input) |
+| Liquidation model | Account-level risk tiers (effective collateral vs maintenance margin). Cross accounts have no single per-position liquidation price → **MVP covers isolated positions and single-position cross accounts** (same calculator; liquidation depends only on that position + the account's cash). Multi-position cross → manual input (BR-01, changed Dec 3). **Dec 3 check:** on a real cross account (leaderboard wallet `551C…9af2`, 22 positions) the calculator gave BNB $962.89 / BTC $105,325 / LIT $5.0407 vs Phoenix's $960.77 / $105,097 / $5.0253 (≤ 0.31%, prices moved between the two reads) |
 | Price that liquidates | Phoenix mark price = median(adjusted oracle price, book price, external exchange price). Our touch rule uses Pyth → basis gap; show it (R-3) |
 | Region | Not available in the U.S. or sanctioned jurisdictions |
 | If unavailable | Positions can't load → manual cover still works (F-15) |

@@ -82,11 +82,19 @@ describe('C-03 PositionCard', () => {
     expect(screen.getByText(/\(estimate\)/)).toBeTruthy();
     expect(screen.getByText('3.3% away').className).toContain('text-warn');
   });
-  it('routes cross-margin positions to manual cover (no cover button)', () => {
+  it('routes multi-position cross accounts to manual cover (no cover button)', () => {
     render(<PositionCard position={cross} />);
     expect(screen.getByRole('heading', { name: 'ETH long · cross' })).toBeTruthy();
-    expect(screen.getByText(/Cross-margin Phoenix positions/)).toBeTruthy();
+    expect(screen.getByText(/has other positions/)).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Cover this/ })).toBeNull();
+  });
+});
+
+describe('C-03 single-position cross (BR-01, Dec 3)', () => {
+  it('offers cover and says the price can move', () => {
+    render(<PositionCard position={{ ...base, id: 'phoenix:0:SOL', marginMode: 'cross' }} />);
+    expect(screen.getByRole('link', { name: /Cover this/ })).toBeTruthy();
+    expect(screen.getByText(/this price moves if you open more positions/)).toBeTruthy();
   });
 });
 

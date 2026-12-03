@@ -94,7 +94,21 @@ describe('getPhoenixPositions', () => {
     expect(iso!.liquidationPrice!).toBeGreaterThan($('135'));
   });
 
-  it('marks cross-margin positions as not coverable (BR-01 → manual cover)', async () => {
+  it('covers a cross account holding a single position (BR-01, Dec 3)', async () => {
+    const single = {
+      authority: 'TEST',
+      snapshot: { subaccounts: [subaccount(0, 150, [position('SOL', 1000, 150)])] },
+    };
+    const [p] = await getPhoenixPositions('TEST', { fetch: fakeFetch(single) });
+    expect(p).toMatchObject({ marginMode: 'cross', coverable: true, liquidationSource: 'venue' });
+    // Same numbers as the isolated 10x long above: same position, same cash.
+    const iso = (
+      await getPhoenixPositions('TEST', { fetch: fakeFetch(state) })
+    ).find((x) => x.id === 'phoenix:1:SOL');
+    expect(p!.liquidationPrice).toBe(iso!.liquidationPrice);
+  });
+
+  it('marks positions in a multi-position cross account as not coverable (BR-01 → manual cover)', async () => {
     const out = await getPhoenixPositions('TEST', { fetch: fakeFetch(state) });
     expect(out.find((p) => p.id === 'phoenix:0:SOL')).toMatchObject({
       side: 'short',
