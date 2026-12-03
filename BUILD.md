@@ -77,7 +77,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
-| 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | 🔄 |
+| 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | ✅ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
 **Order (Dec 3):** 19 → 20 → 22 → 24 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in. 24 added and put before 23 on Dec 3 (testers were stuck on "You have $0.00" holding Circle devnet USDC).
@@ -416,7 +416,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + `de23dae` |
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
 | Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
-| Dec 3 | 24 | 🔄 Built, waiting for the hands-on test. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them locally | this commit |
+| Dec 4 | 24 | ✅ Approved by Benjamin after the tester check on the deployed build. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct but a dead end. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them | `fa89f74` (review) + this commit |
 
 ---
 
@@ -2493,3 +2493,36 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The risk box is required on every Blink buy (a card can't remember an earlier tick).
 
 **11. Before demoing to judges.** Open a live cover → Share as Blink → open the link in another browser (or send it to a friend) → buy $50 → View cover.
+
+---
+## Guide: Feature 24 · Get test money (devnet)
+
+**Approved:** Dec 4, 2026
+
+**1. What was built.** On devnet only: a **Get 1,000 test USDC** button and a **Get devnet SOL** link, so anyone can try Cushn from a phone without a terminal. The not-enough-USDC message now names the right token.
+
+**2. Why it's needed.** Testers kept hitting "You have $0.00" while holding devnet USDC. It was Circle's devnet USDC, which the pm-AMM devnet markets can't use; they only accept the pm-AMM test token (mUSDC). Judges would hit the same wall.
+
+**3. What happens when a user interacts.**
+- Positions shows a "Get free test money" card when the wallet has no mUSDC and/or under 0.01 SOL. It disappears when both are there.
+- The review sheet, when short of USDC, says "You need $0.70 test USDC (pm-AMM mUSDC). You have $0.00. Circle devnet USDC does not work here." with the button under it; about 5 s after the faucet sends, it re-checks and Confirm unlocks.
+- Messages: "1,000 test USDC is on its way" · "already got test USDC in the last hour" · "faucet didn't answer".
+- Short of SOL: a link to faucet.solana.com (it has a captcha, so it can't be one tap).
+
+**4. How it works behind the scenes.** The button calls Cushn's `POST /api/faucet { wallet }`, which checks the address and forwards to the pm-AMM faucet (1,000 mUSDC, 1 claim per wallet per hour). Positions reads the wallet's mUSDC and SOL from the devnet RPC. On mainnet the route answers 404 and nothing shows.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/app/api/faucet/route.ts` | Forwards to the pm-AMM faucet, devnet only |
+| `apps/web/components/faucet/TestMoney.tsx` | Button, SOL link, Positions card |
+| `apps/web/lib/faucet.ts` | Mint, faucet addresses, client call |
+| `apps/web/components/cover/CoverBuilder.tsx` | Devnet E-02 text + button in the review sheet |
+
+**6–8. Services, inputs and outputs.** pm-AMM devnet faucet, Solana devnet RPC. Input: the connected wallet's address. Output: 1,000 mUSDC sent by the faucet.
+
+**9. Terms.** **mUSDC:** the pm-AMM's devnet test USDC (mint `3WQ8…MEWZ`). **Circle devnet USDC:** a different test token (mint `4zMMC9…ncDU`) that Cushn's markets can't use.
+
+**10. Limitations.** One claim per wallet per hour (the faucet's rule). SOL still needs the external faucet. The card checks balances every 30 s.
+
+**11. Before demoing to judges.** Use a fresh wallet: Positions → Get 1,000 test USDC → buy a cover.
