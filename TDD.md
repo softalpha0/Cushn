@@ -283,6 +283,7 @@ flowchart TB
 | Vercel | Host web app | Free, preview deploys | Netlify | — | Feature 1 |
 | Railway or Render | Host worker | Always-on process, free/cheap | Fly.io | Free tiers may sleep — must stay awake | Feature 7 |
 | OrbitFlare | RPC + WebSockets | Free week from sponsor; low latency | Helius, public RPC | 7-day free window | Day 1 of hackathon |
+| Helius | Worker `RPC_URL` (markets, indexer, keeper) | Free Developer plan for hackathon participants (10M credits/month, 50 req/s); keeps transaction history on devnet and mainnet | Public RPC | 1-month plan | Dec 3 (bug 9) |
 | Telegram Bot API | Alerts | Users already in Telegram | Push notifications | Best-effort | Feature 20 |
 
 ---
@@ -837,7 +838,7 @@ POSITIONS_RPC_URL=            # mainnet RPC for reading positions (OrbitFlare wh
 PYTH_API_KEY=                 # optional Pyth Hermes key (paid-only since Dec 2026); without it prices come from Pyth's on-chain accounts
 PYTH_RPC_URL=                 # Solana mainnet RPC for Pyth price accounts (default: RPC_URL on mainnet, else public mainnet RPC)
 MARKETS_CLUSTER=
-RPC_URL=                      # cluster RPC for markets; must serve transaction history (getSignaturesForAddress) for the indexer. Dec 3: OrbitFlare devnet does not ("Transaction history is not available from this node") → leave unset on devnet (public RPC)
+RPC_URL=                      # cluster RPC for markets, indexer and keeper; must serve transaction history (getSignaturesForAddress). Dec 3: OrbitFlare devnet does not ("Transaction history is not available from this node"), and the public devnet RPC rate-limits Render's shared IP (429) → use Helius (devnet.helius-rpc.com / mainnet.helius-rpc.com)
 RPC_URL_FALLBACK=
 DATABASE_URL=
 AUTHORITY_KEYPAIR=            # keypair JSON ("[1,2,...]", how it's pasted into Render) or a file path; never committed. Unset → keeper off

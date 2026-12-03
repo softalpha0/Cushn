@@ -81,7 +81,7 @@ Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 | On-chain | pm-AMM by PREDICT (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), no custom Solana program |
 | Venues | Phoenix (`@ellipsis-labs/rise`), Jupiter Perps |
 | Prices | Pyth (Hermes) |
-| RPC | OrbitFlare |
+| RPC | Helius (markets, indexer, keeper), OrbitFlare (Pyth prices, positions) |
 | Tests | Vitest, Playwright |
 | Hosting | Vercel (web), Render (worker), Neon (Postgres) |
 
@@ -211,7 +211,8 @@ These are design-level limits we already know about, and the app will show them 
 ## Credits and disclosures
 
 - **pm-AMM by PREDICT** (Spark), MIT licence: the market engine Cushn is built on.
-- **OrbitFlare**: RPC provider (free Developer plan for the hackathon).
+- **Helius**: RPC for the worker's markets, indexer and keeper (free Developer plan for hackathon participants).
+- **OrbitFlare**: RPC for Pyth prices and positions (free Developer plan for the hackathon).
 - **Phoenix**, **Jupiter Perps**, **Pyth**, **Solflare**: venues, price data and wallet surface.
 - **AI assistance:** Cushn is built with help from Claude Code (Anthropic). The developer reviews, tests and approves every feature before it is committed.
 - Open-source components will be listed here as they are added.
