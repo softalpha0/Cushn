@@ -1,6 +1,6 @@
 import type { Asset } from 'core';
 import { schema } from 'db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { MAX_AGE_SECS, PRICE_DECIMALS, type PriceFeed, type PriceUpdate } from './prices-pyth';
 
 /**
@@ -17,12 +17,21 @@ export const MAX_CONF_BPS = 50n; // 0.5%
 const GAP_SECS = 15;
 const BACKFILL_STEP_SECS = 5;
 const BACKFILL_MAX_SAMPLES_PER_TICK = 60;
+/** Reclaims per tick (one transaction each), so old markets are worked through gradually. */
+const RECLAIMS_PER_TICK = 3;
+const usdc6 = (raw: bigint) =>
+  `${raw / 1_000_000n}.${(raw % 1_000_000n).toString().padStart(6, '0')}`;
 
 type Market = typeof schema.markets.$inferSelect;
 
 export interface ResolverChain {
   marketState(pubkey: string): Promise<{ resolved: boolean; winning: 'yes' | 'no' | null }>;
   resolve(pubkey: string, side: 'yes' | 'no'): Promise<string>;
+  /**
+   * Feature 19: claim back the keeper's leftover in a resolved market (simulated first, so a
+   * failure costs nothing). Throws NOT_OUR_MARKET when another wallet created it.
+   */
+  reclaim(pubkey: string): Promise<{ signature: string; usdcRaw: bigint }>;
 }
 
 export interface ResolverDeps {
@@ -67,6 +76,8 @@ export class Resolver {
   private readonly lastPublish = new Map<Asset, number>();
   private stopFeed: (() => void) | null = null;
   private ticking = false;
+  /** Markets whose reclaim failed this run: logged once, retried after a restart. */
+  private readonly reclaimSkipped = new Set<number>();
 
   constructor(private readonly d: ResolverDeps) {}
 
@@ -204,6 +215,7 @@ export class Resolver {
           );
         }
       }
+      await this.reclaimResolved();
     } finally {
       this.ticking = false;
     }
@@ -247,5 +259,44 @@ export class Resolver {
       },
       'market resolved',
     );
+  }
+
+  /**
+   * Feature 19: get the keeper's leftover back from resolved markets (oldest first, a few per
+   * tick). Without this every market's seed stays locked after it ends.
+   */
+  async reclaimResolved() {
+    if (!this.d.chain) return;
+    const rows = (await this.d.db
+      .select()
+      .from(schema.markets)
+      .where(and(isNotNull(schema.markets.outcome), isNull(schema.markets.reclaimTx)))
+      .orderBy(asc(schema.markets.id))) as Market[];
+    let sent = 0;
+    for (const m of rows) {
+      if (sent >= RECLAIMS_PER_TICK) break;
+      if (this.reclaimSkipped.has(m.id)) continue;
+      try {
+        const r = await this.d.chain.reclaim(m.pubkey);
+        sent++;
+        await this.d.db
+          .update(schema.markets)
+          .set({ reclaimTx: r.signature, reclaimedUsdc: usdc6(r.usdcRaw) })
+          .where(eq(schema.markets.id, m.id));
+        this.d.log?.info(
+          { market: m.pubkey, reclaimTx: r.signature, usdc: usdc6(r.usdcRaw) },
+          'leftover reclaimed',
+        );
+      } catch (err) {
+        this.reclaimSkipped.add(m.id);
+        const error = err instanceof Error ? err.message : String(err);
+        this.d.log?.error(
+          { market: m.pubkey, error },
+          error === 'NOT_OUR_MARKET'
+            ? 'reclaim skipped: another wallet created this market'
+            : 'reclaim failed; will retry after a restart',
+        );
+      }
+    }
   }
 }

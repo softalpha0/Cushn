@@ -59,14 +59,19 @@ const upd = (price: string, opts: Partial<PriceUpdate> = {}): PriceUpdate => ({
 });
 function chain(alreadyResolved: 'yes' | 'no' | null = null) {
   const calls: string[] = [];
+  const reclaims: string[] = [];
   const c: ResolverChain = {
     marketState: async () => ({ resolved: alreadyResolved !== null, winning: alreadyResolved }),
     resolve: async (_p, side) => {
       calls.push(side);
       return `resolve-${side}`;
     },
+    reclaim: async (p) => {
+      reclaims.push(p);
+      return { signature: `reclaim-${p}`, usdcRaw: 221_959_661n };
+    },
   };
-  return { c, calls };
+  return { c, calls, reclaims };
 }
 const market = async () =>
   (await db.select().from(schema.markets).where(eq(schema.markets.pubkey, 'MktDown')))[0]!;
@@ -298,5 +303,92 @@ describe('Pyth on-chain feed (Q-16 decision B)', () => {
       }),
     );
     expect((await market()).status).toBe('touched');
+  });
+});
+
+describe('reclaim leftover after resolution (Feature 19)', () => {
+  const resolvedRow = (n: number) => ({
+    pubkey: `Old${n}`,
+    marketId: BigInt(100 + n),
+    asset: 'SOL' as const,
+    direction: 'down' as const,
+    strike: String(50 + n),
+    endTs: new Date((T0 - 3600) * 1000),
+    seedUsdc: '500',
+    status: 'resolved' as const,
+    outcome: 'no' as const,
+    createTx: `old-c${n}`,
+  });
+  const errors: string[] = [];
+  const log = { info: () => undefined, error: (_o: object, m: string) => void errors.push(m) };
+
+  it('reclaims right after resolving, once, and records the USDC paid back', async () => {
+    const f = feed();
+    const { c, reclaims } = chain();
+    const r = make(f, c);
+    await r.start();
+    await f.push(upd('143.00'));
+    clock = END + 5;
+    await r.tick();
+    await r.tick();
+    expect(reclaims).toEqual(['MktDown']);
+    expect(await market()).toMatchObject({
+      outcome: 'yes',
+      reclaimTx: 'reclaim-MktDown',
+      reclaimedUsdc: '221.959661',
+    });
+  });
+
+  it('works through old resolved markets, oldest first, 3 per tick', async () => {
+    await db.insert(schema.markets).values([1, 2, 3, 4].map(resolvedRow));
+    const { c, reclaims } = chain();
+    const r = make(feed(), c);
+    await r.tick();
+    expect(reclaims).toEqual(['Old1', 'Old2', 'Old3']);
+    await r.tick();
+    expect(reclaims).toEqual(['Old1', 'Old2', 'Old3', 'Old4']);
+    await r.tick();
+    expect(reclaims).toHaveLength(4); // nothing left
+  });
+
+  it('a failed or foreign market is logged once and left unreclaimed (no retry loop)', async () => {
+    await db.insert(schema.markets).values([resolvedRow(1), resolvedRow(2)]);
+    const { c } = chain();
+    let tries = 0;
+    c.reclaim = async (p) => {
+      tries++;
+      throw new Error(p === 'Old1' ? 'NOT_OUR_MARKET' : 'Reclaim simulation failed: x');
+    };
+    errors.length = 0;
+    const r = new Resolver({
+      db,
+      chain: c,
+      feed: feed(),
+      cluster: 'devnet',
+      log,
+      nowMs: () => clock * 1000,
+    });
+    await r.tick();
+    await r.tick();
+    expect(tries).toBe(2);
+    expect(errors).toEqual([
+      'reclaim skipped: another wallet created this market',
+      'reclaim failed; will retry after a restart',
+    ]);
+    const rows = await db
+      .select()
+      .from(schema.markets)
+      .where(eq(schema.markets.status, 'resolved'));
+    expect(rows.every((m) => m.reclaimTx === null)).toBe(true);
+  });
+
+  it('without an authority key nothing is reclaimed', async () => {
+    await db.insert(schema.markets).values(resolvedRow(1));
+    const r = make(feed(), null);
+    await r.tick();
+    expect(
+      (await db.select().from(schema.markets).where(eq(schema.markets.pubkey, 'Old1')))[0]!
+        .reclaimTx,
+    ).toBeNull();
   });
 });

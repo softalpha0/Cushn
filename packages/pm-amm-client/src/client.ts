@@ -11,6 +11,8 @@ import {
   Keypair,
   PublicKey,
   Transaction,
+  TransactionMessage,
+  VersionedTransaction,
   type TransactionInstruction,
 } from '@solana/web3.js';
 import { PM_AMM_PROGRAM_ID, USDC_BASE, type ClusterConfig } from './config';
@@ -28,6 +30,15 @@ export const MIN_SAFE_DURATION_SECS = MIN_DURATION_SECS + 30;
 export const MAX_NAME_BYTES = 64;
 
 export type Side = 'yes' | 'no';
+
+/** USDC (base units) paid by claim_winnings, from its "Settled: N USDC paid" log line. */
+export function parseReclaimLogs(logs: string[]): bigint {
+  for (const l of logs) {
+    const m = /Settled: (\d+) USDC paid/.exec(l);
+    if (m) return BigInt(m[1]!);
+  }
+  return 0n;
+}
 
 export interface CreateMarketParams {
   name: string;
@@ -336,6 +347,64 @@ export class CushnPmAmm {
       ix,
     );
     return { tx, lastValidBlockHeight };
+  }
+
+  /**
+   * Reclaim (Feature 19, Dec 3): after a market resolves, get the creator's leftover back.
+   * claim_lp_residuals moves the pool's remaining YES+NO tokens to the LP (allowed after
+   * resolution; withdraw_liquidity is not: MarketAlreadyResolved), then claim_winnings pays the
+   * winning side 1 USDC each and burns the rest. Traders' tokens stay fully backed.
+   */
+  async buildReclaimIxs(authority: PublicKey, market: PublicKey, m: MarketAccount) {
+    const mint = m.collateralMint;
+    const pre = [this.sdk.yesMint(market), this.sdk.noMint(market), mint].map((t) =>
+      createAssociatedTokenAccountIdempotentInstruction(
+        authority,
+        getAssociatedTokenAddressSync(t, authority, true),
+        authority,
+        t,
+      ),
+    );
+    return [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
+      ...pre,
+      await this.sdk.ix.claimLpResiduals({ signer: authority, market }),
+      await this.sdk.ix.claimWinnings({ signer: authority, market, collateralMint: mint }),
+    ];
+  }
+
+  /**
+   * Simulate, then send, a reclaim for a resolved market this signer created. Nothing is sent
+   * when the simulation fails (no fee). Returns the USDC paid back, read from the program's log.
+   */
+  async reclaim(market: PublicKey): Promise<{ signature: string; usdcRaw: bigint }> {
+    if (!this.signer) throw new Error('reclaim needs a signer');
+    const authority = this.signer.publicKey;
+    const m = await this.fetchMarket(market);
+    if (!m.resolved) throw new Error('Market is not resolved yet');
+    if (!m.authority.equals(authority)) throw new Error('NOT_OUR_MARKET');
+    const ixs = await this.buildReclaimIxs(authority, market, m);
+    const { blockhash } = await this.connection.getLatestBlockhash('confirmed');
+    const sim = await this.connection.simulateTransaction(
+      new VersionedTransaction(
+        new TransactionMessage({
+          payerKey: authority,
+          recentBlockhash: blockhash,
+          instructions: ixs,
+        }).compileToLegacyMessage(),
+      ),
+      { sigVerify: false, replaceRecentBlockhash: true },
+    );
+    const logs = sim.value.logs ?? [];
+    if (sim.value.err) {
+      const anchor = logs.find((l) => l.includes('Error Message:'));
+      throw new Error(
+        `Reclaim simulation failed: ${anchor?.split('Error Message:')[1]?.trim() ?? JSON.stringify(sim.value.err)}`,
+      );
+    }
+    const usdcRaw = parseReclaimLogs(logs);
+    const signature = await this.sdk.sendIxs(ixs);
+    return { signature, usdcRaw };
   }
 
   /** Add liquidity (whole USDC). */

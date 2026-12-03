@@ -55,6 +55,8 @@ describe('evidence export', () => {
         outcome: 'yes',
         createTx: 'CreateSig1111',
         resolveTx: 'ResolveSig2222',
+        reclaimTx: 'ReclaimSig6666',
+        reclaimedUsdc: '221.959661',
       })
       .returning();
     await db.insert(schema.covers).values([
@@ -103,6 +105,10 @@ describe('evidence export', () => {
     // dev-touch settlements are labelled, never passed off as real touches
     expect(f['summary.md']).toContain('yes (manual devnet test)');
     expect(f['markets.csv']).toContain(',manual devnet test,');
+    expect(f['markets.csv']).toContain(
+      'https://explorer.solana.com/tx/ReclaimSig6666?cluster=devnet',
+    );
+    expect(f['summary.md']).toContain('$500.00 seeded into 1 markets; $221.96 claimed back');
   });
   it('uses mainnet explorer links without a cluster suffix', async () => {
     await db.insert(schema.markets).values({

@@ -29,6 +29,9 @@ export const markets = pgTable('markets', {
   outcome: text('outcome', { enum: ['yes', 'no'] }),
   createTx: text('create_tx').notNull().unique(),
   resolveTx: text('resolve_tx').unique(),
+  /** Feature 19: the keeper's reclaim of its leftover after resolution (0005_reclaim.sql). */
+  reclaimTx: text('reclaim_tx').unique(),
+  reclaimedUsdc: numeric('reclaimed_usdc', { precision: 18, scale: 6 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   lastIndexedSig: text('last_indexed_sig'),
 });

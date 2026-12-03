@@ -137,5 +137,6 @@ export function pmAmmResolverChain(p: {
       return { resolved: m.resolved, winning };
     },
     resolve: (pubkey, side) => amm.resolve(new PublicKey(pubkey), side),
+    reclaim: (pubkey) => amm.reclaim(new PublicKey(pubkey)),
   };
 }

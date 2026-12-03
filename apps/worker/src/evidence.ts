@@ -95,8 +95,11 @@ export async function buildEvidence(
       'touch',
       'create_tx',
       'resolve_tx',
+      'reclaimed_usdc',
+      'reclaim_tx',
       'create_url',
       'resolve_url',
+      'reclaim_url',
     ],
     ...markets.map((m) => [
       label(m),
@@ -108,8 +111,11 @@ export async function buildEvidence(
       manual.has(Number(m.id)) ? 'manual devnet test' : '',
       m.createTx,
       m.resolveTx,
+      m.reclaimedUsdc,
+      m.reclaimTx,
       explorerTx(m.createTx, cluster),
       m.resolveTx ? explorerTx(m.resolveTx, cluster) : '',
+      m.reclaimTx ? explorerTx(m.reclaimTx, cluster) : '',
     ]),
   ]);
   const coversCsv = csv([
@@ -145,6 +151,9 @@ export async function buildEvidence(
 
   const resolved = markets.filter((m) => m.resolveTx);
   const redeemed = covers.filter(({ c }) => c.redeemTx);
+  const reclaimed = markets.filter((m) => m.reclaimTx);
+  const seeded = markets.reduce((a, m) => a + Number(m.seedUsdc), 0);
+  const back = reclaimed.reduce((a, m) => a + Number(m.reclaimedUsdc ?? 0), 0);
   const link = (text: string, url: string) => `[${text}](${url})`;
   const short = (sig: string) => `${sig.slice(0, 6)}…${sig.slice(-4)}`;
   const summary = [
@@ -164,13 +173,15 @@ export async function buildEvidence(
     '',
     `All rows (including Cushn's own wallets): ${markets.length} markets created, ${resolved.length} resolved, ${covers.length} covers bought, ${redeemed.length} redeemed.`,
     '',
+    `Cushn's money: ${usd(seeded)} seeded into ${markets.length} markets; ${usd(back)} claimed back from ${reclaimed.length} resolved markets after settlement.`,
+    '',
     '## Markets',
     '',
-    '| Market | Ends (UTC) | Result | Created | Resolved |',
-    '|---|---|---|---|---|',
+    '| Market | Ends (UTC) | Result | Created | Resolved | Claimed back |',
+    '|---|---|---|---|---|---|',
     ...markets.map(
       (m) =>
-        `| ${link(label(m), explorerAddress(m.pubkey, cluster))} | ${m.endTs.toISOString().slice(0, 16).replace('T', ' ')} | ${result(m)} | ${link(short(m.createTx), explorerTx(m.createTx, cluster))} | ${m.resolveTx ? link(short(m.resolveTx), explorerTx(m.resolveTx, cluster)) : '—'} |`,
+        `| ${link(label(m), explorerAddress(m.pubkey, cluster))} | ${m.endTs.toISOString().slice(0, 16).replace('T', ' ')} | ${result(m)} | ${link(short(m.createTx), explorerTx(m.createTx, cluster))} | ${m.resolveTx ? link(short(m.resolveTx), explorerTx(m.resolveTx, cluster)) : '—'} | ${m.reclaimTx ? link(usd(m.reclaimedUsdc), explorerTx(m.reclaimTx, cluster)) : '—'} |`,
     ),
     '',
     '## Covers',

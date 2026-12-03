@@ -75,9 +75,13 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 18 | PWA + mobile polish pass | Must | 1–14 | ✅ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ⬜ |
+| 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ⬜ |
+| 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
-**Cut line:** if we're behind on build day 5, cut 20, then 16 (in that order). Never cut 19 — traction is the biggest bounty weight.
+**Order (Dec 3):** 19 → 20 → 22 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in.
+
+**Cut line:** if we're behind on build day 5, cut 23, then 22, then 16 (in that order). Never cut 19 — traction is the biggest bounty weight. 20 stays in (Benjamin, Dec 3).
 
 ```mermaid
 flowchart LR
@@ -92,6 +96,8 @@ flowchart LR
   F9 --> F15[15 Kill switch] & F16[16 Manual]
   F13 & F14 --> F18[18 PWA polish] --> F19[19 Mainnet] --> F21[21 Submit]
   F12 --> F20[20 Telegram]
+  F10 --> F22[22 Blink]
+  F14 & F19 --> F23[23 Reserves]
 ```
 
 **Timing.** Stage 0 can happen now. Whether feature code may be written before the official start is still an open question (`HACKATHON.md` §11). Until it's answered, only spikes and throwaway experiments happen before the start; the real repo history starts at the official start.
@@ -304,7 +310,7 @@ On-demand markets are now how every market is created (TDD D-1).
 #### Feature 19 · Mainnet launch with caps + evidence
 | | |
 |---|---|
-| Does | Runs the keeper on mainnet with small seeds and caps; collects traction |
+| Does | Runs the keeper on mainnet with small seeds and caps; collects traction. Tools (Dec 3): `admin limits`, `preflight`, `evidence`. **Reclaim** (Dec 3, D-12): after each market resolves, the keeper claims back its leftover |
 | User can | Buy real cover with real USDC; share the link with traders |
 | Needs | All Musts |
 | Test | One full real cycle by me first with $1–$5; then invite testers; kill switch tested on mainnet |
@@ -322,6 +328,26 @@ On-demand markets are now how every market is created (TDD D-1).
 | Test | AC-13; unlink/opt-out; tokens/keys never in the frontend |
 | Done when | AC-13 passes |
 | Refs | F-11 · S-12 · DP-8 |
+
+#### Feature 22 · Blink: buy cover from a shared link
+| | |
+|---|---|
+| Does | A Solana Action (`/api/actions/...` + `actions.json`) that returns the same buy transaction as Feature 10, so a Cushn link shared on X, Telegram or Discord shows a "Buy cover" card in Phantom/Solflare |
+| User can | Buy cover from a shared link without opening the app |
+| Needs | 10 |
+| Test | Action validates in the Blinks inspector (dial.to); kill switch refuses; caps and disclosure respected; devnet buy from the card indexed on `/stats` |
+| Done when | A real devnet cover bought from the Blink shows on My covers |
+| Refs | F-20 |
+
+#### Feature 23 · Reserves panel on `/stats`
+| | |
+|---|---|
+| Does | Shows Cushn's money: seeded, still at risk in open markets (max payout), claimed back after settlement |
+| User can | See that Cushn can pay what it promises |
+| Needs | 14, 19 (reclaim) |
+| Test | Numbers match the database and the evidence export; internal wallets excluded as in D-6 |
+| Done when | Panel live on `/stats` with the devnet numbers |
+| Refs | F-21 |
 
 #### Feature 21 · Final end-to-end test, README, videos, submission
 | | |

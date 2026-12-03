@@ -3,7 +3,13 @@ import type { MarketAccount } from '@pm-amm/sdk';
 import { capitalPhi, phi, phiInv } from '@pm-amm/sdk/math';
 import { PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { BUY_GRACE_SECS, quoteBuyYesFromAccount, usdcForYes, validateCreateMarket } from './client';
+import {
+  BUY_GRACE_SECS,
+  parseReclaimLogs,
+  quoteBuyYesFromAccount,
+  usdcForYes,
+  validateCreateMarket,
+} from './client';
 import { clusterConfig, explorerTx } from './config';
 import { quoteSwap } from './helpers';
 
@@ -135,5 +141,21 @@ describe('marketState winner (bug 3: winningSide 0 = unresolved, 1 = YES, 2 = NO
       marketState(fakeMarket(0.1, 5_000, 3600, { resolved: true, winningSide: 2 }), NOW).winner,
     ).toBe('no');
     expect(marketState(fakeMarket(0.1, 5_000, 3600), NOW).winner).toBeNull();
+  });
+});
+
+describe('parseReclaimLogs', () => {
+  it('reads the USDC paid from claim_winnings (log seen on devnet, Dec 3)', () => {
+    expect(
+      parseReclaimLogs([
+        'Program log: Instruction: ClaimLpResiduals',
+        'Program log: Claimed: yes=221959661, no=522623426',
+        'Program log: Instruction: ClaimWinnings',
+        'Program log: Settled: 221959661 USDC paid, 522623426 losing burned, accounts closed',
+      ]),
+    ).toBe(221_959_661n);
+  });
+  it('is 0 when nothing was paid', () => {
+    expect(parseReclaimLogs(['Program log: Instruction: ClaimWinnings'])).toBe(0n);
   });
 });

@@ -448,6 +448,8 @@ create table markets (
   outcome      text check (outcome in ('yes','no')),
   create_tx    text unique not null,
   resolve_tx   text unique,
+  reclaim_tx   text unique,                          -- keeper claimed its leftover back (D-12)
+  reclaimed_usdc numeric(18,6),                      -- USDC that reclaim returned
   created_at   timestamptz not null default now(),
   unique (asset, direction, strike, end_ts)          -- no duplicate markets (D-1)
 );
@@ -714,8 +716,9 @@ stateDiagram-v2
   Live --> Expired: end_ts, no touch
   Touched --> Resolved_YES: after end_ts
   Expired --> Resolved_NO
-  Resolved_YES --> [*]: traders redeem 1:1
-  Resolved_NO --> [*]
+  Resolved_YES --> Reclaimed: keeper claims leftover (D-12)
+  Resolved_NO --> Reclaimed
+  Reclaimed --> [*]: traders redeem 1:1 at any time
 ```
 
 ---
@@ -966,6 +969,9 @@ Add a Phoenix adapter using `@ellipsis-labs/rise`. **Day 2 test:** read a wallet
 
 ### D-11 · Solflare wallet surface — APPROVED (Dec 1)
 "Open in Solflare" browse deeplink + Solflare/Phantom in-app browser as Design QA Must + Solflare notifications **if** access is granted (Telegram otherwise). No custom Solflare SDK needed (wallet adapter covers it). World: design input only (§13.8), no integration.
+
+### D-12 · Reclaim the seed after resolution — APPROVED (Dec 3)
+The keeper's seed is the money that pays winners; whatever is left in the pool after resolution belongs to the keeper as LP. pm-AMM refuses `withdraw_liquidity` once a market is resolved (`MarketAlreadyResolved`, checked by simulation on devnet), but allows `claim_lp_residuals` at any time. So after each market resolves, the resolver sends one transaction: `claim_lp_residuals` (pool's YES+NO to the keeper) + `claim_winnings` (winning side → USDC, rest burned). It is simulated first, so a failure costs nothing; at most 3 per tick; a failed or foreign market is logged once and retried after a restart. Stored as `markets.reclaim_tx` / `reclaimed_usdc` (migration 0005). Traders' tokens stay fully backed (devnet check, Dec 3: after the reclaim the touched market still held 522.62 USDC for 522.62 YES). Without this, every market's seed stays locked and the mainnet budget lasts only a few markets.
 
 ### D-9 · Postgres as index, chain as truth (ADR-005)
 Fast pages; rebuildable. Trade-off: migrations and a re-index script.

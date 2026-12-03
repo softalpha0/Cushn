@@ -55,7 +55,8 @@ Full requirements with acceptance criteria are in [04 SRS](#2-functional-require
 | Priority | Requirements |
 |---|---|
 | **Must** | F-01 connect + read positions · F-02 liq price, strike, size · F-03 quote · F-04 buy · F-05 get-or-create markets · F-13 market status · F-06 resolver · F-07 redeem · F-08 proof page · F-09 stats · F-12 cover length · F-16 kill switch · F-17 risk disclosure |
-| **Should** | F-10 coverage % · F-11 Telegram alerts · F-15 manual cover |
+| **Must** (added Dec 3) | F-19 reclaim seed after resolution |
+| **Should** | F-10 coverage % · F-11 Telegram alerts · F-15 manual cover · F-20 Blink (added Dec 3) · F-21 reserves panel (added Dec 3) |
 | **Could** | F-14 second DEX adapter |
 | **Won't (this hackathon)** | Custom Solana program · one-transaction "open perp + cover" · memecoin perps · native mobile app · cover under 5 minutes · covering positions held on EVM chains |
 
@@ -475,6 +476,9 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 | F-13 | *Merged into F-05 by TDD decision D-1 (Nov 17).* The builder shall show whether the chosen market already exists or will be opened, and its status while opening | Must | S-04 | UF-04 |
 | F-14 | The system shall support both Phoenix and Jupiter through the adapter interface (second venue may slip to roadmap if time runs out) | Should | S-03 | UF-01 |
 | F-18 | On mobile browsers outside a wallet, the landing page shall offer "Open in Solflare" (browse deeplink), and the connect sheet shall offer "Open in Phantom" and "Open in Solflare" when no wallet is found (added Dec 3) | Must | S-01, S-02 | UF-01 |
+| F-19 | After a market resolves, the system shall claim back Cushn's leftover liquidity to the keeper wallet automatically (added Dec 3, TDD D-12) | Must | — | — |
+| F-20 | A trader shall be able to buy cover from a Cushn link shared on X, Telegram or Discord, shown as a Solana Action (Blink) in their wallet, without opening the app (added Dec 3) | Should | — | UF-02 |
+| F-21 | The stats page shall show Cushn's reserves: money seeded, money that could still be paid out in open markets, and money claimed back (added Dec 3) | Should | S-10 | — |
 | F-15 | The user shall be able to buy cover without a detected position by entering asset, side, liquidation price and margin | Should | S-11 | UF-03 |
 | F-16 | An admin shall be able to pause new cover purchases in the app (kill switch) without affecting existing covers | Must | S-04 | — |
 | F-17 | The system shall show a risk disclosure and require acceptance before a wallet's first purchase | Must | S-05, S-13 | UF-02 |
