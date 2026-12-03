@@ -371,7 +371,9 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       return reply.code(result.status === 'ready' ? 200 : 202).send(result);
     } catch (err) {
       if (err instanceof KeeperError) {
-        const { cause: _cause, ...extra } = err.extra; // internal detail stays in the logs
+        const { cause, ...extra } = err.extra; // internal detail stays in the logs
+        if (err.httpStatus >= 500)
+          req.log.warn({ code: err.code, reason: err.message, cause }, 'market request refused');
         return sendError(reply, err.httpStatus, err.code, err.message, extra);
       }
       req.log.error(
