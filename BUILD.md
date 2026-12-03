@@ -374,6 +374,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 16 | ✅ Approved. From Benjamin's PC: Positions → "Cover manually" → SOL long, liq $67, margin $100 → builder ($67.00 strike) → opened a new 15 min market and bought a real devnet cover ($100.55 if hit, tx `4ZN6gnDQ…`). Empty, wrong-side, >50% and margin-range checks covered by 12 tests. The first Open market failed silently: keeper wallet below the $500 seed → bug 7 | `95ca99b` (review), `ea68a20` + approval commit |
 | Dec 3 | 18 | ✅ Approved. From Benjamin's PC: offline banner on Positions and the builder, "Open market" greyed out while offline and back on reconnect, Chrome's install icon shown. Lighthouse mobile on S-01 (production build, Incognito): first 83 → bug 8 fixed → **90 / 100 / 100 / 100**. Claude's iPhone SE pass: 8 screens, portrait + landscape, no overflow, no tap target < 44 px. **Moved to Feature 21 (needs the live site):** Lighthouse on S-04 (wallet-gated), install on the phone, Phantom + Solflare in-app browsers, main journey < 30 s on phone | `2f0d818` (review), `a3bb00c` + approval commit |
 | Dec 3 | 18 (follow-up) | ✅ Approved. Live site on Benjamin's iPhone: **Phantom in-app browser** connect → bought a real devnet cover ($100 if SOL hits $68, tx `5g7dv…xZdMd`); cover page, proof page and Explorer correct; the Render worker indexed it (covers 6 → 7) once bug 9 was fixed. Chrome on iPhone: "Open in Solflare" shown, Connect sheet says no wallet found. Added "Open in Phantom" / "Open in Solflare" to the Connect sheet on phone browsers with no wallet (Phantom deeplink checked on docs.phantom.com). **Solflare in-app browser** (same day, 11:02): connected, opened a new 1 h market (SOL below $57) and bought a real devnet cover ($100 if hit, paid $1.95 incl. $0.04 fee, tx `4pVE…4c`); 10:35 market correctly Expired. Still to check on the phone: the new Connect-sheet buttons on the live site (live deploy verified by Claude on an emulated iPhone) | `99b22f7` + this commit |
+| Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + this commit |
 
 ---
 
@@ -2265,3 +2266,44 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - iPhone Safari and Chrome can't connect a wallet directly (Apple doesn't allow it, and the Mobile Wallet Adapter is Android-only), so the Connect sheet sends iPhone users into a wallet's own browser instead.
 
 **11. Before demoing to judges.** Show the install icon and the offline banner (DevTools → Network → Offline) only if time allows. Before submission, re-run PageSpeed Insights on the live landing page and builder.
+
+---
+## Guide: Feature 19 (part 1) · Mainnet tools: limits, preflight, evidence
+
+**Approved:** Dec 3, 2026 (part 1 of Feature 19; the mainnet launch itself is still to come)
+
+**1. What was built.** Three command-line tools for the worker: `admin limits` (show or change the seed, markets per day and cover caps), `preflight` (a read-only readiness check) and `evidence` (an export of every market and cover with Solana Explorer links).
+
+**2. Why it's needed.** Mainnet needs smaller, decided numbers than devnet, a way to know the worker is really ready before real money is involved, and on-chain evidence for the judges (traction is the biggest bounty weight).
+
+**3. What happens when a user interacts.** Nothing changes for traders. Limits changed with `admin limits` reach the keeper and the buy route within ~30 s.
+
+**4. How it works behind the scenes.**
+- `admin limits seed=100 cap-short=25` updates only the named fields in the `config` table. Seed must be a positive amount with at most 6 decimals; the others must be positive whole numbers. Unknown names are refused.
+- `preflight` checks, in order: cluster, markets RPC, transaction history (bug 9), Pyth RPC, database, that the database belongs to this cluster, limits, kill switch, keeper switched on, keeper SOL ≥ 0.05, keeper USDC ≥ one seed. Each line is OK, WARN or FAIL; any FAIL ends with **NOT READY** and a non-zero exit (pnpm then prints a red `ERR_PNPM…` line; that is expected). It sends no transactions.
+- `evidence` writes `evidence/<cluster>-<date>/`: `summary.md`, `markets.csv`, `covers.csv`, `stats.json`. Totals exclude Cushn's own wallets (D-6). Markets touched with `dev-touch` are labelled "manual devnet test".
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/admin.ts` | `limits` (plus `pause` / `resume` / `status`) |
+| `apps/worker/src/preflight.ts` | Readiness check |
+| `apps/worker/src/evidence.ts` | Evidence export |
+| `apps/worker/src/feature19.test.ts` | 9 tests for the three tools |
+
+**6. Frontend ↔ backend.** None: CLI → Neon (and RPCs for preflight).
+
+**7. Services.** Neon, Helius (markets RPC), OrbitFlare (Pyth RPC).
+
+**8. Inputs and outputs.** Input: the command (and `name=value` pairs for limits). Output: printed limits; OK/WARN/FAIL lines; four evidence files.
+
+**9. Terms.**
+- **Preflight:** a checklist run before take-off.
+- **Evidence:** signatures anyone can check on Solana Explorer.
+
+**10. Limitations.**
+- All three need `DATABASE_URL` in `apps/worker/.env`, so they run from Benjamin's PC.
+- Preflight on Benjamin's PC (Dec 3) found a real problem: keeper USDC $498.54 against a $500 seed → no new devnet markets until it's topped up or the reclaim (Feature 19 part 2) returns old seeds.
+- The `pg` library prints an SSL warning with `sslmode=require`; harmless (`sslmode=verify-full` silences it).
+
+**11. Before demoing to judges.** Run `preflight` before going live on mainnet and before the demo; run `evidence` before submission and link `summary.md` from the README.
