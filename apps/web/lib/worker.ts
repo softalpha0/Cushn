@@ -89,6 +89,39 @@ export async function requestMarket(p: {
   });
 }
 
+/** Nonce → wallet signs "Cushn request: <nonce>" → the signed fields for a POST (TDD §15). */
+async function signedFields(wallet: string, signMessage: (m: Uint8Array) => Promise<Uint8Array>) {
+  const { nonce } = await call<{ nonce: string }>(`/auth/nonce?wallet=${wallet}`);
+  const signature = await signMessage(new TextEncoder().encode(`Cushn request: ${nonce}`));
+  return { wallet, nonce, signature: toBase64(signature) };
+}
+const postJson = <T>(path: string, body: object) =>
+  call<T>(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** Telegram alerts (Feature 20, S-12). */
+export const fetchAlertStatus = (wallet: string) =>
+  call<{ enabled: boolean; linked: boolean }>(`/alerts/status?wallet=${wallet}`);
+export async function telegramLink(
+  wallet: string,
+  signMessage: (m: Uint8Array) => Promise<Uint8Array>,
+): Promise<string> {
+  const r = await postJson<{ deepLink: string }>(
+    '/alerts/link-code',
+    await signedFields(wallet, signMessage),
+  );
+  return r.deepLink;
+}
+export async function telegramUnlink(
+  wallet: string,
+  signMessage: (m: Uint8Array) => Promise<Uint8Array>,
+): Promise<void> {
+  await postJson('/alerts/unlink', await signedFields(wallet, signMessage));
+}
+
 /** GET /covers?wallet= (one entry per market; raw 6-dp amounts as strings). */
 export interface CoverView {
   market: {

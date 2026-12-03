@@ -2,6 +2,7 @@ import { ASSETS, COVER_LENGTHS, type Asset } from 'core';
 import { schema } from 'db';
 import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import type { Alerts } from './alerts';
 import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
 import { Keeper, KeeperError, formatStrike, parseMarketRequest } from './keeper';
 import { MAX_AGE_SECS } from './prices-pyth';
@@ -28,6 +29,8 @@ export interface ServerDeps {
   keeper?: Keeper;
   /** Injectable clock for tests. */
   nowMs?: () => number;
+  /** Telegram alerts (Feature 20). Without it, alert routes answer 503 / enabled: false. */
+  alerts?: Alerts;
   /** The resolver's live price source, for the proof rule when there is no touch proof. */
   priceSource?: 'pyth' | 'pyth-history' | 'pyth-onchain';
 }
@@ -346,6 +349,71 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       })),
       updatedAt: Math.floor(now() / 1000),
     });
+  });
+
+  // Telegram alerts (Feature 20, DESIGN S-12). Linking and unlinking are signed like
+  // /markets/request, so nobody can link or unlink someone else's wallet (TDD §15).
+  app.get<{ Querystring: { wallet?: string } }>('/alerts/status', async (req, reply) => {
+    const wait = getLimit.hit(req.ip);
+    if (wait) return limited(reply, wait);
+    if (!isWallet(req.query.wallet))
+      return sendError(reply, 400, 'BAD_WALLET', 'Not a Solana address');
+    const enabled = deps.alerts?.enabled ?? false;
+    const linked = enabled ? await deps.alerts!.isLinked(req.query.wallet) : false;
+    return reply.header('cache-control', 'no-store').send({ enabled, linked });
+  });
+
+  /** Signature + rate-limit gate shared by the signed alert routes. Returns the wallet or null. */
+  const signedWallet = (req: { ip: string; body: unknown }, reply: FastifyReply) => {
+    const ipWait = postIpLimit.hit(req.ip);
+    if (ipWait) return (void limited(reply, ipWait), null);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+      string,
+      unknown
+    >;
+    const { wallet, nonce, signature } = body;
+    if (!isWallet(wallet))
+      return (void sendError(reply, 400, 'BAD_WALLET', 'Not a Solana address'), null);
+    if (
+      typeof nonce !== 'string' ||
+      typeof signature !== 'string' ||
+      !verifySignature(wallet, requestMessage(nonce), signature) ||
+      !nonces.consume(wallet, nonce)
+    )
+      return (
+        void sendError(reply, 401, 'BAD_SIGNATURE', 'Signature or code is invalid or expired'),
+        null
+      );
+    const walletWait = walletLimit.hit(`alerts:${wallet}`);
+    if (walletWait) return (void limited(reply, walletWait), null);
+    return wallet;
+  };
+
+  app.post<{ Body: Record<string, unknown> }>('/alerts/link-code', async (req, reply) => {
+    if (!deps.alerts?.enabled)
+      return sendError(reply, 503, 'ALERTS_UNAVAILABLE', 'Telegram alerts are not available');
+    const wallet = signedWallet(req, reply);
+    if (!wallet) return reply;
+    try {
+      return reply
+        .header('cache-control', 'no-store')
+        .send({ deepLink: await deps.alerts.deepLink(wallet) });
+    } catch (err) {
+      req.log.error(
+        { error: err instanceof Error ? err.message : String(err) },
+        'link code failed',
+      );
+      return sendError(reply, 503, 'ALERTS_UNAVAILABLE', 'Telegram alerts are not available');
+    }
+  });
+
+  app.post<{ Body: Record<string, unknown> }>('/alerts/unlink', async (req, reply) => {
+    if (!deps.alerts?.enabled)
+      return sendError(reply, 503, 'ALERTS_UNAVAILABLE', 'Telegram alerts are not available');
+    const wallet = signedWallet(req, reply);
+    if (!wallet) return reply;
+    await deps.alerts.unlink(wallet);
+    return reply.send({ linked: false });
   });
 
   app.post<{ Body: Record<string, unknown> }>('/markets/request', async (req, reply) => {

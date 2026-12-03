@@ -392,3 +392,70 @@ describe('reclaim leftover after resolution (Feature 19)', () => {
     ).toBeNull();
   });
 });
+
+describe('alert events (Feature 20)', () => {
+  const withAlerts = (f: PriceFeed, c: ResolverChain | null = chain().c) => {
+    const events: string[] = [];
+    const r = new Resolver({
+      db,
+      chain: c,
+      feed: f,
+      cluster: 'mainnet-beta',
+      nowMs: () => clock * 1000,
+      onAlert: (e) => events.push(e.kind),
+    });
+    return { r, events };
+  };
+
+  it('touched once when the price touches, then ready when it settles YES', async () => {
+    const f = feed();
+    const { r, events } = withAlerts(f);
+    await r.start();
+    await f.push(upd('143.00'));
+    await f.push(upd('142.00'));
+    await r.tick();
+    expect(events).toEqual(['touched']);
+    clock = END + 5;
+    await r.tick();
+    expect(events).toEqual(['touched', 'ready']);
+  });
+
+  it('a touch written by dev-touch (outside the resolver) still alerts on the next refresh', async () => {
+    const { r, events } = withAlerts(feed());
+    await r.refresh();
+    await db
+      .update(schema.markets)
+      .set({ status: 'touched' })
+      .where(eq(schema.markets.pubkey, 'MktDown'));
+    await r.refresh();
+    await r.refresh();
+    expect(events).toEqual(['touched']);
+  });
+
+  it('"ending soon" only for covers of 24 h or more, in their last hour', async () => {
+    const long = T0 + 7 * 24 * 3600;
+    await db.insert(schema.markets).values({
+      pubkey: 'MktLong',
+      marketId: 2n,
+      asset: 'SOL',
+      direction: 'down',
+      strike: '120',
+      endTs: new Date(long * 1000),
+      seedUsdc: '500',
+      status: 'live',
+      createTx: 'c2',
+      createdAt: new Date(T0 * 1000),
+    });
+    const f = feed();
+    const { r, events } = withAlerts(f, null);
+    await r.start();
+    clock = long - 2 * 3600;
+    await f.push(upd('150.00'));
+    await r.tick();
+    expect(events).toEqual([]); // 2 h left
+    clock = long - 1800;
+    await f.push(upd('150.00'));
+    await r.tick();
+    expect(events).toEqual(['endingSoon']); // the 1 h market (MktDown) never warns
+  });
+});

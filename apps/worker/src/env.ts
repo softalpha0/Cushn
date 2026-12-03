@@ -18,6 +18,10 @@ export interface WorkerEnv {
   pythHermesUrl: string;
   /** Solana mainnet RPC for reading Pyth price accounts (Q-16 B). Pyth prices live on mainnet. */
   pythRpcUrl: string;
+  /** Telegram bot token (Feature 20). Unset → alerts off. Secret: never logged. */
+  telegramBotToken: string | null;
+  /** The web app's public address, for links in alerts (defaults to the first allowed origin). */
+  appUrl: string;
 }
 
 export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
@@ -28,15 +32,21 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
     throw new Error(`MARKETS_CLUSTER must be devnet or mainnet-beta`);
   const rpcUrl = env.RPC_URL || (cluster === 'devnet' ? 'https://api.devnet.solana.com' : '');
   if (!rpcUrl) throw new Error('RPC_URL is required on mainnet');
+  const allowedOrigins = (env.ALLOWED_ORIGINS ?? 'http://localhost:3000')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return {
     port: Number(env.PORT ?? 4000),
     databaseUrl,
     cluster,
     rpcUrl,
-    allowedOrigins: (env.ALLOWED_ORIGINS ?? 'http://localhost:3000')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    allowedOrigins,
+    telegramBotToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
+    appUrl: (env.PUBLIC_APP_URL?.trim() || allowedOrigins[0] || 'http://localhost:3000').replace(
+      /\/$/,
+      '',
+    ),
     authorityKeypair: readAuthority(env, cluster),
     pythApiKey: env.PYTH_API_KEY?.trim() || null,
     pythHermesUrl: env.PYTH_HERMES_URL?.trim() || 'https://pyth.dourolabs.app/hermes',

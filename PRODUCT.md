@@ -471,7 +471,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 | F-08 | The system shall publish a proof page for every resolved market | Must | S-09 | UF-08 |
 | F-09 | The system shall publish live stats: unique users, covers, volume, fees, payouts | Must | S-10, S-01 | UF-08 |
 | F-10 | The user shall choose coverage of 50%, 75% or 100% of margin | Should | S-04 | UF-02 |
-| F-11 | The user shall receive alerts on touch, resolution and expiry — via Solflare wallet notifications if access is granted, otherwise by linking Telegram | Should | S-12 | UF-05 |
+| F-11 | The user shall receive alerts on touch, resolution and expiry — via Solflare wallet notifications if access is granted, otherwise by linking Telegram (Dec 3: Telegram, bot @cushn_bot; no Solflare access) | Should | S-12 | UF-05 |
 | F-12 | The user shall choose a cover length from the menu in BR-05 | Must | S-04 | UF-02 |
 | F-13 | *Merged into F-05 by TDD decision D-1 (Nov 17).* The builder shall show whether the chosen market already exists or will be opened, and its status while opening | Must | S-04 | UF-04 |
 | F-14 | The system shall support both Phoenix and Jupiter through the adapter interface (second venue may slip to roadmap if time runs out) | Should | S-03 | UF-01 |

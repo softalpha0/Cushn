@@ -1,4 +1,5 @@
 import { createDb, runMigrations } from 'db';
+import { Alerts, telegramApi } from './alerts';
 import { loadKeypair, pmAmmChain, pmAmmResolverChain, solanaIndexerChain } from './chain';
 import { readEnv } from './env';
 import { Indexer } from './indexer';
@@ -57,8 +58,16 @@ async function main() {
         },
         logProxy,
       );
+  // Telegram alerts (Feature 20): on only when TELEGRAM_BOT_TOKEN is set.
+  const alerts = new Alerts({
+    db,
+    telegram: env.telegramBotToken ? telegramApi(env.telegramBotToken) : null,
+    appUrl: env.appUrl,
+    log: logProxy,
+  });
   const resolver = new Resolver({
     db,
+    onAlert: (e) => void alerts.notify(e).catch(() => undefined),
     chain: authority
       ? pmAmmResolverChain({ cluster: env.cluster, rpcUrl: env.rpcUrl, authority })
       : null,
@@ -77,6 +86,7 @@ async function main() {
     lastPythTs: () => resolver.status().lastPriceTs,
     resolverStatus: () => resolver.status(),
     priceSource: feed.source,
+    alerts,
   });
   log = app.log;
   app.log.info(
@@ -86,6 +96,7 @@ async function main() {
       clusterDefaultsApplied: defaultsApplied,
       keeper: chain ? { authority: chain.authority } : 'disabled (no AUTHORITY_KEYPAIR)',
       resolverPrices: feed.source,
+      telegramAlerts: alerts.enabled ? 'on' : 'off (no TELEGRAM_BOT_TOKEN)',
     },
     'worker starting',
   ); // never log secrets
@@ -111,6 +122,9 @@ async function main() {
   await resolver.start();
   const resolveTimer = setInterval(() => void resolver.tick().catch(() => undefined), 10_000);
 
+  // Telegram bot (Feature 20): long-polls for /start <code> and /stop.
+  void alerts.run();
+
   // Housekeeping every 60 s (TDD §10): authority balance check (low → refuse new markets, log error).
   const housekeeping = async () => {
     try {
@@ -132,6 +146,7 @@ async function main() {
     clearInterval(nightlyTimer);
     clearInterval(resolveTimer);
     resolver.stop();
+    alerts.stop();
     await app.close();
     await pool.end();
     process.exit(0);

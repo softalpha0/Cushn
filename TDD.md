@@ -548,7 +548,9 @@ Base URL: `WORKER_URL` (e.g. `https://cushn-worker.up.railway.app`). JSON only. 
 | `GET /covers?wallet=` | A wallet's covers | None (public on-chain data) | `wallet` | `[{ market:{pubkey,asset,direction,strike,endTs,status,outcome}, status, tokensRaw, costRaw, feeRaw, buys:[{tx,tokensRaw,costRaw,at}] }]`, one entry per market, newest first; `status` ∈ live · touched · resolving · ready · redeemed · expired (built Feature 11) | 400 |
 | `GET /stats` | Traction | None | — | `{ users, covers, volumeRaw, feesRaw, payoutsRaw, recent:[{pubkey,asset,direction,strike,endTs,outcome}], updatedAt }` (built Feature 14; amounts as 6-dp strings; real traders only, D-6) | — |
 | `GET /auth/nonce?wallet=` | One-time nonce to sign | None | `wallet` | `{ nonce, expiresAt }` | 400 |
-| `POST /alerts/link-code` | Telegram deep-link code | Wallet signature | `{ wallet, nonce, signature }` | `{ deepLink }` | 401, 429 |
+| `POST /alerts/link-code` | Telegram deep-link code | Wallet signature | `{ wallet, nonce, signature }` | `{ deepLink }` (`https://t.me/<bot>?start=<one-time code>`, valid 10 min; built Feature 20) | 401, 429, 503 `ALERTS_UNAVAILABLE` |
+| `GET /alerts/status?wallet=` | Is this wallet linked (added Feature 20) | None | `wallet` | `{ enabled, linked }` | 400 |
+| `POST /alerts/unlink` | Turn alerts off (added Feature 20) | Wallet signature | `{ wallet, nonce, signature }` | `{ linked: false }` | 401, 429, 503 |
 
 Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus 10/min per IP.
 
@@ -618,6 +620,8 @@ Rate limits: 60 req/min per IP on GETs; `POST` routes 1 per 30 s per wallet plus
 
 ### 13.5 Telegram
 Bot token in worker env; users link via deep link with a one-time code (§15). Failure = alerts skipped, logged. **Fallback** if Solflare notifications aren't available.
+
+**Built Feature 20 (Dec 3), Telegram only** (no Solflare notifications access, Q-14). Bot **@cushn_bot**. The worker long-polls `getUpdates` (no webhook, so nothing to expose on Render): `/start <code>` links the wallet the code was issued to (one-time, 10 min, in memory), `/stop` unlinks. Events: touched (resolver, including touches written by `dev-touch`, seen on the next 10 s refresh), settled YES ("ready"), settled NO ("expired"), and "ending soon" (covers of 24 h or more, in the last hour, untouched, once per market per worker run). Sent to linked wallets holding non-internal covers in that market, with their total payout; texts from DESIGN Part E §7. Each send is tried 3 times, then dropped and logged. The token is never logged; Telegram errors are logged without the URL.
 
 ### 13.6 Solflare (judging partner — wallet surface)
 | | |
@@ -850,7 +854,8 @@ DATABASE_URL=
 AUTHORITY_KEYPAIR=            # keypair JSON ("[1,2,...]", how it's pasted into Render) or a file path; never committed. Unset → keeper off
 ALLOW_MAINNET_KEEPER=         # must be "yes" before the keeper creates markets on mainnet (real money; Feature 19 only)
 INTERNAL_WALLETS=             # comma-separated pubkeys excluded from stats
-TELEGRAM_BOT_TOKEN=
+TELEGRAM_BOT_TOKEN=           # Feature 20: bot token from @BotFather (secret). Unset → alerts off. Set it in ONE place only (Render): two workers polling the same bot make Telegram refuse one (409)
+PUBLIC_APP_URL=               # web app address for links in alerts (default: first ALLOWED_ORIGINS entry)
 PYTH_HERMES_URL=
 ```
 

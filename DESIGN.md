@@ -748,10 +748,13 @@ Current price shown under the asset chips. Validation runs on blur and on submit
 
 | Row | Control | Does | Processing | Success | Failure |
 |---|---|---|---|---|---|
-| Telegram alerts | `settings.linkTelegram` / `settings.unlinkTelegram` | Sign message → `POST /alerts/link-code` → opens Telegram deep link | Button loading | `settings.linked` | E-01 / E-12 / `error.generic` |
+| Telegram alerts | `settings.linkTelegram` / `settings.unlinkTelegram` | Sign message → `POST /alerts/link-code` → opens Telegram deep link; unlink signs → `POST /alerts/unlink` | Button loading; `settings.waiting` while in Telegram (status re-checked every 3 s) | `settings.linked` / `settings.unlinked` | E-01 / E-12 / `error.generic`; `settings.unavailable` when the worker has no bot |
 | Slippage | C-02 chips 0.5% · 1% · 3% | Saves to browser (DS-5) | — | Toast `toast.saved` | — |
 | Theme | Shows "Dark" (light later) | — | — | — | — |
 | Clear saved choices | `settings.clearLocal` | Clears DS-5 (disclosure, builder memory) | — | Toast | — |
+| How it works | `settings.howItWorks` | Link to S-13 | — | — | — |
+
+**Built Feature 20 (Dec 3):** the Telegram row and the How it works link. Slippage, theme and clear-saved-choices rows are not built yet (Benjamin, Dec 3: leave them out for now).
 
 ---
 
@@ -1176,6 +1179,12 @@ interface Quote {
 | `settings.linkTelegram` | Get Telegram alerts |
 | `settings.unlinkTelegram` | Turn off Telegram alerts |
 | `settings.linked` | Telegram alerts are on. |
+| `settings.telegramTitle` | Telegram alerts |
+| `settings.telegramHint` | Get a message when your cover's price is touched and when it settles. |
+| `settings.waiting` | Tap Start in Telegram, then come back here. |
+| `settings.unlinked` | Telegram alerts are off. |
+| `settings.unavailable` | Telegram alerts aren't available right now. |
+| `settings.howItWorks` | How Cushn works and the risks |
 | `settings.slippage` | Price tolerance |
 | `settings.clearLocal` | Clear saved choices on this device |
 | `howItWorks.title` | How Cushn works |

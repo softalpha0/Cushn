@@ -74,7 +74,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
 | 18 | PWA + mobile polish pass | Must | 1–14 | ✅ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
-| 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ⬜ |
+| 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | 🔄 |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ⬜ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |

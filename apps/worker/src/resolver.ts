@@ -1,6 +1,7 @@
 import type { Asset } from 'core';
 import { schema } from 'db';
 import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import type { AlertEvent } from './alerts';
 import { MAX_AGE_SECS, PRICE_DECIMALS, type PriceFeed, type PriceUpdate } from './prices-pyth';
 
 /**
@@ -43,6 +44,8 @@ export interface ResolverDeps {
   /** Mainnet refuses to resolve NO without a backfillable (Pyth) feed. */
   cluster: 'devnet' | 'mainnet-beta';
   nowMs?: () => number;
+  /** Feature 20: touch / settle / ending-soon events for Telegram alerts (fire and forget). */
+  onAlert?: (e: AlertEvent) => void;
   log?: { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
 }
 
@@ -74,6 +77,7 @@ export class Resolver {
   private readonly coverage = new Map<Asset, { from: number; last: number }>();
   private readonly backfilledTo = new Map<number, number>();
   private readonly lastPublish = new Map<Asset, number>();
+  private readonly lastPrice = new Map<Asset, number>();
   private stopFeed: (() => void) | null = null;
   private ticking = false;
   /** Markets whose reclaim failed this run: logged once, retried after a restart. */
@@ -104,16 +108,22 @@ export class Resolver {
 
   /** Unresolved markets (cached; refreshed every few seconds). */
   async refresh() {
+    const before = new Map(this.markets.map((m) => [m.id, m.status]));
     this.markets = (await this.d.db
       .select()
       .from(schema.markets)
       .where(isNull(schema.markets.outcome))) as Market[];
+    // A touch recorded outside this process (dev-touch, devnet test tool) still gets its alert.
+    for (const m of this.markets)
+      if (before.get(m.id) === 'live' && m.status === 'touched')
+        this.d.onAlert?.({ kind: 'touched', market: m });
   }
 
   async onUpdate(u: PriceUpdate) {
     const now = this.nowSecs();
     if (now - u.publishTime > MAX_AGE_SECS[u.source]) return; // stale (BR-10)
     this.lastPublish.set(u.asset, u.publishTime);
+    this.lastPrice.set(u.asset, Number(u.price) / 10 ** PRICE_DECIMALS);
     const cov = this.coverage.get(u.asset);
     if (!cov || now - cov.last > GAP_SECS)
       this.coverage.set(u.asset, { from: u.publishTime, last: now });
@@ -145,6 +155,7 @@ export class Resolver {
       .set({ status: 'touched' })
       .where(and(eq(schema.markets.id, m.id), eq(schema.markets.status, 'live')));
     m.status = 'touched';
+    if (rows.length > 0) this.d.onAlert?.({ kind: 'touched', market: m });
     if (rows.length > 0)
       this.d.log?.info(
         {
@@ -205,6 +216,7 @@ export class Resolver {
       const now = this.nowSecs();
       for (const m of this.markets) {
         const end = Math.floor(m.endTs.getTime() / 1000);
+        this.maybeEndingSoon(m, end, now);
         if (end > now) continue;
         try {
           await this.settle(m, now);
@@ -250,6 +262,7 @@ export class Resolver {
       .update(schema.markets)
       .set({ status: 'resolved', outcome: side, ...(resolveTx ? { resolveTx } : {}) })
       .where(eq(schema.markets.id, m.id));
+    this.d.onAlert?.({ kind: side === 'yes' ? 'ready' : 'expired', market: m });
     this.d.log?.info(
       {
         market: m.pubkey,
@@ -259,6 +272,15 @@ export class Resolver {
       },
       'market resolved',
     );
+  }
+
+  /** DESIGN §7 "ending soon": covers of 24 h or more, in their last hour, not yet touched. */
+  private maybeEndingSoon(m: Market, end: number, now: number) {
+    const start = Math.floor(m.createdAt.getTime() / 1000);
+    const price = this.lastPrice.get(m.asset);
+    if (m.status !== 'live' || price === undefined) return;
+    if (end - start < 24 * 3600 || end <= now || end - now > 3600) return;
+    this.d.onAlert?.({ kind: 'endingSoon', market: m, price });
   }
 
   /**
