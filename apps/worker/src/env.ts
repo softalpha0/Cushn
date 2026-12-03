@@ -43,10 +43,7 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
     rpcUrl,
     allowedOrigins,
     telegramBotToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
-    appUrl: (env.PUBLIC_APP_URL?.trim() || allowedOrigins[0] || 'http://localhost:3000').replace(
-      /\/$/,
-      '',
-    ),
+    appUrl: publicAppUrl(env.PUBLIC_APP_URL, allowedOrigins),
     authorityKeypair: readAuthority(env, cluster),
     pythApiKey: env.PYTH_API_KEY?.trim() || null,
     pythHermesUrl: env.PYTH_HERMES_URL?.trim() || 'https://pyth.dourolabs.app/hermes',
@@ -62,6 +59,19 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): WorkerEnv {
         .filter(Boolean),
     ),
   };
+}
+
+/**
+ * Links in Telegram alerts (Feature 20). PUBLIC_APP_URL if set, else the first allowed origin that
+ * isn't localhost (bug 10: Render's list starts with localhost, so alerts linked to localhost:3000).
+ */
+export function publicAppUrl(explicit: string | undefined, origins: string[]): string {
+  const pick =
+    explicit?.trim() ||
+    origins.find((o) => !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(o)) ||
+    origins[0] ||
+    'http://localhost:3000';
+  return pick.replace(/\/$/, '');
 }
 
 /**

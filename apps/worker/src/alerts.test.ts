@@ -12,6 +12,7 @@ import {
   type Telegram,
 } from './alerts';
 import { requestMessage } from './auth';
+import { publicAppUrl } from './env';
 import { buildServer } from './server';
 import { walletSign } from './test-helpers';
 
@@ -259,5 +260,15 @@ describe('alert routes (TDD §12, signed like /markets/request)', () => {
     });
     expect(res.statusCode).toBe(503);
     expect(res.json().error.code).toBe('ALERTS_UNAVAILABLE');
+  });
+});
+
+describe('links in alerts point at the live app (bug 10)', () => {
+  it('skips localhost in ALLOWED_ORIGINS; PUBLIC_APP_URL wins; trailing slash dropped', () => {
+    const origins = ['http://localhost:3000', 'https://cushn-web-6euh.vercel.app/'];
+    expect(publicAppUrl(undefined, origins)).toBe('https://cushn-web-6euh.vercel.app');
+    expect(publicAppUrl('https://cushn.xyz/', origins)).toBe('https://cushn.xyz');
+    expect(publicAppUrl(undefined, ['http://localhost:3000'])).toBe('http://localhost:3000');
+    expect(publicAppUrl(undefined, [])).toBe('http://localhost:3000');
   });
 });

@@ -855,7 +855,7 @@ AUTHORITY_KEYPAIR=            # keypair JSON ("[1,2,...]", how it's pasted into 
 ALLOW_MAINNET_KEEPER=         # must be "yes" before the keeper creates markets on mainnet (real money; Feature 19 only)
 INTERNAL_WALLETS=             # comma-separated pubkeys excluded from stats
 TELEGRAM_BOT_TOKEN=           # Feature 20: bot token from @BotFather (secret). Unset → alerts off. Set it in ONE place only (Render): two workers polling the same bot make Telegram refuse one (409)
-PUBLIC_APP_URL=               # web app address for links in alerts (default: first ALLOWED_ORIGINS entry)
+PUBLIC_APP_URL=               # web app address for links in alerts (default: first ALLOWED_ORIGINS entry that isn't localhost; bug 10)
 PYTH_HERMES_URL=
 ```
 
