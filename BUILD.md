@@ -67,9 +67,9 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 10 | Buy flow + risk disclosure + tx status | Must | 9 | ✅ |
 | 11 | Indexer + My covers + Cover detail | Must | 7, 10 | ✅ |
 | 12 | Resolver + proof page | Must | 8, 11 | ✅ |
-| 13 | Redeem | Must | 12 | 🟦 |
-| 14 | Stats page + live stats on landing | Must | 11 | 🟦 |
-| 15 | Kill switch | Must | 7, 9 | 🟦 |
+| 13 | Redeem | Must | 12 | ✅ |
+| 14 | Stats page + live stats on landing | Must | 11 | ✅ |
+| 15 | Kill switch | Must | 7, 9 | ✅ |
 | 16 | Manual cover | Should | 9 | ⬜ |
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
 | 18 | PWA + mobile polish pass | Must | 1–14 | ⬜ |
@@ -368,6 +368,9 @@ A feature is ✅ only when all of these are true:
 | Dec 2 | 10 | ✅ Approved. First real devnet cover bought from Benjamin's PC: disclosure tick → wallet sign → "You're covered" (tx `ozCrF689…`, success, Cushn earned its 1% creator fee). That buy got 99.85 of 100 YES → bug 1 fixed (`43b494c`) and checked on the live market (old 99.16 vs new 100.00 YES after 60 s); a second hand-made buy with the fix was not reported. AC-18, E-01/E-02/E-04/E-05 and double-tap covered by tests | `efe6628` (review), `ebdf268`, `43b494c` + approval commit |
 | Dec 2 | 11 | ✅ Approved. My covers listed the real devnet cover from the chain (99.85 YES, Resolving); a new buy after the bug 1 fix showed 101.06 = $101.06 (never below the promise) with countdown and buy link; worker restart → no duplicates. Bug 2 (out-of-order RPC batch) fixed before review; nav highlight bug found from screenshots and fixed (`66ea390` broke 4 tests, fixed in `4eea347`) | `fcf631f` (review), `66ea390`, `4eea347` + approval commit |
 | Dec 2 | 12 | ✅ Approved. Resolver on Benjamin's PC settled his 3 ended devnet markets NO on-chain within ~20 s of start (e.g. tx `4jgSJUXJ…`, ResolveMarket success). Q-16 changed A → B (Pyth keys paid-only): prices from Pyth's on-chain accounts, freshest of 8 shards; live BTC touch at $59,365.85 ± $32.44. Bug 3 found from that tx and fixed (`d9ca6d3`) | `c2b012d` (review), `bdee678`, `d9ca6d3` + approval commit |
+| Dec 3 | 13 | ✅ Approved. Real win on devnet from Benjamin's PC: bought $102.44 cover on `HqLqtrRS…` (SOL below $66, 5 min), `dev-touch` → Touched, resolver settled YES at the end, Redeem → "$102.44 USDC is in your wallet."; Covers → Redeemed. First attempt missed its market's end (a `dev-touch` DB error, then the market resolved NO correctly); bugs 4–6 fixed along the way | `7f39ee7` (review), `6cb980f`, `f3d55a6` + approval commit |
+| Dec 3 | 14 | ✅ Approved. `/stats` and landing matched the worker's raw `/stats` (1 trader, 2 covers, $0 paid) and after the win showed 4 covers, $8.00 volume, $0.16 fees, **$102.44 paid out**, "Touched · paid" linking to its proof. AC-11 totals covered by tests | `cdd2409` (review) + approval commit |
+| Dec 3 | 15 | ✅ Approved with 13–14. Pause/resume, banner, refused buys/markets, redeem still allowed and fail-closed behaviour covered by automated tests; Benjamin did not hand-run the pause/resume steps (re-check during Feature 21's end-to-end test) | `e9d65a4` (review) + approval commit |
 
 ---
 
@@ -986,6 +989,9 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | 1 | Dec 2 | 10 | First real buy delivered 99.85 YES for a "$100 if hit" cover (tx `ozCrF689…`) | pm-AMM liquidity decays over time; the quote priced the input for "now" and the buy landed seconds later, within the old 1% token slippage | this commit (quote for now + 60 s; minimum = full token count) | ✅ Dec 2 (with Feature 10) |
 | 2 | Dec 2 | 11 | Full re-index saved Benjamin's buy a second time under the market's create tx (found by Claude before review) | Batched `getParsedTransactions` answers came back in a different order; the indexer paired results by position | `fcf631f` (use each tx's own signature) | ✅ Dec 2 (with Feature 11) |
 | 3 | Dec 2 | 12 | Resolver read an already-resolved market's result with the wrong encoding (would record a YES market as NO after a crash); found by Claude checking Benjamin's first real resolve tx | Guessed pm-AMM `winningSide` as 0 = YES / 1 = NO; the chain uses 0 = unresolved, 1 = YES, 2 = NO (already in our helpers) | this commit (use the shared `marketState` helper + test) | ✅ Dec 2 (with Feature 12) |
+| 4 | Dec 3 | 13 | `dev-touch` failed with only "Failed query: select … from markets", hiding the reason | The CLI tools printed only Drizzle's wrapper message, not its `cause` | `6cb980f` (print the full cause chain in `dev-touch`, `admin`, `reindex` + test) | ✅ Dec 3 (with Feature 13) |
+| 5 | Dec 3 | 12 | Proof page for a NO result said "age ≤ 10 s" though the worker resolves with on-chain prices (90 s) | Without a touch proof, `/proof` fell back to the Hermes rule instead of the worker's live price source | `f3d55a6` (rule follows the resolver's source + test) | ✅ Dec 3 (with Feature 13) |
+| 6 | Dec 3 | 9 | After a failed "Open market" (worker down), the builder said "These open markets are close to it:" and listed nothing | E-09 copy assumed at least one nearby market | this commit (new `error.E-09none` copy when none are near) | ✅ Dec 3 (with Feature 13) |
 
 ---
 
@@ -2034,3 +2040,127 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Both the local worker and Render may run the resolver against the same DB: safe (idempotent), but use one in production.
 
 **11. Before demoing to judges.** Open a resolved market's proof page in a private window: point at the Pyth account link (mainnet) and the resolve transaction (devnet), both verifiable without trusting Cushn.
+
+---
+## Guide: Feature 13 · Redeem
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** A "Redeem $X" button on winning covers (S-08 and the Covers list), the `/api/redeem-tx` route that builds the claim transaction, the indexer step that marks covers Redeemed, and a devnet-only test tool, `dev-touch`.
+
+**2. Why it's needed.** A cover is only worth something if the winner can actually collect. Redeem turns winning YES tokens into USDC in the trader's own wallet (BR-02: Cushn never holds trader funds).
+
+**3. What happens when a user interacts.** After a touched market settles YES, the cover shows **Ready**. The trader taps **Redeem $X**, signs once, and sees "$X USDC is in your wallet." with "View proof". The cover moves to **Past → Redeemed**. Lost covers have no button.
+
+**4. How it works behind the scenes.**
+- The web route reads the market on-chain, checks it resolved YES and the wallet holds YES tokens, then builds pm-AMM's ClaimWinnings transaction for the wallet to sign (errors: `NOT_RESOLVED`, `NOT_A_WIN`, `NOTHING_TO_REDEEM`).
+- The app sends the signed transaction to devnet and waits for confirmation (same status screen as buying).
+- The indexer sees the claim (USDC up, YES burned) and marks all that wallet's covers in that market `redeemed`, saving the claim tx.
+- The kill switch never blocks redeem.
+- `pnpm --filter worker dev-touch <market>` marks a live **devnet** market touched with a proof labelled "Manual devnet test", so a win can be tested without waiting for a real price move. It refuses to run on mainnet.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/app/api/redeem-tx/route.ts` | Builds the claim transaction |
+| `apps/web/components/covers/RedeemButton.tsx` | Button + status screen |
+| `packages/pm-amm-client/src/client.ts` | `buildRedeemTx` |
+| `apps/worker/src/indexer.ts` | `redeemFromBalances`, marks covers redeemed |
+| `apps/worker/src/dev-touch.ts` | Devnet-only test tool |
+
+**6. Frontend ↔ backend.** Browser → `/api/redeem-tx` (Next.js server) → wallet signs → devnet. The worker's indexer then updates `/covers`.
+
+**7. Services.** Solana devnet (pm-AMM), Neon.
+
+**8. Inputs and outputs.** Input: market + wallet. Output: a signed claim transaction; USDC in the wallet; cover status Redeemed.
+
+**9. Terms.**
+- **Redeem / claim:** swap winning YES tokens for USDC, 1 token = $1.
+- **Indexer:** worker job that reads the chain and updates the database.
+
+**10. Limitations.**
+- Redeem only works after the market settles (up to ~10 s after its end, longer if the worker is down).
+- `dev-touch` proofs are not real price touches; they only exist on devnet and are labelled.
+
+**11. Before demoing to judges.** Buy a 5 min cover, run `dev-touch`, and redeem on camera. Then open the proof page: it says "Manual devnet test", so be upfront that the touch was simulated and the payout is real on-chain.
+
+---
+## Guide: Feature 14 · Stats page + live stats on landing
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** A public `/stats` page (S-10) and live stat tiles + "Latest results" on the landing page (S-01), from the worker's `GET /stats`.
+
+**2. Why it's needed.** Judges and users can see real usage without a wallet (DP-7). It replaces the placeholder zeros from Feature 1.
+
+**3. What happens when a user interacts.** Anyone opens `/stats` (no wallet): traders, covers, volume, fees, paid out, and recent results that link to their proof pages. The landing page shows the same numbers.
+
+**4. How it works behind the scenes.**
+- The database view `stats` (migration `0004_stats_payouts.sql`) totals real covers only: wallets flagged internal (Cushn's keeper/authority) are excluded (D-6).
+- "Paid out" = real traders' tokens in markets that resolved YES (1 token = $1).
+- `/stats` adds the 5 latest resolved markets and is cached for a few seconds.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `packages/db/migrations/0004_stats_payouts.sql` | Stats view |
+| `apps/worker/src/server.ts` | `GET /stats` |
+| `apps/web/components/stats/StatsScreen.tsx` · `app/(app)/stats/page.tsx` | S-10 |
+| `apps/web/components/landing/StatTiles.tsx` · `RecentResults.tsx` | Landing numbers |
+
+**6. Frontend ↔ backend.** Browser → worker `/stats` → Neon.
+
+**7. Services.** Neon, worker (Render / local).
+
+**8. Inputs and outputs.** Input: covers and markets in the database. Output: totals and recent results.
+
+**9. Terms.**
+- **Volume:** USDC traders paid for cover.
+- **Paid out:** USDC owed to winners (whether or not they've redeemed yet).
+
+**10. Limitations.**
+- Numbers are as fresh as the indexer (about 5 s behind the chain).
+- Devnet numbers are test money; mainnet stats start from zero at launch.
+
+**11. Before demoing to judges.** Open `/stats` in a private window to show it needs no wallet, then click a recent result into its proof.
+
+---
+## Guide: Feature 15 · Kill switch
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** A command-line admin tool to pause and resume new cover, a global banner (E-14), and server-side checks that refuse new markets and buys while paused.
+
+**2. Why it's needed.** If something goes wrong (bad price feed, bug, low pool), Benjamin can stop new risk at once without touching existing covers (BR-16).
+
+**3. What happens when a user interacts.** While paused, every app page shows "New cover is paused…", builder buttons are disabled, and buys are refused. Existing covers, proofs and **redeem keep working**.
+
+**4. How it works behind the scenes.**
+- `pnpm --filter worker admin pause | resume | status` flips `config.buying_paused` in the database. There is no web admin page, so nobody can reach it from the public app (D-7).
+- The worker refuses `/markets/request`; `/api/buy-tx` checks the flag and **fails closed** (refuses if it can't read it). Quotes still show, so traders can see prices while paused.
+- The app reads `/config` about every 30 s to show or hide the banner.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/admin.ts` | `pause` / `resume` / `status` |
+| `apps/worker/src/server.ts` · `keeper.ts` | Refuse new markets while paused |
+| `apps/web/app/api/buy-tx/route.ts` | Refuse buys (fail closed) |
+| `apps/web/components/wallet/AppShell.tsx` | E-14 banner |
+
+**6. Frontend ↔ backend.** Admin CLI → Neon. Browser reads the flag via the worker's `/config`; the buy route reads it on the server.
+
+**7. Services.** Neon.
+
+**8. Inputs and outputs.** Input: the admin command. Output: `buying_paused` true/false; banner; refused buys.
+
+**9. Terms.**
+- **Kill switch:** an off switch for new purchases.
+- **Fail closed:** when in doubt, refuse.
+
+**10. Limitations.**
+- The banner can take up to ~30 s to appear.
+- Running the CLI needs the database URL in `apps/worker/.env`, so it only works from Benjamin's PC (or wherever that secret lives).
+- Not hand-tested by Benjamin yet; covered by automated tests. Re-check in Feature 21.
+
+**11. Before demoing to judges.** Optional: show `admin status` in a terminal to prove there's an off switch, and mention redeem is never blocked.

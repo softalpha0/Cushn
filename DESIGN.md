@@ -1190,6 +1190,7 @@ Every message: what happened · money line · next step.
 | E-07 | `error.E-07` | That didn't go through. No funds moved. Try again. |
 | E-08 | `error.E-08` | That position is closed. You can still cover manually. |
 | E-09 | `error.E-09` | Couldn't open that market right now. These open markets are close to it: |
+| E-09 (none near) | `error.E-09none` | Couldn't open that market right now, and no other markets are open near it. Try again in a minute. |
 | E-10 | `error.E-10` | Can't reach the network. Showing the last data we had. |
 | E-11 | (field-level, see S-11 keys) | — |
 | E-12 | `error.E-12` | Too many requests. Try again in {s}s. |

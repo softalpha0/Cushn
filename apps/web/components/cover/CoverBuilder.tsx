@@ -299,7 +299,11 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
             return da < db ? -1 : da > db ? 1 : a.endTs - b.endTs;
           })
           .slice(0, 3);
-        setOpen({ kind: 'failed', message: t('error.E-09'), nearby });
+        setOpen({
+          kind: 'failed',
+          message: t(nearby.length ? 'error.E-09' : 'error.E-09none'),
+          nearby,
+        });
       }
     }
   }

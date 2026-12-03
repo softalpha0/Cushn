@@ -146,6 +146,8 @@ export const copy = {
   'builder.review': 'Review cover',
   'builder.capNote': 'Reduced to the {cap} maximum per cover.',
   'error.E-09': "Couldn't open that market right now. These open markets are close to it:",
+  'error.E-09none':
+    "Couldn't open that market right now, and no other markets are open near it. Try again in a minute.",
   'error.E-12': 'Too many requests. Try again in {s}s.',
   'error.badCoverLink':
     "That cover link isn't valid. Go back to your positions and tap Cover this.",
