@@ -1,14 +1,18 @@
 'use client';
 
-import { useWallet } from '@solana/wallet-adapter-react';
+import dynamic from 'next/dynamic';
 import { t } from '@/lib/copy';
-import { AddressChip } from './AddressChip';
-import { useConnectSheet } from './WalletProviders';
+import { useWalletLite } from './walletContext';
+
+// Only shown once connected, which needs the wallet layer: load it with that layer, not before.
+const AddressChip = dynamic(() => import('./AddressChip').then((m) => m.AddressChip), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="h-11 w-36 rounded-pill bg-surface-2" />,
+});
 
 /** Header right side: "Connect" when disconnected, the address chip when connected. */
 export function WalletButton() {
-  const { connected } = useWallet();
-  const openConnect = useConnectSheet();
+  const { connected, openConnect } = useWalletLite();
   if (connected) return <AddressChip />;
   return (
     <button

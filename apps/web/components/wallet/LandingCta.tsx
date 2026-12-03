@@ -1,15 +1,13 @@
 'use client';
 
-import { useWallet } from '@solana/wallet-adapter-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
-import { useConnectSheet } from './WalletProviders';
+import { useWalletLite } from './walletContext';
 
 /** S-01 primary action: "Connect wallet", or "Go to your positions" once connected. */
 export function LandingCta() {
-  const { connected } = useWallet();
-  const openConnect = useConnectSheet();
+  const { connected, openConnect } = useWalletLite();
   if (connected) {
     return (
       <Link

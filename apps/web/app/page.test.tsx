@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithWallet } from '@/test/render';
+import { renderWithProviders } from '@/test/render';
 import LandingPage from './page';
 
-const render = renderWithWallet;
+const render = renderWithProviders;
 
 /** Fake worker /stats answer (Feature 14). */
 let stats: object = {};
@@ -35,11 +35,11 @@ describe('S-01 landing page', () => {
     expect(h1s[0]?.textContent).toBe('Liquidation cover for Solana perps.');
   });
 
-  it('opens the connect sheet from the primary button (S-02)', () => {
+  it('opens the connect sheet from the primary button (S-02)', async () => {
     render(<LandingPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Connect wallet' }));
-    const dialog = document.querySelector('dialog[open]');
-    expect(dialog).not.toBeNull();
+    // The wallet libraries load on this tap (kept out of the landing page's first load).
+    await waitFor(() => expect(document.querySelector('dialog[open]')).not.toBeNull());
     expect(screen.getByRole('heading', { name: 'Connect a wallet', hidden: true })).toBeTruthy();
     expect(
       screen.getByText('Cushn only reads your positions. You approve every trade yourself.'),

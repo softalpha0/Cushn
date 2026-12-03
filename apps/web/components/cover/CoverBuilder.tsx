@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { ChipGroup, type ChipOption } from '@/components/ui/ChipGroup';
 import { CushionMeter } from '@/components/ui/CushionMeter';
 import { QuoteBreakdown, type QuoteState } from '@/components/ui/QuoteBreakdown';
-import { useConnectSheet } from '@/components/wallet/WalletProviders';
+import { useConnectSheet } from '@/components/wallet/walletContext';
 import { ReviewSheet } from './ReviewSheet';
 import { StrikeStepper } from './StrikeStepper';
 import { TxStatus } from './TxStatus';

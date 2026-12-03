@@ -29,6 +29,7 @@ vi.mock('@solana/wallet-adapter-react', async (orig) => ({
 
 const { AppShell } = await import('./AppShell');
 const { WalletProviders } = await import('./WalletProviders');
+const { WalletLayer } = await import('./WalletLayer');
 const { render } = await import('@testing-library/react');
 
 afterEach(() => vi.unstubAllGlobals());
@@ -56,9 +57,11 @@ describe('kill switch banner (Feature 15, E-14)', () => {
     stubConfig(true);
     render(
       <WalletProviders>
-        <AppShell>
-          <p>page</p>
-        </AppShell>
+        <WalletLayer>
+          <AppShell>
+            <p>page</p>
+          </AppShell>
+        </WalletLayer>
       </WalletProviders>,
     );
     await waitFor(() =>
@@ -71,9 +74,11 @@ describe('kill switch banner (Feature 15, E-14)', () => {
     stubConfig(false);
     render(
       <WalletProviders>
-        <AppShell>
-          <p>page</p>
-        </AppShell>
+        <WalletLayer>
+          <AppShell>
+            <p>page</p>
+          </AppShell>
+        </WalletLayer>
       </WalletProviders>,
     );
     await waitFor(() => expect(screen.getByText('page')).toBeTruthy());
@@ -85,9 +90,11 @@ describe('offline banner (Feature 18, E-10)', () => {
   const page = () =>
     render(
       <WalletProviders>
-        <AppShell>
-          <p>page</p>
-        </AppShell>
+        <WalletLayer>
+          <AppShell>
+            <p>page</p>
+          </AppShell>
+        </WalletLayer>
       </WalletProviders>,
     );
 

@@ -14,7 +14,7 @@ import { t } from '@/lib/copy';
 import { useOffline } from '@/lib/useOffline';
 import { fetchConfig } from '@/lib/worker';
 import { WalletButton } from './WalletButton';
-import { useConnectSheet } from './WalletProviders';
+import { useConnectSheet } from './walletContext';
 
 /**
  * App frame (DESIGN Part C §0): header (wordmark · nav on ≥ 768 px · wallet), devnet note,
