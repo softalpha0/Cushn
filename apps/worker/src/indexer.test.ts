@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { Keypair } from '@solana/web3.js';
 import { runMigrations, schema } from 'db';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -301,6 +302,51 @@ describe('GET /stats (Feature 14, AC-11)', () => {
       expect.objectContaining({ pubkey: MKT, outcome: 'yes', strike: '66' }),
     ]);
   });
+  it('reserves (Feature 23): seeded, still at risk in open markets, claimed back; internal excluded', async () => {
+    const ix = new Indexer({
+      db,
+      chain: chain([
+        { sig: 'a', buy: buy(ME, 100_000_000n) },
+        { sig: 'b', buy: buy(OTHER, 50_000_000n) },
+        { sig: 'c', buy: buy(ME, 20_000_000n) },
+      ]).c,
+      internalWallets: new Set([OTHER]),
+    });
+    await ix.run();
+    await db.insert(schema.markets).values({
+      pubkey: 'Mkt2222222222222222222222222222222222222222',
+      marketId: 2n,
+      asset: 'SOL',
+      direction: 'down',
+      strike: '60',
+      endTs: new Date(Date.UTC(2026, 11, 2, 12, 0)),
+      seedUsdc: '500',
+      status: 'resolved',
+      outcome: 'no',
+      createTx: 'create2',
+      reclaimTx: 'reclaim2',
+      reclaimedUsdc: '502.123456',
+    });
+    const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
+    let r = (await app.inject({ method: 'GET', url: '/stats' })).json().reserves;
+    // ME holds 100 + 20 YES in the open market; OTHER is a Cushn wallet → not counted.
+    expect(r).toEqual({
+      seededRaw: '1000000000',
+      seededMarkets: 2,
+      atRiskRaw: '120000000',
+      atRiskMarkets: 1,
+      reclaimedRaw: '502123456',
+      reclaimedMarkets: 1,
+    });
+    // Once the market settles, its covers are no longer "could still pay out".
+    await db
+      .update(schema.markets)
+      .set({ status: 'resolved', outcome: 'yes' })
+      .where(eq(schema.markets.pubkey, MKT));
+    r = (await app.inject({ method: 'GET', url: '/stats' })).json().reserves;
+    expect(r.atRiskRaw).toBe('0');
+    expect(r.atRiskMarkets).toBe(0);
+  });
   it('is all zeros on an empty database', async () => {
     const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
     expect((await app.inject({ method: 'GET', url: '/stats' })).json()).toMatchObject({
@@ -308,6 +354,8 @@ describe('GET /stats (Feature 14, AC-11)', () => {
       covers: 0,
       volumeRaw: '0',
       payoutsRaw: '0',
+      // the setup's one seeded market, nothing bought, nothing claimed back
+      reserves: { seededRaw: '500000000', atRiskRaw: '0', reclaimedRaw: '0' },
     });
   });
 });

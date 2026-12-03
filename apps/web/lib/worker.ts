@@ -186,6 +186,15 @@ export interface StatsView {
     endTs: number;
     outcome: 'yes' | 'no';
   }[];
+  /** Feature 23 (F-21): Cushn's money. Optional so an older worker doesn't break the page. */
+  reserves?: {
+    seededRaw: string;
+    seededMarkets: number;
+    atRiskRaw: string;
+    atRiskMarkets: number;
+    reclaimedRaw: string;
+    reclaimedMarkets: number;
+  };
   updatedAt: number;
 }
 export const fetchStats = () => call<StatsView>('/stats');

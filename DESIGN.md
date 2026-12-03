@@ -712,7 +712,7 @@ Actions: copy buttons (C-14), explorer links (same tab in wallet browsers), `pro
 ## S-10 Stats
 `/stats` · Anyone · Goal: see real traction.
 
-Tiles (C-13): users · covers · volume · fees · paid out. Note under tiles: `stats.excludesCushn` ("Excludes Cushn's own wallets"). Then "Recent resolutions" (C-14 rows → S-09). "Last updated" time.
+Tiles (C-13): users · covers · volume · fees · paid out. Note under tiles: `stats.excludesCushn` ("Excludes Cushn's own wallets"). Then **Cushn's money** (Feature 23, F-21, added Dec 4): three tiles (1 column < 640, 3 in a row above) with a small line under each: Seeded · Could still pay out · Back to Cushn, and `stats.reservesNote` under them. Then "Recent resolutions" (C-14 rows → S-09). "Last updated" time. *("Claimed back" in the BUILD spec is shown as "Back to Cushn": "claim" is a banned interface word, Part E §1 rule 6.)*
 
 | State | Behaviour |
 |---|---|
@@ -1178,6 +1178,11 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `stats.title` | Stats |
 | `stats.users` / `covers` / `volume` / `fees` / `paid` | Traders · Covers · Volume · Fees · Paid out |
 | `stats.excludesCushn` | Counts real traders only. Cushn's own wallets are excluded. |
+| `stats.reservesTitle` | Cushn's money *(Feature 23)* |
+| `stats.seeded` / `stats.seededSub` | Seeded · into {count} markets |
+| `stats.atRisk` / `stats.atRiskSub` | Could still pay out · if every open cover hits · {count} markets |
+| `stats.reclaimed` / `stats.reclaimedSub` | Back to Cushn · from {count} settled markets |
+| `stats.reservesNote` | Payouts come from each market's own pool on Solana (Cushn's seed plus what traders paid), not from a promise. Every result has a public proof. |
 | `stats.empty` | No covers yet. |
 | `stats.stale` | Last updated {ago} |
 | `stats.recentTitle` / `stats.resultYes` / `stats.resultNo` | Recent results · Touched · paid · Not touched *(added Dec 2, Feature 14)* |

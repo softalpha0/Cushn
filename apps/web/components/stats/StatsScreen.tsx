@@ -7,7 +7,7 @@ import { formatCount, formatTime, formatUsd } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { fetchStats } from '@/lib/worker';
 
-/** S-10 Stats: five tiles (C-13), a note that Cushn's wallets are excluded, recent results. */
+/** S-10 Stats: five tiles (C-13), a note that Cushn's wallets are excluded, Cushn's money (Feature 23), recent results. */
 export function StatsScreen() {
   const q = useQuery({ queryKey: ['stats'], queryFn: fetchStats, refetchInterval: 30_000 });
   const now = useNow(30_000);
@@ -44,6 +44,41 @@ export function StatsScreen() {
           </span>
         )}
       </p>
+      {d?.reserves && (
+        <section className="grid gap-3" aria-labelledby="reserves-title">
+          <h2 id="reserves-title" className="font-heading text-h2 font-bold">
+            {t('stats.reservesTitle')}
+          </h2>
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:gap-4">
+            {[
+              {
+                label: t('stats.seeded'),
+                value: d.reserves.seededRaw,
+                sub: t('stats.seededSub', { count: formatCount(d.reserves.seededMarkets) }),
+              },
+              {
+                label: t('stats.atRisk'),
+                value: d.reserves.atRiskRaw,
+                sub: t('stats.atRiskSub', { count: formatCount(d.reserves.atRiskMarkets) }),
+              },
+              {
+                label: t('stats.reclaimed'),
+                value: d.reserves.reclaimedRaw,
+                sub: t('stats.reclaimedSub', { count: formatCount(d.reserves.reclaimedMarkets) }),
+              },
+            ].map((r) => (
+              <div key={r.label} className="rounded-md border border-border bg-surface p-3 md:p-4">
+                <dt className="text-label text-muted">{r.label}</dt>
+                <dd className="figure mt-1 text-figure-lg font-semibold">
+                  {formatUsd(BigInt(r.value))}
+                </dd>
+                <dd className="text-small text-faint">{r.sub}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-small text-muted">{t('stats.reservesNote')}</p>
+        </section>
+      )}
       <section>
         <h2 className="font-heading text-h2 font-bold">{t('stats.recentTitle')}</h2>
         <RecentResults limit={10} />

@@ -72,6 +72,7 @@ Markets are created the first time a trader needs one, on a fixed strike grid an
 | Alerts on Telegram (@cushn_bot): touched, settled, ending soon | Done (Feature 20, devnet) |
 | Blink: buy cover from a shared link (Solana Action + Cushn's own `/blink` page) | Done (Feature 22, devnet) |
 | Get test money on devnet: one-tap pm-AMM test USDC, devnet SOL faucet link | Done (Feature 24) |
+| Reserves panel on Stats: seeded, could still pay out, back to Cushn | In review (Feature 23) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 

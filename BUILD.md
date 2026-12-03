@@ -76,7 +76,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
-| 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
+| 23 | Reserves panel on `/stats` | Should | 14, 19 | 🔄 |
 | 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | ✅ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
@@ -417,6 +417,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
 | Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
 | Dec 4 | 24 | ✅ Approved by Benjamin after the tester check on the deployed build. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct but a dead end. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them | `fa89f74` (review) + this commit |
+| Dec 4 | 23 | 🔄 Built (Benjamin: "build everything that is left"). Worker `/stats` gains `reserves` (seeded, still at risk in open markets, back to Cushn; Cushn's wallets excluded, same sums as `evidence`); S-10 shows "Cushn's money" with three tiles. Waiting for a look on the deployed page | this commit |
 
 ---
 

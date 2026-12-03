@@ -333,6 +333,27 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       .where(isNotNull(schema.markets.outcome))
       .orderBy(desc(schema.markets.endTs))
       .limit(10)) as { market: typeof schema.markets.$inferSelect; proofAt: Date | null }[];
+    // Reserves (Feature 23, F-21): the same sums as the evidence export's "Cushn's money" line,
+    // plus what real traders' covers in unsettled markets could still pay ($1 per token, D-6).
+    const [seed] = (await deps.db
+      .select({
+        total: sql<string>`coalesce(sum(${schema.markets.seedUsdc}), 0)`,
+        count: sql<number>`count(*)`,
+        back: sql<string>`coalesce(sum(${schema.markets.reclaimedUsdc}) filter (where ${schema.markets.reclaimTx} is not null), 0)`,
+        backCount: sql<number>`count(*) filter (where ${schema.markets.reclaimTx} is not null)`,
+      })
+      .from(schema.markets)) as { total: string; count: number; back: string; backCount: number }[];
+    const [risk] = (await deps.db
+      .select({
+        tokens: sql<string>`coalesce(sum(${schema.covers.tokens}), 0)`,
+        markets: sql<number>`count(distinct ${schema.covers.marketId})`,
+      })
+      .from(schema.covers)
+      .innerJoin(schema.markets, eq(schema.covers.marketId, schema.markets.id))
+      .where(sql`${schema.markets.outcome} is null and ${schema.covers.isInternal} = false`)) as {
+      tokens: string;
+      markets: number;
+    }[];
     return reply.header('cache-control', 'public, max-age=15').send({
       users: Number(row?.users ?? 0),
       covers: Number(row?.covers ?? 0),
@@ -347,6 +368,14 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
         endTs: Math.floor(m.endTs.getTime() / 1000),
         outcome: m.outcome,
       })),
+      reserves: {
+        seededRaw: toBase6(String(seed?.total ?? '0')).toString(),
+        seededMarkets: Number(seed?.count ?? 0),
+        atRiskRaw: toBase6(String(risk?.tokens ?? '0')).toString(),
+        atRiskMarkets: Number(risk?.markets ?? 0),
+        reclaimedRaw: toBase6(String(seed?.back ?? '0')).toString(),
+        reclaimedMarkets: Number(seed?.backCount ?? 0),
+      },
       updatedAt: Math.floor(now() / 1000),
     });
   });
