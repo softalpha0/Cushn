@@ -8,7 +8,7 @@ const NAV_FOR_PATH: [string, NavKey][] = [
 ];
 
 /** Pages anyone can open without a wallet (they render inside the app frame). */
-export const PUBLIC_PATHS = ['/stats'];
+export const PUBLIC_PATHS = ['/stats', '/blink'];
 export const isPublicPath = (pathname: string) =>
   PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 

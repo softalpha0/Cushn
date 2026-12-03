@@ -680,7 +680,7 @@ Sections in order: **Ready to redeem** · **Touched** · **Active** · **Past** 
 
 | Status | Badge | Primary action |
 |---|---|---|
-| Live | ● Live | `cover.shareBlink` (secondary, outlined; shares the Blink link with the phone's share sheet, else copies it; hint `cover.shareBlinkHint` under it). Added Dec 3, Feature 22 |
+| Live | ● Live | `cover.shareBlink` (secondary, outlined; shares `<origin>/blink/<market>` (S-14) with the phone's share sheet, else copies it; hint `cover.shareBlinkHint` under it). Added Dec 3, Feature 22 |
 | Touched | ⚡ Touched — `cover.touched` with time to payout | None |
 | Resolving | ⏳ Resolving | None; `cover.resolving` |
 | Ready | ✓ Ready | `covers.redeem` (as S-07) |
@@ -1135,7 +1135,10 @@ interface Quote {
 | `proof.feedManual` | Manual devnet test (not a real price touch) *(Dec 2: label for the devnet-only `dev-touch` test tool)* |
 
 ### Blink card (Feature 22, added Dec 3)
-Shown by the wallet / Blink client, not by Cushn's UI, so these texts live in `apps/web/lib/blink.ts` (same voice and banned-word rules).
+**S-14 Blink** · `/blink/[market]` · public (in the app frame, no wallet needed to see it). Cushn's own rendering of the Action: icon + kicker `blink.kicker` + title, description, size radios (each ≥ 44 px), "Other amount" number box (shown only when picked), risk tick box `blink.acceptLabel` + `blink.howItWorks` link, one primary button (the Action's label, or `blink.connect` with no wallet; disabled with `blink.tickFirst` until ticked). Loading: `blink.preparing` → `blink.signing` → `tx.pending`. Success: the Action's message + `tx.viewCover` (→ S-08) + explorer link. Refusal: the Action's message, in danger colour. Disabled card (kill switch, touched, ended): the reason, no form.
+UI keys: `blink.kicker` Cushn · liquidation cover · `blink.connect` Connect wallet to buy · `blink.acceptLabel` I understand cover can expire worthless. · `blink.howItWorks` How it works · `blink.tickFirst` Tick the box to confirm you understand the risk. · `blink.preparing` Preparing… · `blink.signing` Approve in your wallet… · `blink.cancelled` You cancelled in your wallet. Nothing was sent. · `blink.failed` Can't prepare the buy right now. Try again in a minute. · `blink.loadFailed` Couldn't load this cover. Check your connection and try again. · `blink.closed` This market is closed to new cover.
+
+The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same voice and banned-word rules), so wallets and Blink clients show the same words.
 | Part | Text |
 |---|---|
 | Title | Cushn cover: {asset} drops to / rises to {strike} |

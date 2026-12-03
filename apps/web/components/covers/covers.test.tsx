@@ -97,7 +97,7 @@ describe('S-08 Cover detail', () => {
     );
     expect(screen.getByText('Pyth SOL/USD at or below $66.00 before the end → YES.')).toBeTruthy();
   });
-  it('live cover: "Share as Blink" copies a dial.to link for this market (Feature 22)', async () => {
+  it('live cover: "Share as Blink" copies the /blink link for this market (Feature 22)', async () => {
     covers = [cover('M1', 'live', 2530)];
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
@@ -105,8 +105,7 @@ describe('S-08 Cover detail', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Share as Blink' }));
     await waitFor(() => expect(screen.getByText('Link copied.')).toBeTruthy());
     const link = writeText.mock.calls[0]![0];
-    expect(link.startsWith('https://dial.to/?action=')).toBe(true);
-    expect(decodeURIComponent(link)).toContain('/api/actions/cover/M1');
+    expect(link).toBe(`${window.location.origin}/blink/M1`);
   });
   it('no share button once the cover is no longer live', async () => {
     covers = [cover('M1', 'ready', -60)];

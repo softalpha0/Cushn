@@ -40,12 +40,10 @@ describe('Blink helpers (Feature 22)', () => {
     expect(sizesUnder(200)).toEqual([50, 100]);
   });
 
-  it('builds a dial.to share link (devnet flag only on devnet)', () => {
-    const dev = blinkShareUrl('https://cushn.app', M.pubkey, 'devnet');
-    expect(dev).toBe(
-      `https://dial.to/?action=${encodeURIComponent(`solana-action:https://cushn.app/api/actions/cover/${M.pubkey}`)}&cluster=devnet`,
+  it("shares Cushn's own /blink page (works without a third-party viewer)", () => {
+    expect(blinkShareUrl('https://cushn.app', M.pubkey)).toBe(
+      `https://cushn.app/blink/${M.pubkey}`,
     );
-    expect(blinkShareUrl('https://cushn.app', M.pubkey, 'mainnet-beta')).not.toContain('cluster');
   });
 
   it('requires the risk tick box on every buy (F-17)', () => {

@@ -5,15 +5,13 @@ import { useState } from 'react';
 import { blinkShareUrl } from '@/lib/blink';
 import { t } from '@/lib/copy';
 
-const cluster = (process.env.NEXT_PUBLIC_MARKETS_CLUSTER ?? 'devnet') as 'devnet' | 'mainnet-beta';
-
 /**
  * S-08 "Share as Blink" (Feature 22, F-20): shares a link that shows a "Buy cover" card for this
  * market in a Solana wallet. Uses the phone's share sheet when there is one, else copies.
  */
 export function ShareBlinkButton({ market }: { market: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const url = () => blinkShareUrl(window.location.origin, market, cluster);
+  const url = () => blinkShareUrl(window.location.origin, market);
 
   const share = async () => {
     const link = url();

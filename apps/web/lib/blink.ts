@@ -35,17 +35,12 @@ export function capForLength(startTs: number, endTs: number): number {
 export const sizesUnder = (cap: number) => BLINK_SIZES.filter((s) => s <= cap);
 
 /**
- * The link a trader shares. dial.to shows the card on any device and, once the domain is in
- * Dialect's registry (mainnet), X unfurls it in the post.
+ * The link a trader shares: Cushn's own page, which shows the card on any device (S-14).
+ * Blink clients map it to the Action through /actions.json; once the domain is in Dialect's
+ * registry (mainnet), X shows the card inside the post.
  */
-export function blinkShareUrl(
-  origin: string,
-  market: string,
-  cluster: 'devnet' | 'mainnet-beta',
-): string {
-  const action = `solana-action:${origin}/api/actions/cover/${market}`;
-  const net = cluster === 'devnet' ? '&cluster=devnet' : '';
-  return `https://dial.to/?action=${encodeURIComponent(action)}${net}`;
+export function blinkShareUrl(origin: string, market: string): string {
+  return `${origin}/blink/${market}`;
 }
 
 /** A radio option's value carries the size and the cost shown, so the buy can check E-05. */
