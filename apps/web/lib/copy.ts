@@ -214,6 +214,17 @@ export const copy = {
 
   // §5 Errors used by the buy flow
   'error.E-02': 'You need {need} USDC. You have {have}. Nothing was sent.',
+  'error.E-02devnet':
+    'You need {need} test USDC (pm-AMM mUSDC). You have {have}. Circle devnet USDC does not work here. Nothing was sent.',
+  'faucet.getUsdc': 'Get 1,000 test USDC',
+  'faucet.getting': 'Asking the faucet…',
+  'faucet.sent': '1,000 test USDC is on its way. It arrives in a few seconds.',
+  'faucet.cooldown': 'This wallet already got test USDC in the last hour. Try again later.',
+  'faucet.failed': "The test faucet didn't answer. Try again in a minute.",
+  'faucet.getSol': 'Get devnet SOL for fees (faucet.solana.com, pick Devnet)',
+  'faucet.cardTitle': 'Get free test money',
+  'faucet.cardBody':
+    'Cushn runs on devnet for now. Covers are paid in pm-AMM test USDC, and fees in devnet SOL. Both are free.',
   'error.E-04': 'Add about 0.01 SOL to pay network fees. Nothing was sent.',
   'error.E-05': 'The price changed to {new}. Nothing was sent. Confirm the new price?',
   'error.E-06':

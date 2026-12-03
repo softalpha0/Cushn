@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
+import { TestMoneyCard } from '@/components/faucet/TestMoney';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
 import { formatAddress } from '@/lib/format';
@@ -69,6 +70,10 @@ export function PositionsScreen() {
           <RefreshCw aria-hidden="true" className="size-4" strokeWidth={1.5} />
           {t('common.refresh')}
         </Button>
+      </div>
+
+      <div className="mt-4 empty:hidden">
+        <TestMoneyCard />
       </div>
 
       {data && stale > STALE_SECS && (

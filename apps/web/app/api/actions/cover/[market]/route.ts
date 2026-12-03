@@ -186,6 +186,6 @@ export async function POST(req: Request, { params }: Params) {
     maxTokens: cap,
     checkWalletCap: true,
   });
-  if (!r.ok) return refuse(r.status, blinkErrorText(r.code, r.extra));
+  if (!r.ok) return refuse(r.status, blinkErrorText(r.code, r.extra, cluster));
   return json({ type: 'transaction', transaction: r.tx, message: boughtMessage(m, choice.tokens) });
 }

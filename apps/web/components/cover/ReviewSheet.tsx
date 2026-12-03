@@ -1,7 +1,7 @@
 'use client';
 
 import type { Asset } from 'core';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
@@ -27,6 +27,8 @@ export function ReviewSheet(p: {
   error: string | null;
   /** E-02 / E-04: confirm stays disabled while the balance is short. */
   blocked: boolean;
+  /** Shown under the error, e.g. devnet "Get test USDC" (Feature 24). */
+  errorAction?: ReactNode;
   onConfirm: () => void;
 }) {
   const [ticked, setTicked] = useState(false);
@@ -91,6 +93,7 @@ export function ReviewSheet(p: {
             {p.error}
           </p>
         )}
+        {p.error && p.errorAction}
 
         <Button
           fullWidth

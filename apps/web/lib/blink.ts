@@ -84,7 +84,11 @@ export function parseChoice(q: URLSearchParams, cap: number): ParsedChoice {
 }
 
 /** Plain-language reason for a refused buy (the card shows it). Matches lib/copy error texts. */
-export function blinkErrorText(code: string, extra: Record<string, string> = {}): string {
+export function blinkErrorText(
+  code: string,
+  extra: Record<string, string> = {},
+  cluster: 'devnet' | 'mainnet-beta' = 'mainnet-beta',
+): string {
   switch (code) {
     case 'BUYING_PAUSED':
       return 'New cover is paused while we check something. Existing covers are safe and still pay out.';
@@ -95,7 +99,9 @@ export function blinkErrorText(code: string, extra: Record<string, string> = {})
     case 'PRICE_CHANGED':
       return 'The price moved more than 1%. Reload the card to see the new price.';
     case 'NOT_ENOUGH_USDC':
-      return 'Not enough USDC in this wallet for that cover.';
+      return cluster === 'devnet'
+        ? 'Not enough test USDC (pm-AMM mUSDC) in this wallet. Circle devnet USDC does not work here. Get 1,000 free in Cushn → Positions.'
+        : 'Not enough USDC in this wallet for that cover.';
     case 'NOT_ENOUGH_SOL':
       return 'Keep at least 0.01 SOL in this wallet for network fees.';
     case 'NO_LIQUIDITY':

@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { toBase } from 'core';
 import { describe, expect, it, vi } from 'vitest';
 import { acceptDisclosure, hasAcceptedDisclosure } from '@/lib/buy';
+import { t } from '@/lib/copy';
 import { renderWithWallet } from '@/test/render';
 import { ReviewSheet } from './ReviewSheet';
 import { TxStatus } from './TxStatus';
@@ -65,6 +66,17 @@ describe('S-05 Review sheet', () => {
     sheet({ blocked: true, error: 'You need $6.12 USDC. You have $1.00. Nothing was sent.' });
     expect(confirm().disabled).toBe(true);
     expect(screen.getByRole('alert').textContent).toContain('You need $6.12 USDC');
+  });
+
+  it('Feature 24: devnet E-02 names the right token and offers the test-USDC button', () => {
+    sheet({
+      blocked: true,
+      error: t('error.E-02devnet', { need: '$0.70', have: '$0.00' }),
+      errorAction: <button type="button">Get 1,000 test USDC</button>,
+    });
+    expect(screen.getByRole('alert').textContent).toContain('test USDC (pm-AMM mUSDC)');
+    expect(screen.getByRole('alert').textContent).toContain('Circle devnet USDC does not work');
+    expect(screen.getByRole('button', { name: 'Get 1,000 test USDC' })).toBeTruthy();
   });
 
   it('double tap: while the wallet is open the button is busy and does nothing', () => {

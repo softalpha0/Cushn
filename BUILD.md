@@ -77,9 +77,10 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
+| 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | 🔄 |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
-**Order (Dec 3):** 19 → 20 → 22 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in.
+**Order (Dec 3):** 19 → 20 → 22 → 24 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in. 24 added and put before 23 on Dec 3 (testers were stuck on "You have $0.00" holding Circle devnet USDC).
 
 **Cut line:** if we're behind on build day 5, cut 23, then 22, then 16 (in that order). Never cut 19 — traction is the biggest bounty weight. 20 stays in (Benjamin, Dec 3).
 
@@ -98,6 +99,7 @@ flowchart LR
   F12 --> F20[20 Telegram]
   F10 --> F22[22 Blink]
   F14 & F19 --> F23[23 Reserves]
+  F10 --> F24[24 Test money]
 ```
 
 **Timing.** Stage 0 can happen now. Whether feature code may be written before the official start is still an open question (`HACKATHON.md` §11). Until it's answered, only spikes and throwaway experiments happen before the start; the real repo history starts at the official start.
@@ -339,6 +341,16 @@ On-demand markets are now how every market is created (TDD D-1).
 | Done when | A real devnet cover bought from the Blink shows on My covers |
 | Refs | F-20 |
 
+#### Feature 24 · Get test money (devnet)
+| | |
+|---|---|
+| Does | Devnet only: a "Get 1,000 test USDC" button (Cushn's `/api/faucet` → the pm-AMM faucet) on the review sheet when a buy is short of USDC and on Positions when the wallet has no mUSDC; a link to faucet.solana.com when SOL is short; the devnet "not enough USDC" message names pm-AMM mUSDC and says Circle devnet USDC doesn't work |
+| User can | Try Cushn on devnet without a terminal |
+| Needs | 10 |
+| Test | Faucet replies mapped (sent / once-per-hour / down); bad address refused; nothing shown on mainnet; a fresh phone wallet gets mUSDC and buys |
+| Done when | A tester with only devnet SOL (or Circle devnet USDC) gets test USDC from the app and buys a cover |
+| Refs | F-22 |
+
 #### Feature 23 · Reserves panel on `/stats`
 | | |
 |---|---|
@@ -404,6 +416,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + `de23dae` |
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
 | Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
+| Dec 3 | 24 | 🔄 Built, waiting for the hands-on test. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them locally | this commit |
 
 ---
 

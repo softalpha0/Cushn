@@ -1029,8 +1029,17 @@ interface Quote {
 | `positions.soon` | Your Phoenix and Jupiter positions will show here in the next build. *(Temporary, Feature 5 only — removed in Feature 6)* |
 
 ### S-03 Positions
+*(Feature 24, devnet only)* A "Get free test money" card at the top of S-03 when the wallet has no pm-AMM test USDC (`faucet.getUsdc` button) and/or under 0.01 SOL (`faucet.getSol` link); hidden when both are there and always on mainnet. The same button sits under E-02 in S-05, and the SOL link under E-04.
 | Key | Text |
 |---|---|
+| `faucet.cardTitle` | Get free test money |
+| `faucet.cardBody` | Cushn runs on devnet for now. Covers are paid in pm-AMM test USDC, and fees in devnet SOL. Both are free. |
+| `faucet.getUsdc` | Get 1,000 test USDC |
+| `faucet.getting` | Asking the faucet… |
+| `faucet.sent` | 1,000 test USDC is on its way. It arrives in a few seconds. |
+| `faucet.cooldown` | This wallet already got test USDC in the last hour. Try again later. |
+| `faucet.failed` | The test faucet didn't answer. Try again in a minute. |
+| `faucet.getSol` | Get devnet SOL for fees (faucet.solana.com, pick Devnet) |
 | `positions.title` | Positions |
 | `positions.cover` | Cover this · from {amount} |
 | `positions.away` | {pct} away |
@@ -1221,6 +1230,7 @@ Every message: what happened · money line · next step.
 |---|---|---|
 | E-01 | `error.E-01` | You cancelled in your wallet. Nothing was sent. |
 | E-02 | `error.E-02` | You need {need} USDC. You have {have}. Nothing was sent. |
+| E-02 (devnet) | `error.E-02devnet` | You need {need} test USDC (pm-AMM mUSDC). You have {have}. Circle devnet USDC does not work here. Nothing was sent. *(Feature 24)* |
 | E-03 | `error.E-03` | Your wallet is on the wrong network. Switch to Solana {cluster}. |
 | E-04 | `error.E-04` | Add about 0.01 SOL to pay network fees. Nothing was sent. |
 | E-05 | `error.E-05` | The price changed to {new}. Nothing was sent. Confirm the new price? |

@@ -24,10 +24,12 @@ import { ChipGroup, type ChipOption } from '@/components/ui/ChipGroup';
 import { CushionMeter } from '@/components/ui/CushionMeter';
 import { QuoteBreakdown, type QuoteState } from '@/components/ui/QuoteBreakdown';
 import { useConnectSheet } from '@/components/wallet/walletContext';
+import { GetDevnetSol, GetTestUsdc } from '@/components/faucet/TestMoney';
 import { ReviewSheet } from './ReviewSheet';
 import { StrikeStepper } from './StrikeStepper';
 import { TxStatus } from './TxStatus';
 import { t } from '@/lib/copy';
+import { IS_DEVNET } from '@/lib/faucet';
 import { useOffline } from '@/lib/useOffline';
 import { lengthForExpiry, parseCoverTarget, toDecimal } from '@/lib/cover';
 import { formatPrice, formatTime, formatUsd } from '@/lib/format';
@@ -132,6 +134,8 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
     feeLamports: number | null;
     error: string | null;
     blocked: boolean;
+    /** Feature 24: which test money would fix the error (devnet). */
+    need?: 'usdc' | 'sol';
   } | null>(null);
   const [waitingWallet, setWaitingWallet] = useState(false);
   const [tx, setTx] = useState<{ state: TxState; pending: PendingBuy } | null>(null);
@@ -314,18 +318,20 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
   function errorText(
     code: string,
     extra: Record<string, string>,
-  ): { text: string; blocked: boolean } {
+  ): { text: string; blocked: boolean; need?: 'usdc' | 'sol' } {
     switch (code) {
       case 'NOT_ENOUGH_USDC':
         return {
-          text: t('error.E-02', {
+          // Devnet: name the token (testers often hold Circle devnet USDC, which can't be used).
+          text: t(IS_DEVNET ? 'error.E-02devnet' : 'error.E-02', {
             need: usd(extra.needRaw ?? '0'),
             have: usd(extra.haveRaw ?? '0'),
           }),
           blocked: true,
+          need: 'usdc',
         };
       case 'NOT_ENOUGH_SOL':
-        return { text: t('error.E-04'), blocked: true };
+        return { text: t('error.E-04'), blocked: true, need: 'sol' };
       case 'PRICE_CHANGED':
         return { text: t('error.E-05', { new: usd(extra.newUsdcInRaw ?? '0') }), blocked: false };
       case 'MARKET_CLOSED':
@@ -358,7 +364,7 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
       if (!cur) return cur;
       if (r.ok) return { ...cur, feeLamports: r.feeLamports, costRaw: BigInt(r.quote.usdcInRaw) };
       const e = errorText(r.code, r.extra);
-      return { ...cur, error: e.text, blocked: e.blocked };
+      return { ...cur, error: e.text, blocked: e.blocked, need: e.need };
     });
   }
 
@@ -382,6 +388,7 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
                 ...cur,
                 error: e.text,
                 blocked: e.blocked,
+                need: e.need,
                 // E-05: show the new price; the next tap confirms it.
                 costRaw:
                   !r.ok && r.code === 'PRICE_CHANGED'
@@ -615,6 +622,17 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
           waitingWallet={waitingWallet}
           error={review.error}
           blocked={review.blocked}
+          errorAction={
+            !publicKey ? undefined : review.need === 'usdc' ? (
+              // Re-check the balance a few seconds after the faucet sends.
+              <GetTestUsdc
+                wallet={publicKey.toBase58()}
+                onSent={() => setTimeout(() => void openReview(), 5_000)}
+              />
+            ) : review.need === 'sol' ? (
+              <GetDevnetSol />
+            ) : undefined
+          }
           onConfirm={() => void confirmBuy()}
         />
       )}
