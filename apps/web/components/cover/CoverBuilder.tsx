@@ -28,6 +28,7 @@ import { ReviewSheet } from './ReviewSheet';
 import { StrikeStepper } from './StrikeStepper';
 import { TxStatus } from './TxStatus';
 import { t } from '@/lib/copy';
+import { useOffline } from '@/lib/useOffline';
 import { lengthForExpiry, parseCoverTarget, toDecimal } from '@/lib/cover';
 import { formatPrice, formatTime, formatUsd } from '@/lib/format';
 import {
@@ -426,6 +427,7 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
   }
 
   const paused = config.data?.buyingPaused ?? false;
+  const offline = useOffline();
   const rateWait = open.kind === 'rateLimited' && now !== null ? Math.max(0, open.until - now) : 0;
 
   return (
@@ -557,15 +559,17 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
                 ),
               })}
               disabledReason={
-                paused
-                  ? t('banner.buyingPaused')
-                  : capReached
-                    ? t('builder.capReached')
-                    : rateWait > 0
-                      ? t('error.E-12', { s: String(rateWait) })
-                      : strike === null
-                        ? t('meter.noData')
-                        : undefined
+                offline
+                  ? t('offline.disabled')
+                  : paused
+                    ? t('banner.buyingPaused')
+                    : capReached
+                      ? t('builder.capReached')
+                      : rateWait > 0
+                        ? t('error.E-12', { s: String(rateWait) })
+                        : strike === null
+                          ? t('meter.noData')
+                          : undefined
               }
               onClick={() => void openMarket()}
             >
@@ -579,11 +583,13 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
             <Button
               fullWidth
               disabledReason={
-                paused
-                  ? t('banner.buyingPaused')
-                  : gap?.warn && !gapAccepted
-                    ? t('builder.gapContinue')
-                    : undefined
+                offline
+                  ? t('offline.disabled')
+                  : paused
+                    ? t('banner.buyingPaused')
+                    : gap?.warn && !gapAccepted
+                      ? t('builder.gapContinue')
+                      : undefined
               }
               disabled={state !== 'ready' && state !== 'refreshing'}
               onClick={() => (connected ? void openReview() : openConnect())}

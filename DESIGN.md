@@ -974,6 +974,7 @@ interface Quote {
 | `toast.saved` | Saved |
 | `toast.disconnected` | Wallet disconnected |
 | `banner.offline` | You're offline. Showing the last data we had. |
+| `offline.disabled` | You're offline. Reconnect to continue. *(reason under money buttons while offline; added Dec 3)* |
 | `banner.wrongNetwork` | Your wallet is on the wrong network. Switch to Solana {cluster} to continue. |
 | `banner.buyingPaused` | New cover is paused while we check something. Your existing covers are safe and still pay out. |
 | `banner.resolvingLate` | Results are taking longer than usual. Your payout isn't affected. |

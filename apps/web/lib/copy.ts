@@ -10,6 +10,7 @@ export const copy = {
   // §4 S-01 Landing
   'hero.title': 'Liquidation cover for Solana perps.',
   'hero.sub': 'Pay a little. Keep your margin if the wick comes.',
+  'landing.openInSolflare': 'Open in Solflare',
   'landing.cta': 'Connect wallet',
   'landing.goToPositions': 'Go to your positions',
   'landing.howItWorks': 'How it works',
@@ -37,6 +38,7 @@ export const copy = {
   'common.close': 'Close',
   'common.retry': 'Try again',
   'banner.offline': "You're offline. Showing the last data we had.",
+  'offline.disabled': "You're offline. Reconnect to continue.",
   'banner.wrongNetwork':
     'Your wallet is on the wrong network. Switch to Solana {cluster} to continue.',
   'banner.buyingPaused':

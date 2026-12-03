@@ -80,3 +80,39 @@ describe('kill switch banner (Feature 15, E-14)', () => {
     expect(screen.queryByText(/New cover is paused/)).toBeNull();
   });
 });
+
+describe('offline banner (Feature 18, E-10)', () => {
+  const page = () =>
+    render(
+      <WalletProviders>
+        <AppShell>
+          <p>page</p>
+        </AppShell>
+      </WalletProviders>,
+    );
+
+  it('shows when the browser is offline', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}')),
+    );
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    page();
+    expect(screen.getByText("You're offline. Showing the last data we had.")).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it("shows when Cushn's API can't be reached (connection up, nothing answers)", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed');
+      }),
+    );
+    page();
+    await waitFor(
+      () => expect(screen.getByText("You're offline. Showing the last data we had.")).toBeTruthy(),
+      { timeout: 8_000 },
+    );
+  }, 10_000);
+});

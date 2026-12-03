@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
+import { ServiceWorker } from '@/components/ServiceWorker';
 import { WalletProviders } from '@/components/wallet/WalletProviders';
 import { copy } from '@/lib/copy';
 import './globals.css';
@@ -22,6 +23,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: 'Cushn — Liquidation cover for Solana perps',
   description: `${copy['hero.title']} ${copy['hero.sub']}`,
+  applicationName: 'Cushn',
+  appleWebApp: { capable: true, title: 'Cushn', statusBarStyle: 'black' },
 };
 
 export const viewport: Viewport = {
@@ -36,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${bricolage.variable} ${geist.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh bg-bg text-text">
         <WalletProviders>{children}</WalletProviders>
+        <ServiceWorker />
       </body>
     </html>
   );

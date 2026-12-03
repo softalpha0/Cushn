@@ -152,7 +152,7 @@ export function ProofView({ market }: { market: string }) {
           </div>
         ))}
       </dl>
-      <Link href="/" className="text-accent underline">
+      <Link href="/" className="inline-flex min-h-11 items-center self-start text-accent underline">
         {t('howItWorks.backToApp')}
       </Link>
     </div>

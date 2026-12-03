@@ -72,7 +72,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 15 | Kill switch | Must | 7, 9 | ✅ |
 | 16 | Manual cover | Should | 9 | ✅ |
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
-| 18 | PWA + mobile polish pass | Must | 1–14 | ⬜ |
+| 18 | PWA + mobile polish pass | Must | 1–14 | 🟦 |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | ⬜ |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |

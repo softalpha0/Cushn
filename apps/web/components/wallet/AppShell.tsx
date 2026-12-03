@@ -11,6 +11,7 @@ import { activeNav, isPublicPath } from '@/lib/nav';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
+import { useOffline } from '@/lib/useOffline';
 import { fetchConfig } from '@/lib/worker';
 import { WalletButton } from './WalletButton';
 import { useConnectSheet } from './WalletProviders';
@@ -33,6 +34,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryFn: fetchConfig,
     refetchInterval: 30_000,
   });
+
+  const offline = useOffline();
 
   // No wallet remembered and nothing connecting: ask once to connect (not on public pages).
   useEffect(() => {
@@ -58,6 +61,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <WalletButton />
       </header>
       <p className="text-small text-faint">{t('network.devnetNote')}</p>
+      {offline && (
+        <div className="mt-3">
+          <Banner variant="offline">{t('banner.offline')}</Banner>
+        </div>
+      )}
       {config.data?.buyingPaused && (
         <div className="mt-3">
           <Banner variant="buyingPaused">{t('banner.buyingPaused')}</Banner>

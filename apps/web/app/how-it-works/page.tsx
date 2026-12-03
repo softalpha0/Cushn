@@ -19,7 +19,7 @@ export default function HowItWorksPage() {
         <h2 className="font-heading text-h2 font-bold">{t('howItWorks.risksTitle')}</h2>
         <RisksList headingLevel="h3" />
       </section>
-      <Link href="/" className="text-accent underline">
+      <Link href="/" className="inline-flex min-h-11 items-center self-start text-accent underline">
         {t('howItWorks.backToApp')}
       </Link>
     </main>

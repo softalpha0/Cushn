@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { type TxState, checkSignature, nowMs, signAndSend } from '@/lib/buy';
 import { t } from '@/lib/copy';
 import { formatUsd } from '@/lib/format';
+import { useOffline } from '@/lib/useOffline';
 
 /**
  * Redeem a winning cover (F-07, AC-09): server builds the claim-winnings tx, the wallet signs,
@@ -21,6 +22,7 @@ export function RedeemButton({ market, amountRaw }: { market: string; amountRaw:
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const offline = useOffline();
   const [tx, setTx] = useState<{
     state: TxState;
     signature: string;
@@ -86,7 +88,12 @@ export function RedeemButton({ market, amountRaw }: { market: string; amountRaw:
 
   return (
     <>
-      <Button fullWidth loading={busy} onClick={() => void redeem()}>
+      <Button
+        fullWidth
+        loading={busy}
+        disabledReason={offline ? t('offline.disabled') : undefined}
+        onClick={() => void redeem()}
+      >
         {t('covers.redeem', { amount: formatUsd(amountRaw) })}
       </Button>
       {tx && (
