@@ -400,7 +400,8 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 16 | ✅ Approved. From Benjamin's PC: Positions → "Cover manually" → SOL long, liq $67, margin $100 → builder ($67.00 strike) → opened a new 15 min market and bought a real devnet cover ($100.55 if hit, tx `4ZN6gnDQ…`). Empty, wrong-side, >50% and margin-range checks covered by 12 tests. The first Open market failed silently: keeper wallet below the $500 seed → bug 7 | `95ca99b` (review), `ea68a20` + approval commit |
 | Dec 3 | 18 | ✅ Approved. From Benjamin's PC: offline banner on Positions and the builder, "Open market" greyed out while offline and back on reconnect, Chrome's install icon shown. Lighthouse mobile on S-01 (production build, Incognito): first 83 → bug 8 fixed → **90 / 100 / 100 / 100**. Claude's iPhone SE pass: 8 screens, portrait + landscape, no overflow, no tap target < 44 px. **Moved to Feature 21 (needs the live site):** Lighthouse on S-04 (wallet-gated), install on the phone, Phantom + Solflare in-app browsers, main journey < 30 s on phone | `2f0d818` (review), `a3bb00c` + approval commit |
 | Dec 3 | 18 (follow-up) | ✅ Approved. Live site on Benjamin's iPhone: **Phantom in-app browser** connect → bought a real devnet cover ($100 if SOL hits $68, tx `5g7dv…xZdMd`); cover page, proof page and Explorer correct; the Render worker indexed it (covers 6 → 7) once bug 9 was fixed. Chrome on iPhone: "Open in Solflare" shown, Connect sheet says no wallet found. Added "Open in Phantom" / "Open in Solflare" to the Connect sheet on phone browsers with no wallet (Phantom deeplink checked on docs.phantom.com). **Solflare in-app browser** (same day, 11:02): connected, opened a new 1 h market (SOL below $57) and bought a real devnet cover ($100 if hit, paid $1.95 incl. $0.04 fee, tx `4pVE…4c`); 10:35 market correctly Expired. Still to check on the phone: the new Connect-sheet buttons on the live site (live deploy verified by Claude on an emulated iPhone) | `99b22f7` + this commit |
-| Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + this commit |
+| Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + `9f722c8` |
+| Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + this commit |
 
 ---
 
@@ -2333,3 +2334,47 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - The `pg` library prints an SSL warning with `sslmode=require`; harmless (`sslmode=verify-full` silences it).
 
 **11. Before demoing to judges.** Run `preflight` before going live on mainnet and before the demo; run `evidence` before submission and link `summary.md` from the README.
+
+---
+## Guide: Feature 19 (part 2) · Reclaim the seed after resolution
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** After a market resolves, the worker automatically claims back what's left of Cushn's seed and turns it into USDC in the keeper wallet.
+
+**2. Why it's needed.** The seed is the money that pays winners. Whatever is left after resolution belongs to Cushn, but it stayed locked inside each old market. On Dec 3 that was **$4,133** across 9 devnet markets; on mainnet it would drain the $400 budget after a few markets (TDD D-12).
+
+**3. What happens when a user interacts.** Nothing changes for traders. Winners redeem exactly as before, before or after the reclaim (tested: $300.66 redeemed after Cushn reclaimed the same market).
+
+**4. How it works behind the scenes.**
+- Every resolver tick (10 s) looks for resolved markets with no `reclaim_tx`, oldest first, up to 3 per tick.
+- For each it sends one transaction from the keeper: `claim_lp_residuals` (the pool's remaining YES+NO tokens to the keeper) then `claim_winnings` (winning tokens → 1 USDC each; losing ones burned).
+- It's **simulated first**, so a claim that would fail costs nothing. `withdraw_liquidity` can't be used: pm-AMM refuses it once a market is resolved (`MarketAlreadyResolved`).
+- The USDC paid is read from the program's log ("Settled: N USDC paid") and saved as `markets.reclaimed_usdc` with the signature in `reclaim_tx`.
+- A market created by another wallet, or a failed claim, is logged once and retried after the next worker restart (no retry loop).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `packages/pm-amm-client/src/client.ts` | `reclaim()`, `buildReclaimIxs()`, `parseReclaimLogs()` |
+| `apps/worker/src/resolver.ts` | `reclaimResolved()` after each tick |
+| `apps/worker/src/chain.ts` | Wires `reclaim` to the real program |
+| `packages/db/migrations/0005_reclaim.sql` | `reclaim_tx`, `reclaimed_usdc` |
+| `apps/worker/src/evidence.ts` | "Claimed back" column and Cushn's money line |
+
+**6. Frontend ↔ backend.** None; worker → Solana → Neon.
+
+**7. Services.** Solana (Helius RPC), Neon.
+
+**8. Inputs and outputs.** Input: resolved markets in the database. Output: a reclaim transaction per market, USDC in the keeper wallet, `leftover reclaimed` log lines.
+
+**9. Terms.**
+- **Residuals:** the tokens left in a market's pool, owed to whoever supplied the liquidity (Cushn).
+- **Reclaim:** Cushn taking those back after the market ends.
+
+**10. Limitations.**
+- Only markets created by the worker's own `AUTHORITY_KEYPAIR` can be reclaimed.
+- A failed reclaim waits for a worker restart before it's tried again.
+- Seen on the phone (not part of this feature): a redeemed cover still shows the "$X until cover pays" price bar; to tidy in Feature 21.
+
+**11. Before demoing to judges.** Show the keeper wallet on Explorer and one reclaim transaction (`ClaimLpResiduals` + `ClaimWinnings`), and the "claimed back" line in the evidence summary: Cushn acts as the insurer and gets its unused money back.
