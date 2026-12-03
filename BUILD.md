@@ -74,7 +74,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 17 | ~~On-demand cover lengths~~ merged into 8 (D-1) | — | — | ✂️ |
 | 18 | PWA + mobile polish pass | Must | 1–14 | ✅ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
-| 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | 🔄 |
+| 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ⬜ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
@@ -401,7 +401,8 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 18 | ✅ Approved. From Benjamin's PC: offline banner on Positions and the builder, "Open market" greyed out while offline and back on reconnect, Chrome's install icon shown. Lighthouse mobile on S-01 (production build, Incognito): first 83 → bug 8 fixed → **90 / 100 / 100 / 100**. Claude's iPhone SE pass: 8 screens, portrait + landscape, no overflow, no tap target < 44 px. **Moved to Feature 21 (needs the live site):** Lighthouse on S-04 (wallet-gated), install on the phone, Phantom + Solflare in-app browsers, main journey < 30 s on phone | `2f0d818` (review), `a3bb00c` + approval commit |
 | Dec 3 | 18 (follow-up) | ✅ Approved. Live site on Benjamin's iPhone: **Phantom in-app browser** connect → bought a real devnet cover ($100 if SOL hits $68, tx `5g7dv…xZdMd`); cover page, proof page and Explorer correct; the Render worker indexed it (covers 6 → 7) once bug 9 was fixed. Chrome on iPhone: "Open in Solflare" shown, Connect sheet says no wallet found. Added "Open in Phantom" / "Open in Solflare" to the Connect sheet on phone browsers with no wallet (Phantom deeplink checked on docs.phantom.com). **Solflare in-app browser** (same day, 11:02): connected, opened a new 1 h market (SOL below $57) and bought a real devnet cover ($100 if hit, paid $1.95 incl. $0.04 fee, tx `4pVE…4c`); 10:35 market correctly Expired. Still to check on the phone: the new Connect-sheet buttons on the live site (live deploy verified by Claude on an emulated iPhone) | `99b22f7` + this commit |
 | Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + `9f722c8` |
-| Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + this commit |
+| Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + `de23dae` |
+| Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
 
 ---
 
@@ -1026,7 +1027,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | 7 | Dec 3 | 8 | "Open market" failed with no reason anywhere: `/markets/request` returned 503 and the worker log was silent | Keeper wallet had $498.25, under the $500 seed, so it refused (`LOW_BALANCE`) as designed, but refusals weren't logged | `ea68a20` (log 5xx refusals with code + reason); wallet topped up from the faucet | ✅ Dec 3 (with Feature 16) |
 | 8 | Dec 3 | 18 | Lighthouse mobile Performance 83 on S-01 (target ≥ 90); Total Blocking Time was the main loss | The wallet layer (web3.js + wallet adapter, ~480 KB) sat in the root layout, so every first-time visitor downloaded and ran it before tapping Connect | `a3bb00c` (wallet layer wraps the app routes; S-01 loads it on Connect or when a wallet is remembered); landing JS 993 → 520 KB | ✅ Dec 3 (with Feature 18) |
 | 9 | Dec 3 | 7 | Live worker logged "indexing failed … Transaction history is not available from this node" every 5 s, then `429 Too Many Requests` once that was removed | `RPC_URL` pointed at OrbitFlare devnet, which serves no transaction history; without it the public devnet RPC rate-limits Render's shared IP | config only: `RPC_URL` = Helius devnet on Render (no code change); TDD §19.2 + vendors table, README credits | ✅ Dec 3 (Render log clean; `/health` rpc ok; phone buy indexed: covers 6 → 7) |
-| 10 | Dec 3 | 20 | First live Telegram alert linked the proof to `http://localhost:3000/proof/…` | Alert links defaulted to the first `ALLOWED_ORIGINS` entry, and Render's list starts with localhost | this commit (`publicAppUrl`: `PUBLIC_APP_URL`, else the first non-localhost origin) + test | ⏳ re-check on the next alert |
+| 10 | Dec 3 | 20 | First live Telegram alert linked the proof to `http://localhost:3000/proof/…` | Alert links defaulted to the first `ALLOWED_ORIGINS` entry, and Render's list starts with localhost | `0e64043` (`publicAppUrl`: `PUBLIC_APP_URL`, else the first non-localhost origin) + test | ✅ Dec 3 (22:43 alert linked to cushn-web-6euh.vercel.app) |
 
 ---
 
@@ -2379,3 +2380,52 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Seen on the phone (not part of this feature): a redeemed cover still shows the "$X until cover pays" price bar; to tidy in Feature 21.
 
 **11. Before demoing to judges.** Show the keeper wallet on Explorer and one reclaim transaction (`ClaimLpResiduals` + `ClaimWinnings`), and the "claimed back" line in the evidence summary: Cushn acts as the insurer and gets its unused money back.
+
+---
+## Guide: Feature 20 · Telegram alerts
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** A Settings page (More tab) where a trader links Telegram, and a Cushn bot (**@cushn_bot**) that messages them when their cover's price is touched, when it settles, and, for covers of 24 h or more, an hour before the end.
+
+**2. Why it's needed.** Traders shouldn't have to keep checking the app; the moment that matters (a touch, or money ready to redeem) comes to them (F-11, AC-13).
+
+**3. What happens when a user interacts.**
+- More → **Get Telegram alerts** → the wallet signs a short message → Telegram opens the bot → **Start** → "Alerts are on for wallet ESg3…hgGD".
+- Messages (DESIGN Part E §7): "⚡ SOL touched $66.00. Your cover pays $102.09 at 21:40 UTC. Proof: …", "✓ Your SOL cover settled YES. Redeem $102.09: …", "Your SOL cover ended without a touch. Proof: …", "Your SOL cover ends in 1 hour. Price is 4.9% from your strike."
+- **Turn off Telegram alerts** in Settings (signed) or **/stop** to the bot removes the link.
+
+**4. How it works behind the scenes.**
+- `POST /alerts/link-code` (signed like `/markets/request`) returns `https://t.me/cushn_bot?start=<one-time code>`; the code works once, for 10 minutes.
+- The worker long-polls Telegram (`getUpdates`, no webhook): `/start <code>` saves wallet ↔ chat in `alert_links`; `/stop` deletes it.
+- The resolver raises events: touched (also when `dev-touch` writes the touch; noticed on the next 10 s refresh), settled YES/NO, ending soon (once per market per worker run).
+- Each event goes to linked wallets holding real (non-internal) cover in that market, with their total payout. Each message is tried 3 times, then dropped and logged; alerts never block settling or reclaiming.
+- Links use `PUBLIC_APP_URL`, else the first non-localhost entry in `ALLOWED_ORIGINS` (bug 10).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/alerts.ts` | Link codes, bot polling, message texts, sending |
+| `apps/worker/src/server.ts` | `/alerts/status`, `/alerts/link-code`, `/alerts/unlink` |
+| `apps/worker/src/resolver.ts` | Touch / settle / ending-soon events |
+| `apps/worker/src/env.ts` | `TELEGRAM_BOT_TOKEN`, `PUBLIC_APP_URL` |
+| `apps/web/components/settings/SettingsScreen.tsx` | S-12 page |
+| `apps/web/lib/worker.ts` | Signed link / unlink calls |
+
+**6. Frontend ↔ backend.** Browser → worker (status, signed link/unlink) → Telegram deep link. Worker ↔ Telegram Bot API (polling and sending).
+
+**7. Services.** Telegram Bot API, Neon, Render.
+
+**8. Inputs and outputs.** Input: a signed request, the bot's /start and /stop messages, resolver events. Output: `alert_links` rows, Telegram messages.
+
+**9. Terms.**
+- **Deep link:** a link that opens an app on a specific screen (here, the bot with a code).
+- **Long polling:** the worker asks Telegram "anything new?" and Telegram answers when there is.
+
+**10. Limitations.**
+- `TELEGRAM_BOT_TOKEN` must be set in **one** place (Render). A second worker with the same token makes Telegram refuse one of them.
+- Link codes and the "ending soon" memory live in the worker's memory: a restart means asking for a new link, and at most one repeat warning.
+- No Solflare wallet notifications (access not public, Q-14).
+- Settings has only the Telegram row and the How it works link (slippage/theme/clear rows not built).
+
+**11. Before demoing to judges.** Link Telegram on the phone, buy a short devnet cover, `dev-touch` it, and show the ⚡ message arriving; tap its proof link.
