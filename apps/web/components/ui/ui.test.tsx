@@ -198,6 +198,13 @@ describe('C-07 CushionMeter', () => {
     render(<CushionMeter asset="SOL" side="long" price={null} strike={$('143.50')} />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Price unavailable');
   });
+  it('an ended (expired or redeemed) cover shows no covered zone and no "until cover pays"', () => {
+    render(
+      <CushionMeter asset="SOL" side="long" price={$('150')} strike={$('143.50')} status="ended" />,
+    );
+    expect(screen.queryByTestId('covered-zone')).toBeNull();
+    expect(screen.queryByText(/until cover pays/)).toBeNull();
+  });
   it('uses the example label for the landing demo', () => {
     render(
       <CushionMeter

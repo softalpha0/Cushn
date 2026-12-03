@@ -49,7 +49,9 @@ export function CushionMeter({
 
   const gap = price > strike ? price - strike : strike - price;
   const touched = status === 'touched' || (side === 'long' ? price <= strike : price >= strike);
-  const near = !touched && gap * 10_000n < price * NEAR_BPS;
+  // An ended (expired or redeemed) cover pays nothing more: no covered zone, no "until cover pays".
+  const ended = status === 'ended' && !touched;
+  const near = !touched && !ended && gap * 10_000n < price * NEAR_BPS;
   const pct = formatPct(Number(gap) / Number(price));
   const caption = t('builder.meterCaption', { amount: formatUsd(gap), pct });
   const a11y = [
@@ -88,7 +90,7 @@ export function CushionMeter({
           </span>
         </div>
         <div aria-hidden="true" className="relative mt-3 h-2 rounded-pill bg-surface-2">
-          {!touched && (
+          {!touched && !ended && (
             <div
               data-testid="covered-zone"
               className="absolute inset-y-0 rounded-pill bg-accent transition-[left,right] duration-[var(--dur-base)]"
@@ -110,7 +112,7 @@ export function CushionMeter({
         </div>
       </div>
       <figcaption className="mt-3 text-small text-muted">
-        {!touched && <span className="text-text">{caption}</span>}
+        {!touched && !ended && <span className="text-text">{caption}</span>}
         {exampleLabel && <span className="block">{exampleLabel}</span>}
       </figcaption>
     </figure>

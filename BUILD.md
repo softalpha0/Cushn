@@ -78,7 +78,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | 🔄 |
 | 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | ✅ |
-| 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
+| 21 | Final end-to-end test, README, videos, submission | Must | all | 🔄 |
 
 **Order (Dec 3):** 19 → 20 → 22 → 24 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in. 24 added and put before 23 on Dec 3 (testers were stuck on "You have $0.00" holding Circle devnet USDC).
 
