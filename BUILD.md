@@ -373,6 +373,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 15 | ✅ Approved with 13–14. Pause/resume, banner, refused buys/markets, redeem still allowed and fail-closed behaviour covered by automated tests; Benjamin did not hand-run the pause/resume steps (re-check during Feature 21's end-to-end test) | `e9d65a4` (review) + approval commit |
 | Dec 3 | 16 | ✅ Approved. From Benjamin's PC: Positions → "Cover manually" → SOL long, liq $67, margin $100 → builder ($67.00 strike) → opened a new 15 min market and bought a real devnet cover ($100.55 if hit, tx `4ZN6gnDQ…`). Empty, wrong-side, >50% and margin-range checks covered by 12 tests. The first Open market failed silently: keeper wallet below the $500 seed → bug 7 | `95ca99b` (review), `ea68a20` + approval commit |
 | Dec 3 | 18 | ✅ Approved. From Benjamin's PC: offline banner on Positions and the builder, "Open market" greyed out while offline and back on reconnect, Chrome's install icon shown. Lighthouse mobile on S-01 (production build, Incognito): first 83 → bug 8 fixed → **90 / 100 / 100 / 100**. Claude's iPhone SE pass: 8 screens, portrait + landscape, no overflow, no tap target < 44 px. **Moved to Feature 21 (needs the live site):** Lighthouse on S-04 (wallet-gated), install on the phone, Phantom + Solflare in-app browsers, main journey < 30 s on phone | `2f0d818` (review), `a3bb00c` + approval commit |
+| Dec 3 | 18 (follow-up) | ✅ Approved. Live site on Benjamin's iPhone: **Phantom in-app browser** connect → bought a real devnet cover ($100 if SOL hits $68, tx `5g7dv…xZdMd`); cover page, proof page and Explorer correct; the Render worker indexed it (covers 6 → 7) once bug 9 was fixed. Chrome on iPhone: "Open in Solflare" shown, Connect sheet says no wallet found. Added "Open in Phantom" / "Open in Solflare" to the Connect sheet on phone browsers with no wallet (Phantom deeplink checked on docs.phantom.com). Still to check on the phone: both new buttons on the live site, Solflare in-app buy | this commit |
 
 ---
 
@@ -996,7 +997,7 @@ When a failed deploy produces a long log, look at the **first** error, not the l
 | 6 | Dec 3 | 9 | After a failed "Open market" (worker down), the builder said "These open markets are close to it:" and listed nothing | E-09 copy assumed at least one nearby market | this commit (new `error.E-09none` copy when none are near) | ✅ Dec 3 (with Feature 13) |
 | 7 | Dec 3 | 8 | "Open market" failed with no reason anywhere: `/markets/request` returned 503 and the worker log was silent | Keeper wallet had $498.25, under the $500 seed, so it refused (`LOW_BALANCE`) as designed, but refusals weren't logged | `ea68a20` (log 5xx refusals with code + reason); wallet topped up from the faucet | ✅ Dec 3 (with Feature 16) |
 | 8 | Dec 3 | 18 | Lighthouse mobile Performance 83 on S-01 (target ≥ 90); Total Blocking Time was the main loss | The wallet layer (web3.js + wallet adapter, ~480 KB) sat in the root layout, so every first-time visitor downloaded and ran it before tapping Connect | `a3bb00c` (wallet layer wraps the app routes; S-01 loads it on Connect or when a wallet is remembered); landing JS 993 → 520 KB | ✅ Dec 3 (with Feature 18) |
-| 9 | Dec 3 | 7 | Live worker logged "indexing failed … Transaction history is not available from this node" every 5 s, then `429 Too Many Requests` once that was removed | `RPC_URL` pointed at OrbitFlare devnet, which serves no transaction history; without it the public devnet RPC rate-limits Render's shared IP | config only: `RPC_URL` = Helius devnet on Render (no code change); TDD §19.2 + vendors table, README credits | Verified Dec 3 (Render log clean; `/health` rpc ok); awaiting approval |
+| 9 | Dec 3 | 7 | Live worker logged "indexing failed … Transaction history is not available from this node" every 5 s, then `429 Too Many Requests` once that was removed | `RPC_URL` pointed at OrbitFlare devnet, which serves no transaction history; without it the public devnet RPC rate-limits Render's shared IP | config only: `RPC_URL` = Helius devnet on Render (no code change); TDD §19.2 + vendors table, README credits | ✅ Dec 3 (Render log clean; `/health` rpc ok; phone buy indexed: covers 6 → 7) |
 
 ---
 
@@ -2219,6 +2220,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Cushn is an installable app (manifest, icons, a small service worker). It opens on Positions in its own window.
 - An offline banner on every app page, and money buttons (Open market, Review, Redeem) disabled while offline or when Cushn's API can't be reached.
 - An "Open in Solflare" button on the landing page for phone browsers that aren't already inside a wallet.
+- *(Dec 3 follow-up)* "Open in Phantom" and "Open in Solflare" buttons in the Connect sheet when a phone browser has no wallet.
 - A phone-size pass: no sideways scrolling, every tap target at least 44 px, portrait and landscape.
 - A faster landing page: the Solana wallet libraries load only when needed.
 
@@ -2228,6 +2230,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Chrome (or Safari "Add to Home Screen") offers to install Cushn.
 - Go offline on an app page: within a few seconds a banner says "You're offline. Showing the last data we had." and money buttons say "You're offline. Reconnect to continue." Reconnect and both clear.
 - On a phone browser, the landing page shows "Open in Solflare", which opens the same page inside Solflare's browser.
+- On a phone browser with no wallet (Safari or Chrome on iPhone), tapping Connect shows "On a phone, open Cushn inside your wallet app:" with **Open in Phantom** and **Open in Solflare**. Each reopens the current page in that wallet's browser, where Connect works in one tap.
 
 **4. How it works behind the scenes.**
 - `app/manifest.ts` describes the app (name, colours, icons, start page `/positions`). The service worker caches only static files (scripts, icons), never prices, quotes or wallet data.
@@ -2241,11 +2244,12 @@ For each feature, add a section with: what it does · why it's needed · what ha
 | `apps/web/lib/useOffline.ts` | Offline detection |
 | `apps/web/components/wallet/AppShell.tsx` | Offline banner |
 | `apps/web/components/wallet/WalletLayer.tsx` · `LandingWallet.tsx` · `walletContext.ts` | Wallet layer, loaded on demand on the landing page |
-| `apps/web/lib/solflare.ts` · `components/wallet/OpenInSolflare.tsx` | "Open in Solflare" |
+| `apps/web/lib/solflare.ts` · `components/wallet/OpenInSolflare.tsx` | "Open in Solflare" (landing) and both wallets' browse links |
+| `apps/web/components/wallet/ConnectSheet.tsx` | "Open in Phantom" / "Open in Solflare" in the Connect sheet |
 
 **6. Frontend ↔ backend.** No new endpoints. The offline check reuses the worker's `/config`.
 
-**7. Services.** Solflare's browse deeplink (`solflare.com/ul/v1/browse/…`).
+**7. Services.** Solflare's browse deeplink (`solflare.com/ul/v1/browse/…`) and Phantom's (`phantom.com/ul/browse/…`).
 
 **8. Inputs and outputs.** Input: the browser's online state and whether `/config` answers. Output: banner and disabled buttons; an install prompt; a Solflare link.
 
@@ -2257,6 +2261,7 @@ For each feature, add a section with: what it does · why it's needed · what ha
 **10. Limitations.**
 - Offline, only pages already opened can be shown. In dev mode, opening a new page while offline shows Chrome's "No internet" page.
 - Lighthouse on a laptop varies by ±10 depending on what else is running. Measure in Incognito with a production build (`pnpm --filter web build`, then `start`), or with PageSpeed Insights on the live site.
-- Not yet checked (needs the live site, Feature 21): Lighthouse on the cover builder, installing on a phone, the Phantom and Solflare in-app browsers, main journey under 30 s on a phone.
+- Not yet checked (needs the live site, Feature 21): Lighthouse on the cover builder, installing on a phone, the Solflare in-app browser, main journey under 30 s on a phone. Phantom in-app browser: ✅ Dec 3.
+- iPhone Safari and Chrome can't connect a wallet directly (Apple doesn't allow it, and the Mobile Wallet Adapter is Android-only), so the Connect sheet sends iPhone users into a wallet's own browser instead.
 
 **11. Before demoing to judges.** Show the install icon and the offline banner (DevTools → Network → Offline) only if time allows. Before submission, re-run PageSpeed Insights on the live landing page and builder.

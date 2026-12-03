@@ -94,6 +94,9 @@ export const copy = {
   'connect.newToWallets': 'New to wallets? Get Phantom',
   'connect.otherWallets': 'Other wallets',
   'connect.noWallets': 'No Solana wallet found in this browser.',
+  'connect.openInWallet': 'On a phone, open Cushn inside your wallet app:',
+  'connect.openInPhantom': 'Open in Phantom',
+  'connect.openInSolflare': 'Open in Solflare',
 
   // Network note while Cushn runs on devnet (TDD D-4; Feature 5 decision, Dec 2)
   'network.devnetNote': 'Demo on Solana devnet. Test money only.',

@@ -72,6 +72,38 @@ describe('S-02 ConnectSheet', () => {
     state.wallets = [];
     render(<ConnectSheet open onClose={() => {}} onConnected={() => {}} />);
     expect(screen.getByText('No Solana wallet found in this browser.')).toBeTruthy();
+    // Desktop browser: no "open in wallet" buttons (install a wallet instead).
+    expect(screen.queryByText('Open in Phantom')).toBeNull();
+  });
+
+  it('on a phone browser with no wallet, offers to reopen Cushn in Phantom or Solflare', () => {
+    state.wallets = [];
+    const ua = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1',
+      );
+    render(<ConnectSheet open onClose={() => {}} onConnected={() => {}} />);
+    const here = encodeURIComponent(window.location.href);
+    const ref = encodeURIComponent(window.location.origin);
+    expect(screen.getByText('Open in Phantom').closest('a')?.getAttribute('href')).toBe(
+      `https://phantom.com/ul/browse/${here}?ref=${ref}`,
+    );
+    expect(screen.getByText('Open in Solflare').closest('a')?.getAttribute('href')).toBe(
+      `https://solflare.com/ul/v1/browse/${here}?ref=${ref}`,
+    );
+    ua.mockRestore();
+  });
+
+  it('does not offer them when a wallet is installed', () => {
+    const ua = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1',
+      );
+    render(<ConnectSheet open onClose={() => {}} onConnected={() => {}} />);
+    expect(screen.queryByText('Open in Phantom')).toBeNull();
+    ua.mockRestore();
   });
 });
 

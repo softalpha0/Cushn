@@ -483,10 +483,11 @@ C-10 sheet · Visitor · Goal: connect a wallet safely.
 | Action | Label | Does | Processing | Success | Failure |
 |---|---|---|---|---|---|
 | Wallet row | Wallet name | Calls wallet adapter `connect` | Row shows spinner + `connect.waiting` | Sheet closes → S-03 | Rejected → toast `error.E-01` (connect version), sheet stays · Not installed → row shows `connect.notInstalled` with install link |
+| Open in Phantom / Open in Solflare *(added Dec 3)* | `connect.openInPhantom` · `connect.openInSolflare` | Phone browser with no wallet only: reopens this page in that wallet's browser (TDD §13.6 deeplinks), under `connect.openInWallet` | — | Wallet opens Cushn in its browser | Wallet not installed → app store page (handled by the wallet's link) |
 | Close | × (`common.close`) | Closes sheet | — | — | — |
 
 Only installed wallets show first; others listed under "Other wallets". Inside a wallet's in-app browser, that wallet connects automatically (one tap).
-**States:** wrong network after connect → close sheet, show C-12 `banner.wrongNetwork` on S-03 **only when a mismatch is detected** (wallets don't report their cluster; see PRODUCT UF-01 note, Dec 2). While on devnet the sheet and app header show `network.devnetNote`. No wallet installed → `connect.noWallets`.
+**States:** wrong network after connect → close sheet, show C-12 `banner.wrongNetwork` on S-03 **only when a mismatch is detected** (wallets don't report their cluster; see PRODUCT UF-01 note, Dec 2). While on devnet the sheet and app header show `network.devnetNote`. No wallet installed → `connect.noWallets`; on a phone browser also `connect.openInWallet` + Open in Phantom (primary) / Open in Solflare.
 **Responsive:** sheet < 768; 480 px modal ≥ 768. **A11y:** focus moves to the title; Esc closes; rows are buttons with wallet names.
 
 ---
@@ -1018,6 +1019,9 @@ interface Quote {
 | `connect.newToWallets` | New to wallets? Get Phantom *(links to phantom.com/download)* |
 | `connect.otherWallets` | Other wallets *(heading, from S-02 text; added Dec 2)* |
 | `connect.noWallets` | No Solana wallet found in this browser. *(added Dec 2)* |
+| `connect.openInWallet` | On a phone, open Cushn inside your wallet app: *(added Dec 3)* |
+| `connect.openInPhantom` | Open in Phantom *(added Dec 3)* |
+| `connect.openInSolflare` | Open in Solflare *(added Dec 3)* |
 | `network.devnetNote` | Demo on Solana devnet. Test money only. *(shown while markets run on devnet; added Dec 2)* |
 | `positions.soon` | Your Phoenix and Jupiter positions will show here in the next build. *(Temporary, Feature 5 only — removed in Feature 6)* |
 

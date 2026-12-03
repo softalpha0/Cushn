@@ -622,6 +622,7 @@ Bot token in worker env; users link via deep link with a one-time code (§15). F
 |---|---|
 | Wallet connect | Standard Solana wallet adapter (already planned) |
 | Browse deeplink | `https://solflare.com/ul/v1/browse/<url-encoded Cushn URL>?ref=<url-encoded Cushn origin>` — opens Cushn in Solflare's in-app browser. Shown as "Open in Solflare" on mobile S-01 when not already inside a wallet browser — CONFIRMED format |
+| Phantom browse deeplink | `https://phantom.com/ul/browse/<url-encoded Cushn URL>?ref=<url-encoded Cushn origin>` (docs.phantom.com › Deeplinks › Browse, checked Dec 3). With Solflare's, shown in S-02 when a phone browser has no wallet (iPhone Safari/Chrome can't connect directly) — added Dec 3 |
 | Notifications | Wallet Notification Center; **unicast** to one subscribed public key, topic **Transactional**; payload title, body, icon, platform, topic, target public key (+ optional image/action URL). Auth, endpoint and subscription flow **not public** → request access (Q-14). If granted, Alerts module sends touch/ready/expired here in addition to Telegram |
 | In-app browser | Must pass Design QA (Solflare is a judge) |
 

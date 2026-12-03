@@ -6,6 +6,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { t } from '@/lib/copy';
+import { phantomBrowseUrl, shouldOfferSolflare, solflareBrowseUrl } from '@/lib/solflare';
 import { PHANTOM_DOWNLOAD_URL } from './config';
 
 /** The Mobile Wallet Adapter registers itself under this name on Android. */
@@ -53,6 +54,19 @@ export function ConnectSheet({
     (w) =>
       w.readyState === WalletReadyState.Loadable || w.readyState === WalletReadyState.NotDetected,
   );
+
+  // Phone browser with no wallet (e.g. Safari or Chrome on iPhone): wallets can't connect here,
+  // so offer to reopen this page inside Phantom's or Solflare's own browser (DESIGN S-02).
+  const openIn =
+    open &&
+    installed.length === 0 &&
+    typeof window !== 'undefined' &&
+    shouldOfferSolflare(window as never)
+      ? {
+          phantom: phantomBrowseUrl(window.location.href, window.location.origin),
+          solflare: solflareBrowseUrl(window.location.href, window.location.origin),
+        }
+      : null;
 
   const label = (w: Wallet) =>
     w.adapter.name === MOBILE_WALLET_NAME ? t('connect.mobileWallet') : w.adapter.name;
@@ -113,6 +127,25 @@ export function ConnectSheet({
             {installed.map((w) => row(w))}
             {installed.length === 0 && <p className="text-muted">{t('connect.noWallets')}</p>}
           </div>
+          {openIn && (
+            <>
+              <p className="mt-4 text-small text-muted">{t('connect.openInWallet')}</p>
+              <div className="mt-2 grid gap-2">
+                <a
+                  href={openIn.phantom}
+                  className="flex min-h-12 items-center justify-center rounded-pill bg-accent px-6 text-body font-semibold text-accent-ink"
+                >
+                  {t('connect.openInPhantom')}
+                </a>
+                <a
+                  href={openIn.solflare}
+                  className="flex min-h-12 items-center justify-center rounded-pill bg-surface-2 px-6 text-body font-semibold"
+                >
+                  {t('connect.openInSolflare')}
+                </a>
+              </div>
+            </>
+          )}
           {others.length > 0 && (
             <>
               <h3 className="mt-4 text-label text-muted">{t('connect.otherWallets')}</h3>

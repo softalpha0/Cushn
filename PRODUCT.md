@@ -474,7 +474,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 | F-12 | The user shall choose a cover length from the menu in BR-05 | Must | S-04 | UF-02 |
 | F-13 | *Merged into F-05 by TDD decision D-1 (Nov 17).* The builder shall show whether the chosen market already exists or will be opened, and its status while opening | Must | S-04 | UF-04 |
 | F-14 | The system shall support both Phoenix and Jupiter through the adapter interface (second venue may slip to roadmap if time runs out) | Should | S-03 | UF-01 |
-| F-18 | On mobile browsers outside a wallet, the landing page shall offer "Open in Solflare" (browse deeplink) | Must | S-01 | UF-01 |
+| F-18 | On mobile browsers outside a wallet, the landing page shall offer "Open in Solflare" (browse deeplink), and the connect sheet shall offer "Open in Phantom" and "Open in Solflare" when no wallet is found (added Dec 3) | Must | S-01, S-02 | UF-01 |
 | F-15 | The user shall be able to buy cover without a detected position by entering asset, side, liquidation price and margin | Should | S-11 | UF-03 |
 | F-16 | An admin shall be able to pause new cover purchases in the app (kill switch) without affecting existing covers | Must | S-04 | — |
 | F-17 | The system shall show a risk disclosure and require acceptance before a wallet's first purchase | Must | S-05, S-13 | UF-02 |
