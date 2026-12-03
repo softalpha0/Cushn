@@ -75,7 +75,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 18 | PWA + mobile polish pass | Must | 1–14 | ✅ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
-| 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | 🔄 |
+| 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
@@ -403,7 +403,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + `9f722c8` |
 | Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + `de23dae` |
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
-| Dec 3 | 22 | 🔄 Built and pushed for review (`6ec45e3`). Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers; "Share as Blink" opened the share sheet on Benjamin's iPhone. dial.to then showed Vercel's "deployment paused by the owner" page (Dialect's site, not Cushn), so the card couldn't be bought anywhere. Decision A (Benjamin): Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link; the buy still goes through the Action's POST. Waiting for the hands-on test | `6ec45e3` (review) + this commit |
+| Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
 
 ---
 
@@ -2430,3 +2430,53 @@ For each feature, add a section with: what it does · why it's needed · what ha
 - Settings has only the Telegram row and the How it works link (slippage/theme/clear rows not built).
 
 **11. Before demoing to judges.** Link Telegram on the phone, buy a short devnet cover, `dev-touch` it, and show the ⚡ message arriving; tap its proof link.
+
+---
+## Guide: Feature 22 · Blink (buy cover from a shared link)
+
+**Approved:** Dec 3, 2026
+
+**1. What was built.** A Solana Action for every Cushn market, and Cushn's own page that shows it: `/blink/<market>`. A trader taps **Share as Blink** on a live cover, sends the link anywhere, and whoever opens it sees a "Buy cover" card: what it pays, $50/$100/$250 with live costs, an "Other amount" box and a risk tick box. One tap and a wallet signature buys the cover, without going through the builder.
+
+**2. Why it's needed.** F-20, and it's on the hackathon's "What to build" list (Blinks). It gives Cushn a second way in: a trader can share "cover your SOL long here" on X, Telegram or Discord.
+
+**3. What happens when a user interacts.**
+- Live cover → **Share as Blink** → the phone's share sheet (or the link is copied): `https://cushn-web-6euh.vercel.app/blink/<market>`.
+- Opening it shows the card. With no wallet, the button says "Connect wallet to buy".
+- Pick a size → tick "I understand cover can expire worthless" (Buy stays grey until ticked) → **Buy cover** → approve in the wallet → "Cover bought: $100 if SOL touches $50.00 by 00:00 UTC, Dec 4." → **View cover**.
+- Kill switch on, market touched or ended: the card shows the reason and no form.
+
+**4. How it works behind the scenes.**
+- `GET /api/actions/cover/<market>` builds the card (Solana Actions format): market details from the worker's `/proof`, live costs from the pm-AMM, sizes under the market's cap (500 for ≤ 24 h, 200 for 7d/30d).
+- `POST /api/actions/cover/<market>?size=&custom=&accept=` with `{ account }` returns an unsigned transaction. It's built by `lib/server/buyTx.ts`, the same code as the app's `/api/buy-tx`: kill switch (refuses if it can't check), market open, enough USDC/SOL, price ≤ 1% above what the card showed, liquidity. The Blink also checks the per-length cap, the 1,000-per-wallet cap (from the wallet's YES balance) and refuses touched markets.
+- On `/blink/<market>` the wallet only signs; Cushn sends to devnet, so the wallet's own network setting doesn't matter.
+- `/actions.json` tells wallets and Blink clients that `/blink/*` is an Action, so they can show the same card themselves.
+- The indexer records the buy like any other (same pm-AMM swap).
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/app/api/actions/cover/[market]/route.ts` | The Action (GET card, POST transaction, OPTIONS) |
+| `apps/web/lib/server/buyTx.ts` | Buy checks + transaction, shared with `/api/buy-tx` |
+| `apps/web/lib/blink.ts` | Card texts, caps, form parsing, headers |
+| `apps/web/app/actions.json/route.ts` | Maps `/blink/*` to the Action |
+| `apps/web/components/blink/BlinkView.tsx` | S-14 page that renders and buys |
+| `apps/web/components/covers/ShareBlinkButton.tsx` | "Share as Blink" on S-08 |
+
+**6. Frontend ↔ backend.** Browser → `/api/actions/cover/<market>` (Vercel) → worker `/config` and `/proof` + Solana RPC → unsigned tx → wallet signs → Cushn sends to devnet → indexer → My covers.
+
+**7. Services.** Vercel, Render (worker), Solana devnet RPC. No new service.
+
+**8. Inputs and outputs.** Input: market address, size, the tick, the wallet address. Output: an unsigned transaction and a "Cover bought" message.
+
+**9. Terms.**
+- **Solana Action:** a standard web address that returns a card (GET) and a transaction to sign (POST).
+- **Blink:** a link to an Action that a wallet or website shows as a card.
+
+**10. Limitations.**
+- dial.to was paused by its owner during the test; the share link points to Cushn's own page instead.
+- X shows the card inside a post only for domains in Dialect's Actions registry (mainnet). Registering is a Feature 19 task.
+- A custom amount has no shown price, so only the on-chain minimum protects it (the trader still approves the cost in the wallet).
+- The risk box is required on every Blink buy (a card can't remember an earlier tick).
+
+**11. Before demoing to judges.** Open a live cover → Share as Blink → open the link in another browser (or send it to a friend) → buy $50 → View cover.

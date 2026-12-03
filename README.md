@@ -70,7 +70,7 @@ Markets are created the first time a trader needs one, on a fixed strike grid an
 | Installable app, offline banner, "Open in Solflare" / "Open in Phantom", works in Solflare and Phantom in-app browsers | Done (Feature 18) |
 | Mainnet launch with caps + on-chain evidence | In progress (Feature 19) |
 | Alerts on Telegram (@cushn_bot): touched, settled, ending soon | Done (Feature 20, devnet) |
-| Blink: buy cover from a shared link in a Solana wallet (Solana Action) | In review (Feature 22, devnet) |
+| Blink: buy cover from a shared link (Solana Action + Cushn's own `/blink` page) | Done (Feature 22, devnet) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 
