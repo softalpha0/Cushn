@@ -10,7 +10,9 @@
     "test": "vitest run",
     "reindex": "tsx --env-file-if-exists=.env src/reindex.ts",
     "dev-touch": "tsx --env-file-if-exists=.env src/dev-touch.ts",
-    "admin": "tsx --env-file-if-exists=.env src/admin.ts"
+    "admin": "tsx --env-file-if-exists=.env src/admin.ts",
+    "evidence": "tsx --env-file-if-exists=.env src/evidence.ts",
+    "preflight": "tsx --env-file-if-exists=.env src/preflight.ts"
   },
   "dependencies": {
     "@solana/web3.js": "1.99.0",

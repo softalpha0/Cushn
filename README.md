@@ -6,7 +6,7 @@
 
 **Liquidation cover for Solana perps.** A leveraged trader can lose their whole margin to one wick, even if price recovers a minute later. Cushn lets them pay a few dollars so that if price touches their liquidation level, they get their margin back in USDC.
 
-> **Status (Dec 2, 2026):** day 2 of the Solana Foundation *Perps and Prediction Markets* hackathon. Built so far (Features 0–12): the monorepo and landing page, a pm-AMM devnet proof script, the `core` maths package, the UI kit, wallet connect, the Positions screen (Phoenix + Jupiter), the database + worker API (live on Render), and the keeper that opens and seeds pm-AMM markets on demand (first real devnet market created Dec 2), the cover builder with a live pm-AMM quote, and buying cover with a wallet signature (first real devnet cover bought Dec 2), My covers fed by an on-chain indexer, and the resolver that settles markets from Pyth's on-chain prices with a public proof page. Nothing below marked *planned* works yet; this README is updated as each feature is built and tested.
+> **Status (Dec 3, 2026):** day 3 of the Solana Foundation *Perps and Prediction Markets* hackathon. Every Must feature up to Feature 18 works end to end on devnet and is live at [cushn-web-6euh.vercel.app](https://cushn-web-6euh.vercel.app): read your Phoenix/Jupiter positions (or cover manually), buy cover with your wallet, markets opened on demand by the keeper, settled from Pyth with a public proof page, redeem winnings, live public stats, kill switch, installable phone app. Tested on an iPhone in the Phantom and Solflare in-app browsers. Next: mainnet launch with small caps (Feature 19). Devnet = test money only.
 
 ---
 
@@ -15,8 +15,8 @@
 - [Problem](#problem)
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
-- [Main features](#main-features-planned)
-- [Tech stack](#tech-stack-planned)
+- [Main features](#main-features)
+- [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
 - [Installation](#installation)
 - [Environment variables](#environment-variables)
@@ -53,7 +53,7 @@ The trader buys YES on a [pm-AMM](https://predict-pm-amm.dev) market that asks "
 
 Markets are created the first time a trader needs one, on a fixed strike grid and a fixed UTC expiry schedule, then shared by everyone (see `TDD.md` decision D-1).
 
-## Main features (planned)
+## Main features
 
 | Feature | Status |
 |---|---|
@@ -61,16 +61,19 @@ Markets are created the first time a trader needs one, on a fixed strike grid an
 | Cover builder with live quote, strike grid, cover length and size | Done (Feature 9) |
 | Buy cover on the pm-AMM (user-signed) | Done (Feature 10, devnet) |
 | Market keeper (get-or-create markets) | Done (Feature 8, devnet) |
+| My covers + cover detail (indexed from the chain) | Done (Feature 11, devnet) |
 | Resolver using Pyth + public proof pages | Done (Feature 12, devnet) |
-| Redeem payouts | Planned |
-| Public stats (real traders only, Cushn's own wallets excluded) | Planned |
-| Manual cover for positions Cushn can't read | Planned |
-| "Open in Solflare" link, works in Solflare and Phantom in-app browsers | Planned |
-| Alerts (Solflare notifications if access is granted, otherwise Telegram) | Planned |
+| Redeem payouts | Done (Feature 13, devnet) |
+| Public stats (real traders only, Cushn's own wallets excluded) | Done (Feature 14) |
+| Kill switch (pause new cover; redeem keeps working) | Done (Feature 15) |
+| Manual cover for positions Cushn can't read | Done (Feature 16) |
+| Installable app, offline banner, "Open in Solflare" / "Open in Phantom", works in Solflare and Phantom in-app browsers | Done (Feature 18) |
+| Mainnet launch with caps + on-chain evidence | In progress (Feature 19) |
+| Alerts (Solflare notifications if access is granted, otherwise Telegram) | Planned (Feature 20) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 
-## Tech stack (planned)
+## Tech stack
 
 | Layer | Choice |
 |---|---|
@@ -89,7 +92,7 @@ Details and reasoning: [`TDD.md`](TDD.md).
 
 ## Project structure
 
-Built so far: `apps/web` (Next.js landing page), `packages/config` (shared TypeScript settings), `packages/pm-amm-client` (pm-AMM wrapper and devnet scripts) and `packages/core` (maths). The other folders below are planned and get created by the feature that needs them. Planned layout (`TDD.md` §5.1):
+Layout (`TDD.md` §5.1):
 
 ```
 cushn/

@@ -8,6 +8,9 @@ import { readEnv } from './env';
  *   pnpm --filter worker admin pause    → new cover is paused (redeem and viewing still work)
  *   pnpm --filter worker admin resume   → buying is back
  *   pnpm --filter worker admin status
+ * Limits (Feature 19: mainnet seed and caps are settings, not code; BR-06, BR-07):
+ *   pnpm --filter worker admin limits                         → show them
+ *   pnpm --filter worker admin limits seed=100 cap-short=25   → change some of them
  * Runs with the worker's DATABASE_URL (apps/worker/.env), so only someone with the database
  * secret can use it. The app picks the change up within ~30 s.
  */
@@ -29,15 +32,99 @@ export async function readBuyingPaused(db: any): Promise<{ paused: boolean; upda
   return { paused: row.buyingPaused, updatedAt: row.updatedAt };
 }
 
+/** The limits a person may change, by their command-line name. */
+export const LIMIT_KEYS = {
+  seed: 'seedUsdc',
+  'markets-per-day': 'maxNewMarketsPerDay',
+  'cap-short': 'capShort',
+  'cap-long': 'capLong',
+  'cap-wallet': 'capWalletMkt',
+  'max-long-open': 'maxOpenLongExpiry',
+} as const;
+export type Limits = {
+  [K in (typeof LIMIT_KEYS)[keyof typeof LIMIT_KEYS]]: K extends 'seedUsdc' ? string : number;
+};
+
+/** Parses `seed=100 cap-short=25 …`. Throws on unknown names or values that aren't positive. */
+export function parseLimitArgs(args: string[]): Partial<Limits> {
+  const out: Record<string, string | number> = {};
+  for (const a of args) {
+    const [name, value, extra] = a.split('=');
+    const key = LIMIT_KEYS[name as keyof typeof LIMIT_KEYS];
+    if (!key || value === undefined || extra !== undefined)
+      throw new Error(
+        `Unknown limit "${a}". Use: ${Object.keys(LIMIT_KEYS).join(', ')} (name=value)`,
+      );
+    if (key === 'seedUsdc') {
+      if (!/^\d+(\.\d{1,6})?$/.test(value) || Number(value) <= 0)
+        throw new Error(`seed must be a positive USDC amount (got "${value}")`);
+      out[key] = value;
+    } else {
+      if (!/^\d+$/.test(value) || Number(value) <= 0)
+        throw new Error(`${name} must be a whole number above 0 (got "${value}")`);
+      out[key] = Number(value);
+    }
+  }
+  return out as Partial<Limits>;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- drizzle instances differ by driver
+export async function readLimits(db: any): Promise<Limits & { defaultsFor: string | null }> {
+  const [row] = (await db
+    .select()
+    .from(schema.config)
+    .where(eq(schema.config.id, 1))) as (Limits & {
+    defaultsFor: string | null;
+  })[];
+  if (!row) throw new Error('Config row missing');
+  return {
+    seedUsdc: String(Number(row.seedUsdc)),
+    maxNewMarketsPerDay: row.maxNewMarketsPerDay,
+    capShort: row.capShort,
+    capLong: row.capLong,
+    capWalletMkt: row.capWalletMkt,
+    maxOpenLongExpiry: row.maxOpenLongExpiry,
+    defaultsFor: row.defaultsFor,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- drizzle instances differ by driver
+export async function setLimits(db: any, change: Partial<Limits>): Promise<void> {
+  if (Object.keys(change).length === 0) return;
+  await db
+    .update(schema.config)
+    .set({ ...change, updatedAt: new Date() })
+    .where(eq(schema.config.id, 1));
+}
+
+export function formatLimits(cluster: string, l: Limits): string {
+  return [
+    `[${cluster}] limits (the keeper and API pick changes up within ~30 s):`,
+    `  seed=${l.seedUsdc}            USDC put into each new market`,
+    `  markets-per-day=${l.maxNewMarketsPerDay}     new markets Cushn may open per day`,
+    `  cap-short=${l.capShort}          max cover per purchase (USDC if hit), lengths up to 24 h`,
+    `  cap-long=${l.capLong}           max cover per purchase, 7 and 30 day lengths`,
+    `  cap-wallet=${l.capWalletMkt}         max cover per wallet per market`,
+    `  max-long-open=${l.maxOpenLongExpiry}       max open 7/30 day markets`,
+  ].join('\n');
+}
+
 async function main() {
   const cmd = process.argv[2];
-  if (cmd !== 'pause' && cmd !== 'resume' && cmd !== 'status') {
-    console.error('Usage: pnpm --filter worker admin pause | resume | status');
+  if (cmd !== 'pause' && cmd !== 'resume' && cmd !== 'status' && cmd !== 'limits') {
+    console.error(
+      'Usage: pnpm --filter worker admin pause | resume | status | limits [name=value …]',
+    );
     process.exit(2);
   }
   const env = readEnv();
   const { db, pool } = createDb(env.databaseUrl);
   try {
+    if (cmd === 'limits') {
+      await setLimits(db, parseLimitArgs(process.argv.slice(3)));
+      console.log(formatLimits(env.cluster, await readLimits(db)));
+      return;
+    }
     if (cmd !== 'status') await setBuyingPaused(db, cmd === 'pause');
     const s = await readBuyingPaused(db);
     console.log(
