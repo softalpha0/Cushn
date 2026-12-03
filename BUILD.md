@@ -75,7 +75,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 18 | PWA + mobile polish pass | Must | 1–14 | ✅ |
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
-| 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ⬜ |
+| 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | 🔄 |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | ⬜ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | ⬜ |
 
@@ -403,6 +403,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 19 (part 1) | ✅ Approved. On Benjamin's PC: `evidence` wrote 4 files (1 trader, 9 covers); `admin limits` showed seed $500, 5/day, caps 500/200/1000; `preflight` all OK except **keeper USDC $498.54 < $500 seed (FAIL)**, a real finding (fixed by part 2, the reclaim). 9 automated tests | `9fd8177` (review) + `9f722c8` |
 | Dec 3 | 19 (part 2) | ✅ Approved. Reclaim live on Render: migration 0005 applied, **9 of 9 old markets reclaimed, $4,133.29 back, 0 failures** (NO markets ~$502 each = seed + premiums; YES markets $399.59 and $221.96); keeper $498.54 → $4,631.83, "balance ok again"; Benjamin's `preflight` **READY** (after pointing local RPC_URL at Helius). Winner still paid after the reclaim: Benjamin redeemed **$300.66** in Solflare → Redeemed. 4 resolver + 2 parser + evidence tests | `7fe41b9` (review) + `de23dae` |
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
+| Dec 3 | 22 | 🔄 Built, waiting for the hands-on test. Solana Action at `/api/actions/cover/[market]` + `/actions.json`; buy logic moved to `lib/server/buyTx.ts` and shared with `/api/buy-tx`; required risk box, per-length and per-wallet caps, touched markets refused; "Share as Blink" on S-08. Checked against the live worker: a touched market and an ended market both show a disabled card with the right reason | this commit |
 
 ---
 

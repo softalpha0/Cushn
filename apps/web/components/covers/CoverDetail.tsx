@@ -11,6 +11,7 @@ import { t } from '@/lib/copy';
 import { formatCountdown, formatPrice, formatTime, formatUsd } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { RedeemButton } from './RedeemButton';
+import { ShareBlinkButton } from './ShareBlinkButton';
 import { coverTitle, formatTokens } from './CoverCard';
 import { useCovers } from './useCovers';
 
@@ -138,6 +139,8 @@ export function CoverDetail({ market }: { market: string }) {
       {c.status === 'redeemed' && (
         <p className="text-safe">{t('cover.redeemed', { amount: formatUsd(tokens) })}</p>
       )}
+
+      {c.status === 'live' && <ShareBlinkButton market={c.market.pubkey} />}
 
       <Link
         href={`/proof/${c.market.pubkey}`}

@@ -680,7 +680,7 @@ Sections in order: **Ready to redeem** · **Touched** · **Active** · **Past** 
 
 | Status | Badge | Primary action |
 |---|---|---|
-| Live | ● Live | None (proof link only) |
+| Live | ● Live | `cover.shareBlink` (secondary, outlined; shares the Blink link with the phone's share sheet, else copies it; hint `cover.shareBlinkHint` under it). Added Dec 3, Feature 22 |
 | Touched | ⚡ Touched — `cover.touched` with time to payout | None |
 | Resolving | ⏳ Resolving | None; `cover.resolving` |
 | Ready | ✓ Ready | `covers.redeem` (as S-07) |
@@ -1128,7 +1128,24 @@ interface Quote {
 | `cover.resolving` | Settling this market. Usually takes a few minutes. |
 | `cover.expired` | Ended — price never reached {strike}. |
 | `cover.redeemed` | Redeemed {amount} |
+| `cover.shareBlink` | Share as Blink *(Feature 22)* |
+| `cover.shareBlinkHint` | Anyone with the link can buy this cover from their wallet. |
+| `cover.shareBlinkCopied` | Link copied. |
+| `cover.shareBlinkFailed` | Couldn't copy the link. Long-press to copy it: {url} |
 | `proof.feedManual` | Manual devnet test (not a real price touch) *(Dec 2: label for the devnet-only `dev-touch` test tool)* |
+
+### Blink card (Feature 22, added Dec 3)
+Shown by the wallet / Blink client, not by Cushn's UI, so these texts live in `apps/web/lib/blink.ts` (same voice and banned-word rules).
+| Part | Text |
+|---|---|
+| Title | Cushn cover: {asset} drops to / rises to {strike} |
+| Description | Pays $1 per token if {asset} falls to / rises to {strike} or beyond (Pyth price) before {HH:MM} UTC, {Mon D}. If it doesn't, the cover expires and pays nothing. You redeem in Cushn → My covers. *(devnet adds:)* Devnet test market: test USDC only. |
+| Size options | ${50/100/250} payout · costs ${cost} (only sizes under the market's cap) · Other amount (enter below) |
+| Custom field | Other payout in $ (1–{cap}) |
+| Risk box (required) | I understand cover can expire worthless. How it works: {origin}/how-it-works |
+| Button | Buy cover |
+| After signing | Cover bought: ${tokens} if {asset} touches {strike} by {time}. See it in Cushn → My covers. |
+| Disabled / refused | New cover is paused while we check something. Existing covers are safe and still pay out. · This market just closed to new cover. Open Cushn to pick another. · Price already touched the strike, so this market is closed to new cover. · The price moved more than 1%. Reload the card to see the new price. · Not enough USDC in this wallet for that cover. · Keep at least 0.01 SOL in this wallet for network fees. · Not enough liquidity for that size. Try a smaller payout. · That's over the $1,000 limit per wallet for this market. You can add up to ${left}. · Tick the box to confirm you understand the risk. |
 
 ### S-09 Proof
 | Key | Text |

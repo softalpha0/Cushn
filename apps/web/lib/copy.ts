@@ -224,6 +224,10 @@ export const copy = {
   'tx.successRedeem': '{amount} USDC is in your wallet.',
   'covers.redeem': 'Redeem {amount}',
   'cover.redeemed': 'Redeemed {amount}',
+  'cover.shareBlink': 'Share as Blink',
+  'cover.shareBlinkHint': 'Anyone with the link can buy this cover from their wallet.',
+  'cover.shareBlinkCopied': 'Link copied.',
+  'cover.shareBlinkFailed': "Couldn't copy the link. Long-press to copy it: {url}",
   'proof.feedManual': 'Manual devnet test (not a real price touch)',
 
   // §4 S-07 / S-08 Covers (DESIGN Part E)

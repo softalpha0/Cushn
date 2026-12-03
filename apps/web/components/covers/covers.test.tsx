@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeNav, isPublicPath } from '@/lib/nav';
 import { formatCountdown } from '@/lib/format';
@@ -96,6 +96,23 @@ describe('S-08 Cover detail', () => {
       'ozCrF689abcdefXY',
     );
     expect(screen.getByText('Pyth SOL/USD at or below $66.00 before the end → YES.')).toBeTruthy();
+  });
+  it('live cover: "Share as Blink" copies a dial.to link for this market (Feature 22)', async () => {
+    covers = [cover('M1', 'live', 2530)];
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } });
+    renderWithWallet(<CoverDetail market="M1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Share as Blink' }));
+    await waitFor(() => expect(screen.getByText('Link copied.')).toBeTruthy());
+    const link = writeText.mock.calls[0]![0];
+    expect(link.startsWith('https://dial.to/?action=')).toBe(true);
+    expect(decodeURIComponent(link)).toContain('/api/actions/cover/M1');
+  });
+  it('no share button once the cover is no longer live', async () => {
+    covers = [cover('M1', 'ready', -60)];
+    renderWithWallet(<CoverDetail market="M1" />);
+    await screen.findByRole('heading', { name: 'SOL below $66.00' });
+    expect(screen.queryByRole('button', { name: 'Share as Blink' })).toBeNull();
   });
   it('says so when the cover is not in this wallet', async () => {
     renderWithWallet(<CoverDetail market="NOPE" />);
