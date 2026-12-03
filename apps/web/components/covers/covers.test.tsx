@@ -75,6 +75,13 @@ describe('S-07 My covers', () => {
     expect(screen.getAllByText('SOL below $66.00')).toHaveLength(2); // past is collapsed
     expect(screen.getAllByText('Your cover · 99.85 = $99.85 if hit').length).toBeGreaterThan(0);
   });
+  it('Feature 25: a live cover shows the price now and how far it is from the strike', async () => {
+    covers = [cover('M1', 'live'), cover('M2', 'expired', -9000)];
+    renderWithWallet(<CoversScreen />);
+    // SOL $72.00, strike $66.00: $6.00 away, 6 ÷ 72 = 8.3%
+    expect(await screen.findByText('Now $72.00 · $6.00 (8.3%) to the strike')).toBeTruthy();
+    expect(screen.getByText('Ends in 30:00')).toBeTruthy();
+  });
   it('shows the empty state', async () => {
     renderWithWallet(<CoversScreen />);
     await waitFor(() => expect(screen.getByText('No covers yet.')).toBeTruthy());

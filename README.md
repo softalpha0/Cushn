@@ -215,6 +215,7 @@ Honest note: SOL did not really fall to $66 during that test. On devnet the touc
 | Blink: buy cover from a shared link (Solana Action + Cushn's own `/blink` page) | Done (Feature 22, devnet) |
 | Get test money on devnet: one-tap pm-AMM test USDC, devnet SOL faucet link | Done (Feature 24) |
 | Reserves panel on Stats: seeded, could still pay out, back to Cushn | In review (Feature 23) |
+| Live view: payout multiple on quotes and Blink, live price on covers, open markets on Stats | In review (Feature 25) |
 | Mainnet launch with caps | Prepared, waiting for the go (Feature 19) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
@@ -297,7 +298,7 @@ To let the worker open devnet markets (the keeper), set `AUTHORITY_KEYPAIR=../..
 | Type check (TypeScript strict) | `pnpm typecheck` |
 | Formatting (Prettier) | `pnpm format:check` (fix with `pnpm format`) |
 
-CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 165 tests and the worker 93 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
+CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 169 tests and the worker 94 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
 
 ## Project layout
 

@@ -347,6 +347,56 @@ describe('GET /stats (Feature 14, AC-11)', () => {
     expect(r.atRiskRaw).toBe('0');
     expect(r.atRiskMarkets).toBe(0);
   });
+  it("live markets (Feature 25): open to new cover only, with real traders' holdings", async () => {
+    const ix = new Indexer({
+      db,
+      chain: chain([
+        { sig: 'a', buy: buy(ME, 100_000_000n) },
+        { sig: 'b', buy: buy(OTHER, 50_000_000n) },
+      ]).c,
+      internalWallets: new Set([OTHER]),
+    });
+    await ix.run();
+    // A touched market is closed to new cover, so it is not listed.
+    await db.insert(schema.markets).values({
+      pubkey: 'Mkt3333333333333333333333333333333333333333',
+      marketId: 3n,
+      asset: 'SOL',
+      direction: 'up',
+      strike: '70',
+      endTs: new Date(Date.UTC(2026, 11, 2, 14, 0)),
+      seedUsdc: '500',
+      status: 'touched',
+      createTx: 'create3',
+    });
+    const at = (ms: number) =>
+      buildServer({
+        db,
+        cluster: 'devnet',
+        allowedOrigins: [],
+        getSlot: async () => 1,
+        nowMs: () => ms,
+      });
+    const live = (
+      await (await at(Date.UTC(2026, 11, 2, 13, 0))).inject({ method: 'GET', url: '/stats' })
+    ).json().live;
+    expect(live).toEqual([
+      {
+        pubkey: MKT,
+        asset: 'SOL',
+        direction: 'down',
+        strike: expect.any(String),
+        endTs: Date.UTC(2026, 11, 2, 13, 30) / 1000,
+        covers: 1,
+        tokensRaw: '100000000',
+      },
+    ]);
+    // Under 60 s left (BR-14): no longer open.
+    const late = (
+      await (await at(Date.UTC(2026, 11, 2, 13, 29, 30))).inject({ method: 'GET', url: '/stats' })
+    ).json().live;
+    expect(late).toEqual([]);
+  });
   it('is all zeros on an empty database', async () => {
     const app = buildServer({ db, cluster: 'devnet', allowedOrigins: [], getSlot: async () => 1 });
     expect((await app.inject({ method: 'GET', url: '/stats' })).json()).toMatchObject({

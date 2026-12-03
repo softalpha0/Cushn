@@ -56,7 +56,7 @@ Full requirements with acceptance criteria are in [04 SRS](#2-functional-require
 |---|---|
 | **Must** | F-01 connect + read positions · F-02 liq price, strike, size · F-03 quote · F-04 buy · F-05 get-or-create markets · F-13 market status · F-06 resolver · F-07 redeem · F-08 proof page · F-09 stats · F-12 cover length · F-16 kill switch · F-17 risk disclosure |
 | **Must** (added Dec 3) | F-19 reclaim seed after resolution |
-| **Should** | F-10 coverage % · F-11 Telegram alerts · F-15 manual cover · F-20 Blink (added Dec 3) · F-21 reserves panel (added Dec 3) · F-22 devnet test money (added Dec 3) |
+| **Should** | F-10 coverage % · F-11 Telegram alerts · F-15 manual cover · F-20 Blink (added Dec 3) · F-21 reserves panel (added Dec 3) · F-22 devnet test money (added Dec 3) · F-23 live view: payout multiple, live price on covers, open markets (added Dec 3, from World's "Up or Down" screens) |
 | **Could** | F-14 second DEX adapter |
 | **Won't (this hackathon)** | Custom Solana program · one-transaction "open perp + cover" · memecoin perps · native mobile app · cover under 5 minutes · covering positions held on EVM chains |
 
@@ -479,6 +479,7 @@ When the chosen strike and expiry have no market yet, the trader sees **Open mar
 | F-19 | After a market resolves, the system shall claim back Cushn's leftover liquidity to the keeper wallet automatically (added Dec 3, TDD D-12) | Must | — | — |
 | F-20 | A trader shall be able to buy cover from a Cushn link shared on X, Telegram or Discord, shown as a Solana Action (Blink) in their wallet, without opening the app (added Dec 3) | Should | — | UF-02 |
 | F-21 | The stats page shall show Cushn's reserves: money seeded, money that could still be paid out in open markets, and money claimed back (added Dec 3) | Should | S-10 | — |
+| F-23 | The quote and the Blink sizes shall show how many times the cost a win pays ("16x"); live covers on My covers shall show the current price and its distance to the strike; `/stats` shall list the markets open to new cover now, with a countdown and a link to buy (added Dec 3, Benjamin's request after looking at World) | Should | S-04, S-07, S-10, S-14 | UF-03 |
 | F-22 | On devnet, a trader shall be able to get free test USDC (the pm-AMM test token) from inside the app, and be pointed to a devnet SOL faucet, so testing needs no terminal (added Dec 3) | Should | S-03, S-05 | UF-02 |
 | F-15 | The user shall be able to buy cover without a detected position by entering asset, side, liquidation price and margin | Should | S-11 | UF-03 |
 | F-16 | An admin shall be able to pause new cover purchases in the app (kill switch) without affecting existing covers | Must | S-04 | — |

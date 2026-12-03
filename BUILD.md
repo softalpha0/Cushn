@@ -78,6 +78,7 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
 | 23 | Reserves panel on `/stats` | Should | 14, 19 | 🔄 |
 | 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | ✅ |
+| 25 | Live view: payout multiple on quotes, live price on covers, open markets on `/stats` | Should | 11, 14, 22 | 🔄 |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | 🔄 |
 
 **Order (Dec 3):** 19 → 20 → 22 → 24 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in. 24 added and put before 23 on Dec 3 (testers were stuck on "You have $0.00" holding Circle devnet USDC).
@@ -100,6 +101,7 @@ flowchart LR
   F10 --> F22[22 Blink]
   F14 & F19 --> F23[23 Reserves]
   F10 --> F24[24 Test money]
+  F11 & F14 & F22 --> F25[25 Live view]
 ```
 
 **Timing.** Stage 0 can happen now. Whether feature code may be written before the official start is still an open question (`HACKATHON.md` §11). Until it's answered, only spikes and throwaway experiments happen before the start; the real repo history starts at the official start.
@@ -351,6 +353,16 @@ On-demand markets are now how every market is created (TDD D-1).
 | Done when | A tester with only devnet SOL (or Circle devnet USDC) gets test USDC from the app and buys a cover |
 | Refs | F-22 |
 
+#### Feature 25 · Live view (added Dec 3, from World's "Up or Down" screens)
+| | |
+|---|---|
+| Does | (1) The builder's quote and the Blink size options show the payout multiple, payout ÷ cost rounded down ("If hit, that pays 16x what you pay", "$100 payout · costs $3.12 (32x)"). (2) Live covers on My covers show "Now $72.00 · $6.00 (8.3%) to the strike" with an arrow (warn colour within 2%) and a pulsing dot by the countdown. (3) `/stats` lists up to 10 markets open to new cover now (live, not touched, ≥ 60 s left, BR-14), soonest end first, each with a countdown, what real traders hold, and "Get this cover" → `/blink/<market>` |
+| User can | See at a glance what cover pays back, how close a live cover is, and which markets they can join now |
+| Needs | 11, 14, 22 |
+| Test | Multiple maths and rounding; live line from the price feed; worker lists only open markets (touched and < 60 s left excluded, Cushn's wallets excluded); empty and older-worker states |
+| Done when | The three show on the deployed app with real devnet data |
+| Refs | F-23 |
+
 #### Feature 23 · Reserves panel on `/stats`
 | | |
 |---|---|
@@ -418,6 +430,7 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
 | Dec 4 | 24 | ✅ Approved by Benjamin after the tester check on the deployed build. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct but a dead end. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them | `fa89f74` (review) + this commit |
 | Dec 4 | 23 | 🔄 Built (Benjamin: "build everything that is left"). Worker `/stats` gains `reserves` (seeded, still at risk in open markets, back to Cushn; Cushn's wallets excluded, same sums as `evidence`); S-10 shows "Cushn's money" with three tiles. Waiting for a look on the deployed page | this commit |
+| Dec 3 | 25 | 🔄 Built (Benjamin: "yeah all the 3", after comparing World's Up or Down screens). Payout multiple on the builder quote and Blink sizes; live price + distance to the strike on live covers; `/stats` lists markets open to new cover now with a "Get this cover" link to the Blink page. 169 web + 94 worker tests. Waiting for a look on the deployed app | this commit |
 
 ---
 

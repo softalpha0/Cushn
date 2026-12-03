@@ -155,3 +155,13 @@ export function formatCountdown(secs: number): string {
   if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
+
+/**
+ * How many times the cost a win pays (Feature 25, F-23): payout ÷ cost, e.g. "51x" or "4.3x".
+ * Whole numbers from 10x up, one decimal below; rounded down so it never overstates. Null if no cost.
+ */
+export function formatMultiple(payoutBase: bigint, costBase: bigint): string | null {
+  if (costBase <= 0n || payoutBase <= 0n) return null;
+  const tenths = (payoutBase * 10n) / costBase; // floor
+  return tenths >= 100n ? `${tenths / 10n}x` : `${tenths / 10n}.${tenths % 10n}x`;
+}

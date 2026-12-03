@@ -101,6 +101,8 @@ describe('C-06 QuoteBreakdown', () => {
     expect(screen.getByText(/^Today 4:00\s?PM$/)).toBeTruthy();
     expect(screen.getByText('Best match · 0.2% from your liq')).toBeTruthy();
     expect(screen.getByText('New price in 4s')).toBeTruthy();
+    // Feature 25: $100 ÷ $6.12 = 16.3 → "16x"
+    expect(screen.getByText('If hit, that pays 16x what you pay.')).toBeTruthy();
   });
   it('marks an expired quote as out of date', () => {
     render(<QuoteBreakdown state="expired" quote={quote} now={NOW} timeZone="UTC" />);

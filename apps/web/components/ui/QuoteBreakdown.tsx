@@ -1,6 +1,6 @@
 import type { BasisGap } from 'core';
 import { t } from '@/lib/copy';
-import { formatPct, formatTime, formatUsd, spokenUsd } from '@/lib/format';
+import { formatMultiple, formatPct, formatTime, formatUsd, spokenUsd } from '@/lib/format';
 
 /**
  * C-06 QuoteBreakdown: the money summary (DESIGN Part D).
@@ -118,6 +118,11 @@ export function QuoteBreakdown({
               stale={stale}
             />
           </dl>
+          {formatMultiple(quote.payoutUsd, quote.costUsd) && (
+            <p className={`text-small ${stale ? 'text-faint' : 'text-muted'}`}>
+              {t('builder.multiple', { x: formatMultiple(quote.payoutUsd, quote.costUsd)! })}
+            </p>
+          )}
           {quote.gap && (
             <p
               className={`mt-2 text-small ${stale ? 'text-faint' : quote.gap.warn ? 'text-warn' : 'text-muted'}`}

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { t } from '@/lib/copy';
+import { priceOf, usePrices } from '@/lib/prices';
 import { useNow } from '@/lib/useNow';
 import { type CoverView, fetchConfig } from '@/lib/worker';
 import { CoverCard } from './CoverCard';
@@ -16,6 +17,7 @@ import { useCovers } from './useCovers';
 export function CoversScreen() {
   const { data, isLoading, isError, refetch } = useCovers();
   const now = useNow(1_000);
+  const prices = usePrices();
   const [showPast, setShowPast] = useState(false);
   const config = useQuery({
     queryKey: ['worker-config'],
@@ -79,7 +81,7 @@ export function CoversScreen() {
                 </h2>
                 {s.items.map((c) => (
                   <div key={c.market.pubkey} className="grid gap-2">
-                    <CoverCard cover={c} now={now} />
+                    <CoverCard cover={c} now={now} price={priceOf(prices.data, c.market.asset)} />
                     {c.status === 'ready' && (
                       <RedeemButton market={c.market.pubkey} amountRaw={BigInt(c.tokensRaw)} />
                     )}

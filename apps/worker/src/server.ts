@@ -1,6 +1,6 @@
 import { ASSETS, COVER_LENGTHS, type Asset } from 'core';
 import { schema } from 'db';
-import { desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { asc, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { Alerts } from './alerts';
 import { NonceStore, RateLimiter, isWallet, requestMessage, verifySignature } from './auth';
@@ -354,6 +354,27 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       tokens: string;
       markets: number;
     }[];
+    // Live markets (Feature 25, F-23): still open to new cover (not touched, ≥ 60 s left, BR-14),
+    // soonest end first, with what real traders hold in each (Cushn's wallets excluded, D-6).
+    const openAfter = new Date(now() + 60_000);
+    const live = (await deps.db
+      .select({
+        market: schema.markets,
+        covers: sql<number>`count(${schema.covers.id}) filter (where ${schema.covers.isInternal} = false)`,
+        tokens: sql<string>`coalesce(sum(${schema.covers.tokens}) filter (where ${schema.covers.isInternal} = false), 0)`,
+      })
+      .from(schema.markets)
+      .leftJoin(schema.covers, eq(schema.covers.marketId, schema.markets.id))
+      .where(
+        sql`${schema.markets.status} = 'live' and ${schema.markets.outcome} is null and ${schema.markets.endTs} > ${openAfter}`,
+      )
+      .groupBy(schema.markets.id)
+      .orderBy(asc(schema.markets.endTs))
+      .limit(10)) as {
+      market: typeof schema.markets.$inferSelect;
+      covers: number;
+      tokens: string;
+    }[];
     return reply.header('cache-control', 'public, max-age=15').send({
       users: Number(row?.users ?? 0),
       covers: Number(row?.covers ?? 0),
@@ -367,6 +388,15 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
         strike: formatStrike(toBase6(m.strike)),
         endTs: Math.floor(m.endTs.getTime() / 1000),
         outcome: m.outcome,
+      })),
+      live: live.map(({ market: m, covers, tokens }) => ({
+        pubkey: m.pubkey,
+        asset: m.asset,
+        direction: m.direction,
+        strike: formatStrike(toBase6(m.strike)),
+        endTs: Math.floor(m.endTs.getTime() / 1000),
+        covers: Number(covers),
+        tokensRaw: toBase6(String(tokens)).toString(),
       })),
       reserves: {
         seededRaw: toBase6(String(seed?.total ?? '0')).toString(),

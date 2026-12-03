@@ -154,10 +154,14 @@ export function blinkCard(m: BlinkMarket, cluster: 'devnet' | 'mainnet-beta') {
   };
 }
 
-/** Radio label: "$100 payout · costs $3.12" (cost unknown → just the payout). */
+/** Radio label: "$100 payout · costs $3.12 (32x)" (cost unknown → just the payout). */
 export function sizeLabel(tokens: number, usdcInRaw: number | null): string {
   const payout = `$${tokens.toLocaleString('en-US')} payout`;
-  return usdcInRaw === null ? payout : `${payout} · costs ${usd2(usdcInRaw / 1_000_000)}`;
+  if (usdcInRaw === null || usdcInRaw <= 0) return payout;
+  // Same rounding as formatMultiple (lib/format): rounded down, whole from 10x up.
+  const tenths = Math.floor((tokens * 1_000_000 * 10) / usdcInRaw);
+  const x = tenths >= 100 ? `${Math.floor(tenths / 10)}x` : `${(tenths / 10).toFixed(1)}x`;
+  return `${payout} · costs ${usd2(usdcInRaw / 1_000_000)} (${x})`;
 }
 
 /** The wallet's message after signing. */

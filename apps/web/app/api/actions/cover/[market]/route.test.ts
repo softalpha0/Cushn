@@ -87,9 +87,9 @@ describe('GET /api/actions/cover/[market] (the card)', () => {
     expect(action.type).toBe('transaction');
     const [size, custom, accept] = action.parameters;
     expect(size.options.map((o: { label: string }) => o.label)).toEqual([
-      '$50 payout · costs $1.56',
-      '$100 payout · costs $3.12',
-      '$250 payout · costs $7.80',
+      '$50 payout · costs $1.56 (32x)',
+      '$100 payout · costs $3.12 (32x)',
+      '$250 payout · costs $7.80 (32x)',
       'Other amount (enter below)',
     ]);
     expect(size.options[1].value).toBe('100:3120000');

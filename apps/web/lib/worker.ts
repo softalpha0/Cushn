@@ -195,6 +195,16 @@ export interface StatsView {
     reclaimedRaw: string;
     reclaimedMarkets: number;
   };
+  /** Feature 25 (F-23): markets open to new cover now, soonest end first. Optional for older workers. */
+  live?: {
+    pubkey: string;
+    asset: Asset;
+    direction: Direction;
+    strike: string;
+    endTs: number;
+    covers: number;
+    tokensRaw: string;
+  }[];
   updatedAt: number;
 }
 export const fetchStats = () => call<StatsView>('/stats');

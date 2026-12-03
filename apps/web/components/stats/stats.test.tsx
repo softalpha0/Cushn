@@ -21,6 +21,26 @@ beforeEach(() => {
       reclaimedRaw: '4133290000',
       reclaimedMarkets: 9,
     },
+    live: [
+      {
+        pubkey: 'J37fYbgh98XVbr1R5kBK89VgKcfZ4KJhZbJKDUBtoyoB',
+        asset: 'SOL',
+        direction: 'down',
+        strike: '66',
+        endTs: Math.floor(Date.now() / 1000) + 600,
+        covers: 3,
+        tokensRaw: '250000000',
+      },
+      {
+        pubkey: '5kqxu77mxs1x4zC4AAnN7Vs6cG5SyGMCCkj8tvZK7VSv',
+        asset: 'SOL',
+        direction: 'up',
+        strike: '68',
+        endTs: Math.floor(Date.now() / 1000) + 3600,
+        covers: 0,
+        tokensRaw: '0',
+      },
+    ],
     updatedAt: Math.floor(Date.now() / 1000),
   };
   vi.stubGlobal(
@@ -50,6 +70,26 @@ describe('S-10 reserves panel (Feature 23)', () => {
     expect(screen.getByText('$4,133.29')).toBeTruthy();
     expect(screen.getByText('from 9 settled markets')).toBeTruthy();
     expect(screen.getByText(/each market’s own pool on Solana/)).toBeTruthy();
+  });
+
+  it('Feature 25: open markets with a countdown, what traders hold, and a link to buy', async () => {
+    renderStats();
+    expect(await screen.findByRole('heading', { name: 'Open for cover now' })).toBeTruthy();
+    expect(screen.getByText('SOL below $66.00')).toBeTruthy();
+    expect(screen.getByText(/^Ends in (10:00|9:59)$/)).toBeTruthy();
+    expect(screen.getByText('3 covers · $250.00 if hit')).toBeTruthy();
+    expect(screen.getByText('SOL above $68.00')).toBeTruthy();
+    expect(screen.getByText('No covers in this market yet')).toBeTruthy();
+    const links = screen.getAllByRole('link', { name: 'Get this cover' });
+    expect(links[0]!.getAttribute('href')).toBe(
+      '/blink/J37fYbgh98XVbr1R5kBK89VgKcfZ4KJhZbJKDUBtoyoB',
+    );
+  });
+
+  it('no open markets: says a new one opens when a trader needs it', async () => {
+    stats = { ...stats, live: [] };
+    renderStats();
+    expect(await screen.findByText(/No markets are open right now/)).toBeTruthy();
   });
 
   it('an older worker without reserves still shows the page', async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatAddress,
   formatCount,
+  formatMultiple,
   formatPct,
   formatPrice,
   formatTime,
@@ -110,5 +111,15 @@ describe('formatAddress', () => {
   it('shows first 4 and last 4', () => {
     expect(formatAddress('ESg3vE7eU5JDt44jaDbsFhhBjiW3veGKLTqPbhR9hgGD')).toBe('ESg3…hgGD');
     expect(formatAddress('short')).toBe('short');
+  });
+});
+
+describe('formatMultiple (Feature 25)', () => {
+  it('payout ÷ cost, rounded down: whole from 10x up, one decimal below', () => {
+    expect(formatMultiple(100_000_000n, 1_950_000n)).toBe('51x'); // 100 ÷ 1.95 = 51.28
+    expect(formatMultiple(100_000_000n, 6_120_000n)).toBe('16x'); // 16.33
+    expect(formatMultiple(100_000_000n, 23_000_000n)).toBe('4.3x'); // 4.347…
+    expect(formatMultiple(100_000_000n, 10_000_000n)).toBe('10x');
+    expect(formatMultiple(100_000_000n, 0n)).toBeNull();
   });
 });

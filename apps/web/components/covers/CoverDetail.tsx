@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { type Side, toBase } from 'core';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -9,6 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { explorerTx } from '@/lib/buy';
 import { t } from '@/lib/copy';
 import { formatCountdown, formatPrice, formatTime, formatUsd } from '@/lib/format';
+import { priceOf, usePrices } from '@/lib/prices';
 import { useNow } from '@/lib/useNow';
 import { RedeemButton } from './RedeemButton';
 import { ShareBlinkButton } from './ShareBlinkButton';
@@ -19,15 +19,7 @@ import { useCovers } from './useCovers';
 export function CoverDetail({ market }: { market: string }) {
   const { data, isLoading } = useCovers();
   const now = useNow(1_000);
-  const prices = useQuery({
-    queryKey: ['prices'],
-    queryFn: async () => {
-      const r = await fetch('/api/prices');
-      if (!r.ok) throw new Error('prices');
-      return (await r.json()) as Record<string, string>;
-    },
-    refetchInterval: 5_000,
-  });
+  const prices = usePrices();
   const c = data?.find((x) => x.market.pubkey === market);
   const back = (
     <Link href="/covers" className="inline-flex h-11 items-center gap-2 text-muted">
@@ -48,7 +40,7 @@ export function CoverDetail({ market }: { market: string }) {
   const asset = c.market.asset;
   const strike = toBase(c.market.strike);
   const side: Side = c.market.direction === 'down' ? 'long' : 'short';
-  const price = prices.data?.[asset] ? BigInt(prices.data[asset]) : null;
+  const price = priceOf(prices.data, asset);
   const tokens = BigInt(c.tokensRaw);
   const dir = t(c.market.direction === 'down' ? 'cover.below' : 'cover.above');
   const fmtStrike = formatPrice(asset, strike);

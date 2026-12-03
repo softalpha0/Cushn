@@ -87,7 +87,8 @@ describe('Blink helpers (Feature 22)', () => {
     expect(blinkCard({ ...M, direction: 'up' }, 'mainnet-beta').title).toBe(
       'Cushn cover: SOL rises to $57.00',
     );
-    expect(sizeLabel(100, 3_120_000)).toBe('$100 payout · costs $3.12');
+    expect(sizeLabel(100, 3_120_000)).toBe('$100 payout · costs $3.12 (32x)');
+    expect(sizeLabel(50, 12_000_000)).toBe('$50 payout · costs $12.00 (4.1x)');
     expect(sizeLabel(250, null)).toBe('$250 payout');
     expect(boughtMessage(M, 100)).toBe(
       'Cover bought: $100 if SOL touches $57.00 by 23:00 UTC, Dec 3. See it in Cushn → My covers.',

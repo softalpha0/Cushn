@@ -712,7 +712,7 @@ Actions: copy buttons (C-14), explorer links (same tab in wallet browsers), `pro
 ## S-10 Stats
 `/stats` · Anyone · Goal: see real traction.
 
-Tiles (C-13): users · covers · volume · fees · paid out. Note under tiles: `stats.excludesCushn` ("Excludes Cushn's own wallets"). Then **Cushn's money** (Feature 23, F-21, added Dec 4): three tiles (1 column < 640, 3 in a row above) with a small line under each: Seeded · Could still pay out · Back to Cushn, and `stats.reservesNote` under them. Then "Recent resolutions" (C-14 rows → S-09). "Last updated" time. *("Claimed back" in the BUILD spec is shown as "Back to Cushn": "claim" is a banned interface word, Part E §1 rule 6.)*
+Tiles (C-13): users · covers · volume · fees · paid out. Note under tiles: `stats.excludesCushn` ("Excludes Cushn's own wallets"). Then **Cushn's money** (Feature 23, F-21, added Dec 4): three tiles (1 column < 640, 3 in a row above) with a small line under each: Seeded · Could still pay out · Back to Cushn, and `stats.reservesNote` under them. Then **Open for cover now** (Feature 25, F-23): up to 10 cards (1 column, 2 from 768 px) with the market title, a pulsing dot + countdown, what traders hold, and a `stats.liveGet` link to S-14; `stats.liveEmpty` when none. Then "Recent resolutions" (C-14 rows → S-09). "Last updated" time. *("Claimed back" in the BUILD spec is shown as "Back to Cushn": "claim" is a banned interface word, Part E §1 rule 6.)*
 
 | State | Behaviour |
 |---|---|
@@ -1082,6 +1082,7 @@ interface Quote {
 | `builder.youPay` | You pay |
 | `builder.paidIfHit` | Paid if hit |
 | `builder.fee` | Fee (2%) |
+| `builder.multiple` | If hit, that pays {x} what you pay. *(Feature 25: under the quote rows; payout ÷ cost rounded down, whole from 10x up, else one decimal)* |
 | `builder.payoutAt` | Paid out at |
 | `builder.nextPrice` | New price in {s}s |
 | `builder.quoteExpired` | This price is out of date. |
@@ -1130,7 +1131,9 @@ interface Quote {
 | `covers.goToPositions` | Cover a position |
 | `covers.syncing` | Syncing… |
 | `cover.title` | {asset} {below/above} {strike} |
-| `cover.endsIn` | Ends in {countdown} |
+| `cover.endsIn` | Ends in {countdown} *(Feature 25: on live cards, a small pulsing safe-colour dot before it)* |
+| `cover.liveNow` | Now {price} · {amount} ({pct}) to the strike *(Feature 25: live cards on S-07, ↘ for down / ↗ for up, warn colour within 2%)* |
+| `cover.liveAtStrike` | Now {price} · at the strike |
 | `cover.yourCover` | Your cover · {tokens} = {payout} if hit |
 | `cover.howResolves` | Pyth {asset}/USD at or {below/above} {strike} before the end → YES. |
 | `cover.touched` | Price touched {strike}. You'll be paid at the end time, in {countdown}. |
@@ -1152,7 +1155,7 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 |---|---|
 | Title | Cushn cover: {asset} drops to / rises to {strike} |
 | Description | Pays $1 per token if {asset} falls to / rises to {strike} or beyond (Pyth price) before {HH:MM} UTC, {Mon D}. If it doesn't, the cover expires and pays nothing. You redeem in Cushn → My covers. *(devnet adds:)* Devnet test market: test USDC only. |
-| Size options | ${50/100/250} payout · costs ${cost} (only sizes under the market's cap) · Other amount (enter below) |
+| Size options | ${50/100/250} payout · costs ${cost} ({x}x) (only sizes under the market's cap; multiple added Feature 25) · Other amount (enter below) |
 | Custom field | Other payout in $ (1–{cap}) |
 | Risk box (required) | I understand cover can expire worthless. How it works: {origin}/how-it-works |
 | Button | Buy cover |
@@ -1185,6 +1188,8 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `stats.reservesNote` | Payouts come from each market's own pool on Solana (Cushn's seed plus what traders paid), not from a promise. Every result has a public proof. |
 | `stats.empty` | No covers yet. |
 | `stats.stale` | Last updated {ago} |
+| `stats.liveTitle` / `stats.liveEnds` / `stats.liveHeld` / `stats.liveNone` / `stats.liveGet` | Open for cover now · Ends in {countdown} · {count} covers · {payout} if hit · No covers in this market yet · Get this cover *(Feature 25)* |
+| `stats.liveEmpty` | No markets are open right now. A new one opens when a trader needs it. |
 | `stats.recentTitle` / `stats.resultYes` / `stats.resultNo` | Recent results · Touched · paid · Not touched *(added Dec 2, Feature 14)* |
 | `error.statsUnavailable` | Can't load stats right now. |
 
