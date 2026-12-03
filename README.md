@@ -205,6 +205,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 3, 2026 | Feature 13 done: redeem (first real devnet win redeemed: $102.44). "Redeem $X" on winning covers builds a claim-winnings transaction for the wallet to sign; the indexer marks covers redeemed. Plus a devnet-only `dev-touch` test tool. |
 | Dec 3, 2026 | Feature 14 done: public `/stats` (traders, covers, volume, fees, paid out; Cushn's own wallets excluded; recent results linking to proofs) and the same live numbers on the landing page. |
 | Dec 3, 2026 | Feature 15 done: kill switch. `pnpm --filter worker admin pause/resume/status` (no web admin page); while paused, new markets and buys are refused and every app page shows a banner, but redeem still works. |
+| Dec 3, 2026 | Feature 16 built (in review): manual cover at `/cover/manual` (asset, side, liquidation price, margin → builder), with V-10/V-11 checks and a "Cover manually" link on Positions. |
 
 ## Credits and disclosures
 

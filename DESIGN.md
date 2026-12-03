@@ -1159,6 +1159,9 @@ interface Quote {
 | `manual.errorLiqSide` | For a {side}, liquidation is {below/above} the current price ({price}). |
 | `manual.errorLiqRange` | That's more than 50% from the current price. Check the number. |
 | `manual.errorMargin` | Enter between $1 and $10,000. |
+| `manual.long` / `manual.short` | Long · Short *(side chip labels, added Dec 3)* |
+| `manual.errorNoPrice` | Can't check this without the current price. Try again in a moment. *(added Dec 3: V-10 needs the live price)* |
+| `manual.below` / `manual.above` | below · above *(fills `{below/above}` in `manual.errorLiqSide`)* |
 
 ### S-12 Settings / S-13 How it works
 | Key | Text |

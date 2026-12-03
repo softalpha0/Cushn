@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
@@ -127,6 +128,13 @@ export function PositionsScreen() {
           <PositionCard key={p.id} position={p} />
         ))}
       </div>
+
+      <Link
+        href="/cover/manual"
+        className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+      >
+        {t('positions.coverManually')}
+      </Link>
     </section>
   );
 }
