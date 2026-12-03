@@ -206,7 +206,7 @@ These are design-level limits we already know about, and the app will show them 
 | Dec 3, 2026 | Feature 14 done: public `/stats` (traders, covers, volume, fees, paid out; Cushn's own wallets excluded; recent results linking to proofs) and the same live numbers on the landing page. |
 | Dec 3, 2026 | Feature 15 done: kill switch. `pnpm --filter worker admin pause/resume/status` (no web admin page); while paused, new markets and buys are refused and every app page shows a banner, but redeem still works. |
 | Dec 3, 2026 | Feature 16 done: manual cover at `/cover/manual` (asset, side, liquidation price, margin → builder), with V-10/V-11 checks and a "Cover manually" link on Positions. |
-| Dec 3, 2026 | Feature 18 built (in review): installable app (manifest, icons, static-only service worker), offline banner with money buttons disabled while offline or when Cushn's API can't be reached, "Open in Solflare" on phone browsers, and a phone-size pass (no overflow, every tap target ≥ 44 px, portrait + landscape). |
+| Dec 3, 2026 | Feature 18 done: installable app (manifest, icons, static-only service worker), offline banner with money buttons disabled while offline or when Cushn's API can't be reached, "Open in Solflare" on phone browsers, and a phone-size pass (no overflow, every tap target ≥ 44 px, portrait + landscape). Landing page loads the wallet libraries only when needed: Lighthouse mobile 90 / 100 / 100 / 100. |
 
 ## Credits and disclosures
 
