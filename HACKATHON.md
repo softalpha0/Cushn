@@ -154,17 +154,17 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 ### 3.6 Compliance checklist (keep updating through the build)
 - [x] Confirmed start (Dec 1) and deadline (Dec 8, 4:00 PM ET / 10:00 PM Lagos)
 - [x] Solo allowed · [x] AI use disclosed in README (Dec 1, README v1)
-- [ ] Open-source components and AI assistance disclosed in the submission
-- [ ] Built on Solana
-- [ ] pm-AMM used as the core of the product (buy, resolve, redeem all go through it)
-- [ ] Public GitHub repo by submission
-- [ ] Live demo link works on phone over mobile data
-- [ ] Real on-chain traction: users, covers, volume, fees — captured in `evidence/`
-- [ ] Pitch video ≤ 3:00 (aim 2:50)
-- [ ] Walkthrough video ≤ 5:00 (aim 4:50)
+- [ ] Open-source components and AI assistance disclosed in the submission (README credits done Dec 3; the submission text draft includes it)
+- [x] Built on Solana (pm-AMM program, Pyth on-chain prices, Phoenix/Jupiter positions, Solana Actions)
+- [x] pm-AMM used as the core of the product: create, buy, resolve, redeem and reclaim all go through it (Features 8–13, 19)
+- [x] Public GitHub repo by submission (github.com/softalpha0/Cushn is public, checked Dec 3; `main` still needs this branch merged)
+- [ ] Live demo link works on phone over mobile data (works in Phantom and Solflare in-app browsers on the iPhone, Dec 3; check once on mobile data)
+- [ ] Real on-chain traction: users, covers, volume, fees. **Devnet:** 2 traders, 17 covers, $73.47 volume, $1.47 fees, $655.64 paid out (Dec 3, in README with Explorer links; `pnpm --filter worker evidence` writes `evidence/` locally). **Mainnet:** waits for Feature 19
+- [ ] Pitch video ≤ 3:00 (aim 2:50) (script drafted Dec 3)
+- [ ] Walkthrough video ≤ 5:00 (aim 4:50) (script drafted Dec 3)
 - [ ] Sponsor tracks selected (pm-AMM; mention OrbitFlare)
-- [ ] No secrets in the repo or git history
-- [ ] README matches the finished project
+- [x] No secrets in the repo or git history (Dec 3 scan: no `.env`, `keys/` or keypair file ever committed; no keys, tokens or passwords in any diff)
+- [x] README matches the finished project (final README Dec 3; update again after mainnet and the videos)
 - [ ] Submitted at least a day early; every link opened from a private window
 
 ---
