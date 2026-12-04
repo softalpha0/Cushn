@@ -102,9 +102,9 @@ describe('getPhoenixPositions', () => {
     const [p] = await getPhoenixPositions('TEST', { fetch: fakeFetch(single) });
     expect(p).toMatchObject({ marginMode: 'cross', coverable: true, liquidationSource: 'venue' });
     // Same numbers as the isolated 10x long above: same position, same cash.
-    const iso = (
-      await getPhoenixPositions('TEST', { fetch: fakeFetch(state) })
-    ).find((x) => x.id === 'phoenix:1:SOL');
+    const iso = (await getPhoenixPositions('TEST', { fetch: fakeFetch(state) })).find(
+      (x) => x.id === 'phoenix:1:SOL',
+    );
     expect(p!.liquidationPrice).toBe(iso!.liquidationPrice);
   });
 

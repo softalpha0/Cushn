@@ -165,11 +165,12 @@ export async function getPhoenixPositions(
     // Every open position counts here, including markets Cushn doesn't cover (e.g. IBM).
     const singleCross =
       !isolated && sub.positions.filter((p) => BigInt(p.basePositionLots) !== 0n).length === 1;
-    const liq = isolated || singleCross
-      ? calculator.computeSubaccountLiquidationPricesFromInputs(
-          buildSubaccountMarginInputsFromSnapshot(sub as never),
-        )
-      : { positions: [] as { symbol: string; liquidationPriceUsd: number | null }[] };
+    const liq =
+      isolated || singleCross
+        ? calculator.computeSubaccountLiquidationPricesFromInputs(
+            buildSubaccountMarginInputsFromSnapshot(sub as never),
+          )
+        : { positions: [] as { symbol: string; liquidationPriceUsd: number | null }[] };
     const marginUsd = BigInt(sub.collateral); // quote collateral, already 6 dp
     for (const p of sub.positions) {
       const asset = SUPPORTED[p.symbol];
