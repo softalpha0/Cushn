@@ -6,7 +6,7 @@
 
 **Demo video:** _link added at submission_ · **Live app (devnet):** https://cushn-web-6euh.vercel.app · **Public stats:** https://cushn-web-6euh.vercel.app/stats · **Worker API:** https://cushn-worker.onrender.com/health
 
-> Built for the Solana Foundation *Perps and Prediction Markets* hackathon (Dec 1–8, 2026). Everything runs on **devnet with test money**. Mainnet launch with small caps is prepared (Feature 19) and waits for the final go.
+> Built for the Solana Foundation *Perps and Prediction Markets* hackathon (Dec 1–8, 2026). Everything runs on **devnet with test money**. The tools for a mainnet launch with small caps are built (Feature 19), but Cushn stays on devnet for now.
 
 **In five answers**
 
@@ -216,7 +216,7 @@ Honest note: SOL did not really fall to $66 during that test. On devnet the touc
 | Get test money on devnet: one-tap pm-AMM test USDC, devnet SOL faucet link | Done (Feature 24) |
 | Reserves panel on Stats: seeded, could still pay out, back to Cushn | Done (Feature 23) |
 | Live view: payout multiple on quotes and Blink, live price on covers, open markets on Stats | Done (Feature 25) |
-| Mainnet launch with caps | Prepared, waiting for the go (Feature 19) |
+| Mainnet launch with caps | Tools built (preflight, limits, evidence, reclaim); staying on devnet for now (Feature 19) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
 
@@ -328,7 +328,7 @@ cushn/
 
 The app shows these to users too:
 
-- **Devnet only for now.** All markets and money above are test money. Mainnet is prepared with small caps but not switched on.
+- **Devnet only for now.** All markets and money above are test money. The mainnet tools are built, but mainnet is not switched on.
 - **Payout waits until the end time.** pm-AMM markets can only resolve after they end, even if price touched earlier.
 - **Basis gap.** The strike may not equal the venue's exact liquidation price, and venues liquidate on their own mark price, not Pyth. The gap is shown on every quote, with a warning above 3%.
 - **Cushn resolves markets.** The pm-AMM makes the market creator the resolver. Cushn follows a fixed Pyth rule and publishes a proof for every result.
