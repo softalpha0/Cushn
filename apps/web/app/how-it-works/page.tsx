@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { RisksList } from '@/components/cover/RisksList';
+import { MoneyFlow } from '@/components/landing/MoneyFlow';
 import { t } from '@/lib/copy';
 
 export const metadata: Metadata = { title: 'How Cushn works — Cushn' };
@@ -15,6 +16,7 @@ export default function HowItWorksPage() {
         <li>{t('landing.step2')}</li>
         <li>{t('landing.step3')}</li>
       </ol>
+      <MoneyFlow full />
       <section className="grid gap-4">
         <h2 className="font-heading text-h2 font-bold">{t('howItWorks.risksTitle')}</h2>
         <RisksList headingLevel="h3" />

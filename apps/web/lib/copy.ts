@@ -333,6 +333,42 @@ export const copy = {
   'tx.viewProof': 'View proof',
   'error.proofNotFound': "There's no Cushn market at this address.",
 
+  // Where the money comes from (S-01 summary, S-13 full; DESIGN Part E §4)
+  'money.title': 'Where the money comes from',
+  'money.p1':
+    "You still get liquidated on your exchange. Cushn doesn't touch your position; your cover is a separate market on Solana.",
+  'money.p2':
+    'What you pay goes into that market’s pool, next to the $500 Cushn puts in when it opens the market. The pool sits on-chain, not with Cushn.',
+  'money.p3':
+    "If price touches your strike, the pool pays you $1 per cover after the end time. If it doesn't, your cover pays nothing and Cushn takes back what's left in the pool.",
+  'money.fullExample': 'See it with numbers',
+  'money.exampleTitle': 'Example: 100 covers at $0.08',
+  'money.exampleIntro':
+    'A trader with $100 margin buys 100 covers for $8.00, plus the 2% fee ($0.16; half goes to Cushn for opening the market). Cushn seeded the market with $500.',
+  'money.colTouched': 'Price touches',
+  'money.colNot': "Price doesn't touch",
+  'money.rowSeed': 'Cushn puts in',
+  'money.rowPaid': 'Trader pays in',
+  'money.rowPayout': 'Pool pays the trader',
+  'money.rowBack': 'Back to Cushn',
+  'money.rowTrader': 'For the trader',
+  'money.seedTouched': '$500.00',
+  'money.seedNot': '$500.00',
+  'money.paidTouched': '$8.00',
+  'money.paidNot': '$8.00',
+  'money.payoutTouched': '$100.00',
+  'money.payoutNot': '$0.00',
+  'money.backTouched': '$408.00',
+  'money.backNot': '$508.00',
+  'money.traderTouched': 'Liquidated, but gets $100 back: out $8.16, not $100',
+  'money.traderNot': 'Keeps the position; the cover cost $8.16',
+  'money.otherSideTitle': 'So who pays a win?',
+  'money.otherSide':
+    'Cushn does, through the pool it funds: it takes the other side of every cover. The price of a cover follows the chance of a touch, so a strike close to the price costs more and a far one costs less. Over many markets the wins Cushn pays and the covers that expire roughly balance out, and Cushn earns its share of the fee. Amounts are capped so no single market can drain it.',
+  'money.basis':
+    'Cover pays on the Pyth price touching your strike, not on your exchange’s own liquidation. The quote shows the gap between the two.',
+  'money.seeStats': "See Cushn's money on Stats: seeded, could still pay out, back to Cushn",
+
   // S-13 How it works (DESIGN Part E §4 S-13 and §8 FAQ)
   'howItWorks.title': 'How Cushn works',
   'howItWorks.risksTitle': 'The risks, plainly',

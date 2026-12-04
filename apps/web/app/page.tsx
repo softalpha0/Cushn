@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CushionMeter } from '@/components/ui/CushionMeter';
+import { MoneyFlow } from '@/components/landing/MoneyFlow';
 import { RecentResults } from '@/components/landing/RecentResults';
 import { StatTiles } from '@/components/landing/StatTiles';
 import { Wordmark } from '@/components/Wordmark';
@@ -98,6 +99,10 @@ export default function LandingPage() {
               ))}
             </ol>
           </section>
+
+          <div className="py-8">
+            <MoneyFlow />
+          </div>
 
           <section aria-labelledby="results-title" className="py-8">
             <h2 id="results-title" className="font-heading text-h2 font-semibold">

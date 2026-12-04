@@ -54,6 +54,16 @@ describe('S-01 landing page', () => {
     ).toBe('https://phantom.com/download');
   });
 
+  it('explains where the money comes from, with a link to the full example', () => {
+    render(<LandingPage />);
+    expect(screen.getByRole('heading', { name: 'Where the money comes from' })).toBeTruthy();
+    expect(screen.getByText(/You still get liquidated on your exchange/)).toBeTruthy();
+    expect(screen.getByText(/the pool pays you \$1 per cover/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /See it with numbers/ }).getAttribute('href')).toBe(
+      '/how-it-works#money',
+    );
+  });
+
   it('has a Connect button in the header too', () => {
     render(<LandingPage />);
     expect(screen.getByRole('button', { name: 'Connect' })).toBeTruthy();

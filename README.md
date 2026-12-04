@@ -26,6 +26,7 @@
 - [What it does](#what-it-does)
 - [Try it](#try-it)
 - [How it works](#how-it-works)
+- [Where the money comes from](#where-the-money-comes-from)
 - [Diagrams](#diagrams)
 - [Guarantees](#guarantees)
 - [Verified on-chain evidence](#verified-on-chain-evidence)
@@ -80,6 +81,51 @@ Optional: on a live cover tap **Share as Blink** to get a link anyone can buy th
 5. **Watch.** The resolver reads Pyth prices. If price touches the strike before the end, the market is marked touched.
 6. **Settle.** After the end time the resolver settles the market on-chain, YES or NO, and publishes a proof page with the price data and the transaction.
 7. **Redeem.** Winners redeem 1 USDC per YES token. Cushn then reclaims the leftover seed liquidity from the ended market.
+
+## Where the money comes from
+
+The short version: **Cushn takes the other side of every cover**, the way an option seller does. Nobody else sponsors the payouts.
+
+- **You still get liquidated on your exchange.** Cushn doesn't touch your position. Your cover is a separate pm-AMM market on Solana.
+- **The pool.** When Cushn opens a market, its keeper puts in $500. What traders pay for cover goes into the same pool. The pool is held by the pm-AMM program on-chain, not by Cushn.
+- **Price touches the strike:** after the end time, the pool pays $1 per cover (YES token). Cushn takes back what's left.
+- **Price doesn't touch:** covers pay nothing. Cushn takes back the whole pool, including what traders paid.
+- **Fee:** 2% on each buy. Half goes to Cushn as the market's creator.
+
+### Example: 100 covers at $0.08
+
+A trader has $100 margin and buys 100 covers: $8.00, plus a $0.16 fee.
+
+| | Price touches | Price doesn't touch |
+|---|---|---|
+| Cushn puts in | $500.00 | $500.00 |
+| Trader pays in | $8.00 | $8.00 |
+| Pool pays the trader | $100.00 | $0.00 |
+| Back to Cushn | $408.00 (about $92 less than it put in) | $508.00 |
+| For the trader | Liquidated, but gets $100 back: out $8.16, not $100 | Keeps the position; the cover cost $8.16 |
+
+### So who pays a win?
+
+Cushn, through the pool it funds. The price of a cover follows the chance of a touch: a strike close to the current price costs more, a far one costs less. Over many markets, the wins Cushn pays and the covers that expire roughly balance out, and Cushn keeps its share of the fee. That is also why amounts are capped: Cushn carries this risk, and no single market should be able to drain it.
+
+### The real devnet numbers (Dec 4, 2026, test money)
+
+From the live worker's `/stats` and the app's Stats page:
+
+| | Amount |
+|---|---|
+| Cushn seeded | $9,000.00 into 18 markets |
+| Traders paid | $74.88 in 19 covers (+ $1.50 fees) |
+| Paid out to traders | $705.89 |
+| Back to Cushn | $8,367.49 from 18 markets |
+
+Money in ($9,074.88) matches money out ($9,073.38) plus the fees. On devnet Cushn is down about $632, because several test markets were touched on purpose with the devnet-only `dev-touch` tool (see the honest note under [Verified on-chain evidence](#verified-on-chain-evidence)).
+
+### What this does not do
+
+- It pays on the **Pyth price touching your strike**, not on your exchange's own liquidation. The two can differ (basis gap); the quote shows it.
+- It doesn't follow partial liquidations.
+- The payout is redeemable **after the end time**, not at the moment of the touch.
 
 ## Diagrams
 

@@ -420,7 +420,7 @@ Global = used on many screens · Page = one screen · Feature = holds product lo
 ## S-01 Landing
 `/` · Visitor · Goal: understand Cushn in 5 seconds and decide to connect.
 
-**Layout:** hero (headline, sub-line, primary CTA, secondary link, cushion meter illustration with a live SOL example) → live stats (3 C-13 tiles) → how it works (3 numbered steps) → latest resolutions (up to 5 C-14 rows) → risks link → footer (links: How it works, Stats, GitHub, X).
+**Layout:** hero (headline, sub-line, primary CTA, secondary link, cushion meter illustration with a live SOL example) → live stats (3 C-13 tiles) → how it works (3 numbered steps) → where the money comes from (3 points + link to the S-13 example; added Dec 4) → latest resolutions (up to 5 C-14 rows) → risks link → footer (links: How it works, Stats, GitHub, X).
 
 ```
 ┌───────────────────────────────┐
@@ -759,7 +759,7 @@ Current price shown under the asset chips. Validation runs on blur and on submit
 ---
 
 ## S-13 How it works & risks
-`/how-it-works` · Anyone. Sections: three steps · worked example (from [TDD §2](TDD.md#2-project-summary-and-understanding)) · **Risks** (payout at expiry; basis gap; Cushn resolves markets — see proofs; pm-AMM unaudited; caps) · FAQ (6 questions from UX_WRITING §8) · `howItWorks.backToApp`.
+`/how-it-works` · Anyone. Sections: three steps · worked example (from [TDD §2](TDD.md#2-project-summary-and-understanding)); **built Dec 4 as "Where the money comes from"** (`#money`): the 3 points, a table of 100 covers at $0.08 with a $500 seed (touched / not touched), "So who pays a win?", the basis note and a link to S-10 · **Risks** (payout at expiry; basis gap; Cushn resolves markets — see proofs; pm-AMM unaudited; caps) · FAQ (6 questions from UX_WRITING §8) · `howItWorks.backToApp`.
 When opened from S-04 for first-time disclosure, it shows a sticky `review.disclosureAccept` button that returns to S-05 with the box checked.
 
 ---
@@ -1229,6 +1229,13 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `howItWorks.title` | How Cushn works |
 | `howItWorks.risksTitle` | The risks, plainly |
 | `howItWorks.backToApp` | Back to Cushn |
+| `money.title` | Where the money comes from *(added Dec 4; S-01 and S-13)* |
+| `money.p1` / `p2` / `p3` | You still get liquidated on your exchange… · What you pay goes into that market’s pool, next to the $500 Cushn puts in… · If price touches your strike, the pool pays you $1 per cover after the end time… *(full text in `lib/copy.ts`)* |
+| `money.fullExample` | See it with numbers |
+| `money.exampleTitle` / `exampleIntro` | Example: 100 covers at $0.08 · A trader with $100 margin buys 100 covers for $8.00, plus the 2% fee… |
+| `money.row*`, `money.*Touched` / `*Not` | Table rows: Cushn puts in · Trader pays in · Pool pays the trader · Back to Cushn · For the trader |
+| `money.otherSideTitle` / `otherSide` | So who pays a win? · Cushn does, through the pool it funds… |
+| `money.basis` / `seeStats` | Pays on the Pyth touch, not the exchange's liquidation · See Cushn's money on Stats… |
 
 ---
 
