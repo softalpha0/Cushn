@@ -158,7 +158,7 @@ Flow: trader in Solflare/Phantom → Open in Solflare → Cushn reads Phoenix po
 - [x] Built on Solana (pm-AMM program, Pyth on-chain prices, Phoenix/Jupiter positions, Solana Actions)
 - [x] pm-AMM used as the core of the product: create, buy, resolve, redeem and reclaim all go through it (Features 8–13, 19)
 - [x] Public GitHub repo by submission (github.com/softalpha0/Cushn is public, checked Dec 3; `main` created Dec 4 and set as the default branch)
-- [ ] Live demo link works on phone over mobile data (works in Phantom and Solflare in-app browsers on the iPhone, Dec 3; check once on mobile data)
+- [x] Live demo link works on phone over mobile data (Solflare in-app browser on Benjamin's iPhone over LTE, Dec 4: bought, touched and checked covers)
 - [ ] Real on-chain traction: users, covers, volume, fees. **Devnet:** 2 traders, 17 covers, $73.47 volume, $1.47 fees, $655.64 paid out (Dec 3, in README with Explorer links; `pnpm --filter worker evidence` writes `evidence/` locally). **Mainnet:** not planned for now (Benjamin, Dec 4: stay on devnet); the submission shows devnet numbers and says so
 - [ ] Pitch video ≤ 3:00 (aim 2:50) (script drafted Dec 3)
 - [ ] Walkthrough video ≤ 5:00 (aim 4:50) (script drafted Dec 3)
