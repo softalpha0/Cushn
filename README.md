@@ -214,8 +214,8 @@ Honest note: SOL did not really fall to $66 during that test. On devnet the touc
 | Alerts on Telegram (@cushn_bot): touched, settled, ending soon | Done (Feature 20, devnet) |
 | Blink: buy cover from a shared link (Solana Action + Cushn's own `/blink` page) | Done (Feature 22, devnet) |
 | Get test money on devnet: one-tap pm-AMM test USDC, devnet SOL faucet link | Done (Feature 24) |
-| Reserves panel on Stats: seeded, could still pay out, back to Cushn | In review (Feature 23) |
-| Live view: payout multiple on quotes and Blink, live price on covers, open markets on Stats | In review (Feature 25) |
+| Reserves panel on Stats: seeded, could still pay out, back to Cushn | Done (Feature 23) |
+| Live view: payout multiple on quotes and Blink, live price on covers, open markets on Stats | Done (Feature 25) |
 | Mainnet launch with caps | Prepared, waiting for the go (Feature 19) |
 
 Full feature order and status: [`BUILD.md` Part A](BUILD.md#part-a--build-plan).
@@ -364,7 +364,8 @@ The app shows these to users too:
 | Dec 3, 2026 | Feature 20 done: Telegram alerts from @cushn_bot (touched, settled with the redeem amount, expired, ending soon), linked from the app with a one-time code. |
 | Dec 3, 2026 | Feature 22 done: Blink. A Solana Action at `/api/actions/cover/<market>` plus Cushn's own `/blink/<market>` page, because the public viewer (dial.to) was paused mid-test. Two real devnet buys went through it from an iPhone in Solflare. |
 | Dec 3, 2026 | Feature 24 done: a tester had Circle devnet USDC, which pm-AMM markets don't accept. Positions and the "not enough USDC" error now offer one-tap pm-AMM test USDC and a devnet SOL faucet link. |
-| Dec 3, 2026 | Feature 23 built: "Cushn's money" on `/stats` (seeded, could still pay out, back to Cushn). |
+| Dec 4, 2026 | Feature 23 done: "Cushn's money" on `/stats` (seeded, could still pay out, back to Cushn). |
+| Dec 4, 2026 | Feature 25 done: payout multiple on quotes and Blink sizes, live price and distance to the strike on live covers, and "Open for cover now" on `/stats`, after comparing World's Up or Down screens. |
 | Dec 3, 2026 | Feature 21 started: temporary `/dev` pages removed, git history checked for secrets (none), this README finalised. |
 
 ## Credits and disclosures

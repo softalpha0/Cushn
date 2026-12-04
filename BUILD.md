@@ -76,9 +76,9 @@ Mock data is allowed only where marked 🧪, and must say what replaces it.
 | 19 | Mainnet launch with caps + evidence | Must | all Musts | 🔄 |
 | 20 | Alerts: Solflare notifications (if access) or Telegram | Should | 12 | ✅ |
 | 22 | Blink: buy cover from a shared link (Solana Action) | Should | 10 | ✅ |
-| 23 | Reserves panel on `/stats` | Should | 14, 19 | 🔄 |
+| 23 | Reserves panel on `/stats` | Should | 14, 19 | ✅ |
 | 24 | Get test money (devnet): one-tap test USDC + SOL faucet link | Should | 10 | ✅ |
-| 25 | Live view: payout multiple on quotes, live price on covers, open markets on `/stats` | Should | 11, 14, 22 | 🔄 |
+| 25 | Live view: payout multiple on quotes, live price on covers, open markets on `/stats` | Should | 11, 14, 22 | ✅ |
 | 21 | Final end-to-end test, README, videos, submission | Must | all | 🔄 |
 
 **Order (Dec 3):** 19 → 20 → 22 → 24 → 23 → 21. Benjamin approved 22 and 23 on Dec 3 and asked to keep 20 in. 24 added and put before 23 on Dec 3 (testers were stuck on "You have $0.00" holding Circle devnet USDC).
@@ -429,8 +429,8 @@ A feature is ✅ only when all of these are true:
 | Dec 3 | 20 | ✅ Approved. Telegram (bot @cushn_bot; no Solflare notifications access). On Benjamin's iPhone in Solflare: More → Get Telegram alerts → Start → "Alerts are on for wallet ESg3…hgGD". `dev-touch` on a fresh devnet market → ⚡ touch alert within 30 s (AC-13); at the market's end "✓ settled YES. Redeem $102.09" seconds after the resolve (and the reclaim one second later). Bug 10 (links pointed at localhost) found from the first alert, fixed (`0e64043`) and checked on the next (22:43). Expired (NO) and ending-soon alerts, /stop and unlink covered by automated tests. Also used `admin limits markets-per-day=20` on devnet after the daily cap (5) was reached | `24da211` (review), `0e64043` + this commit |
 | Dec 3 | 22 | ✅ Approved. Live check: `/api/actions/cover/<market>` and `/actions.json` answer with the Actions headers. dial.to (Dialect's viewer) was paused by its owner mid-test, so decision A: Cushn renders the Action itself at `/blink/<market>` (S-14) and shares that link. On Benjamin's iPhone in Solflare, from the shared link on the $50-strike market `8p3Wn…`: Buy stays disabled until the risk box is ticked; an "Other amount" $75 buy (75.15 tokens, `4tgB5P…`) and a $100 buy (100.22 tokens, `52Bpfn…`) both went through the Action's POST and were indexed (My covers 175.37, Live); costs reloaded after each buy. Kill switch on → the card shows "New cover is paused…" with no form; resumed → card back | `6ec45e3`, `ea5a669` (review) + this commit |
 | Dec 4 | 24 | ✅ Approved by Benjamin after the tester check on the deployed build. Found from testers: wallet `85dU…CCc8` had 10 devnet SOL and 20 Circle devnet USDC (`4zMMC9…`) but no pm-AMM mUSDC (`3WQ8…`), so "You have $0.00" was correct but a dead end. Faucet replies checked live (200 `{ok, signature, amount}`, 429 "already used… 60 min", 400 bad address); Cushn's `/api/faucet` checked against them | `fa89f74` (review) + this commit |
-| Dec 4 | 23 | 🔄 Built (Benjamin: "build everything that is left"). Worker `/stats` gains `reserves` (seeded, still at risk in open markets, back to Cushn; Cushn's wallets excluded, same sums as `evidence`); S-10 shows "Cushn's money" with three tiles. Waiting for a look on the deployed page | this commit |
-| Dec 3 | 25 | 🔄 Built (Benjamin: "yeah all the 3", after comparing World's Up or Down screens). Payout multiple on the builder quote and Blink sizes; live price + distance to the strike on live covers; `/stats` lists markets open to new cover now with a "Get this cover" link to the Blink page. 169 web + 94 worker tests. Waiting for a look on the deployed app | this commit |
+| Dec 4 | 23 | ✅ Approved with Feature 25 (Benjamin's screenshot of the deployed `/stats` in Solflare on his iPhone, Dec 4 01:03: seeded $7,500.00 into 15 markets, could still pay out $320.81 in 2 markets). Worker `/stats` gains `reserves` (seeded, still at risk in open markets, back to Cushn; Cushn's wallets excluded, same sums as `evidence`); S-10 shows "Cushn's money" with three tiles | `3b2d481` (review) + approval commit |
+| Dec 4 | 25 | ✅ Approved. On Benjamin's iPhone in Solflare (01:03): a live cover "ETH below $1,200.00" showed "↘ Now $1,614.00 · $414.00 (25.7%) to the strike" with the green dot and "Ends in 56:48"; expired covers show no live line. Live worker `/stats` returned `live` with that ETH market (2 covers, $300.80) and a SOL $67 market. Built after comparing World's Up or Down screens ("yeah all the 3"): Payout multiple on the builder quote and Blink sizes; live price + distance to the strike on live covers; `/stats` lists markets open to new cover now with a "Get this cover" link to the Blink page. 169 web + 94 worker tests. | `58c2d3f` (review) + approval commit |
 
 ---
 
@@ -2540,3 +2540,63 @@ For each feature, add a section with: what it does · why it's needed · what ha
 **10. Limitations.** One claim per wallet per hour (the faucet's rule). SOL still needs the external faucet. The card checks balances every 30 s.
 
 **11. Before demoing to judges.** Use a fresh wallet: Positions → Get 1,000 test USDC → buy a cover.
+
+## Guide: Feature 23 · Reserves panel on `/stats`
+
+**Approved:** Dec 4, 2026 (with Feature 25)
+
+**1. What was built.** A "Cushn's money" section on Stats with three tiles: **Seeded**, **Could still pay out**, **Back to Cushn**.
+
+**2. Why it's needed.** Judges and traders ask "can Cushn pay?". The answer is in the pools on-chain; this shows the totals.
+
+**3. What happens when a user interacts.** Nothing to tap. The tiles refresh every 30 s with the rest of the page.
+
+**4. How it works behind the scenes.** The worker's `GET /stats` adds `reserves`: seeded = sum of every market's seed; could still pay out = real traders' YES tokens in markets with no result yet ($1 each if YES); back to Cushn = what the keeper reclaimed after settlement. Cushn's own wallets are left out.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/worker/src/server.ts` | `/stats` reserves sums |
+| `apps/web/components/stats/StatsScreen.tsx` | The three tiles |
+
+**6–8. Services, inputs and outputs.** Postgres (Neon). No input. Output: three dollar amounts with market counts.
+
+**9. Terms.** **Reclaim:** the keeper taking back what's left of its seed from a settled market.
+
+**10. Limitations.** "Could still pay out" is the worst case: it assumes every open cover hits.
+
+**11. Before demoing to judges.** Open `/stats` and point at the three tiles next to the "Paid out" tile.
+
+## Guide: Feature 25 · Live view
+
+**Approved:** Dec 4, 2026
+
+**1. What was built.** Three ideas taken from World's "Up or Down" screens: a payout multiple on quotes and Blink sizes, the live price on live covers, and a list of markets open for cover on Stats.
+
+**2. Why it's needed.** Traders read "16x" faster than two dollar amounts; a live cover should say how close it is; and Stats now shows where anyone can join right now.
+
+**3. What happens when a user interacts.**
+- Builder: "If hit, that pays 16x what you pay." under the quote. Blink: "$100 payout · costs $3.12 (32x)".
+- My covers: live covers show "↘ Now $1,614.00 · $414.00 (25.7%) to the strike" (orange within 2%) and a pulsing green dot by the countdown.
+- Stats: "Open for cover now" cards with a countdown, what traders hold, and "Get this cover" → the market's Blink page.
+
+**4. How it works behind the scenes.** The multiple is payout ÷ cost, rounded down (whole from 10x up, one decimal below). Prices come from `/api/prices` every 5 s (shared `usePrices` hook). The worker's `/stats` adds `live`: markets that are live, not touched, with at least 60 s left, soonest first, up to 10.
+
+**5. Important files.**
+| File | Purpose |
+|---|---|
+| `apps/web/lib/format.ts` | `formatMultiple` |
+| `apps/web/components/ui/QuoteBreakdown.tsx` | Multiple line on the quote |
+| `apps/web/lib/blink.ts` | Multiple in the Blink size labels |
+| `apps/web/components/covers/CoverCard.tsx` | `LiveDistance` line and live dot |
+| `apps/web/lib/prices.ts` | Shared price hook |
+| `apps/worker/src/server.ts` | `/stats` `live` list |
+| `apps/web/components/stats/StatsScreen.tsx` | "Open for cover now" section |
+
+**6–8. Services, inputs and outputs.** Pyth prices via `/api/prices`, Postgres via the worker. Output: the multiple, the distance to the strike, and the list of open markets.
+
+**9. Terms.** **Payout multiple:** how many times what you pay a win gives back.
+
+**10. Limitations.** The live line uses the same price feed as the meter, so it can lag the venue by a few seconds. The open list shows at most 10 markets.
+
+**11. Before demoing to judges.** Have one live cover on My covers and point at the "to the strike" line, then open Stats → Get this cover.
