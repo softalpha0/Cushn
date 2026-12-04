@@ -335,6 +335,7 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
       case 'PRICE_CHANGED':
         return { text: t('error.E-05', { new: usd(extra.newUsdcInRaw ?? '0') }), blocked: false };
       case 'MARKET_CLOSED':
+      case 'MARKET_TOUCHED': // bug 11: touched markets are closed to new cover (BR-14)
         return { text: t('error.E-06'), blocked: true };
       case 'BUYING_PAUSED':
         return { text: t('banner.buyingPaused'), blocked: true };

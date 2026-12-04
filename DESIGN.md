@@ -1244,7 +1244,7 @@ Every message: what happened · money line · next step.
 | E-03 | `error.E-03` | Your wallet is on the wrong network. Switch to Solana {cluster}. |
 | E-04 | `error.E-04` | Add about 0.01 SOL to pay network fees. Nothing was sent. |
 | E-05 | `error.E-05` | The price changed to {new}. Nothing was sent. Confirm the new price? |
-| E-06 | `error.E-06` | This market just closed to new cover. Nothing was sent. Pick another strike or length. |
+| E-06 | `error.E-06` | This market just closed to new cover. Nothing was sent. Pick another strike or length. *(Also shown when price already touched the strike, `MARKET_TOUCHED`, bug 11)* |
 | E-07 | `error.E-07` | That didn't go through. No funds moved. Try again. |
 | E-08 | `error.E-08` | That position is closed. You can still cover manually. |
 | E-09 | `error.E-09` | Couldn't open that market right now. These open markets are close to it: |

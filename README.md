@@ -298,7 +298,7 @@ To let the worker open devnet markets (the keeper), set `AUTHORITY_KEYPAIR=../..
 | Type check (TypeScript strict) | `pnpm typecheck` |
 | Formatting (Prettier) | `pnpm format:check` (fix with `pnpm format`) |
 
-CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 169 tests and the worker 94 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
+CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 173 tests and the worker 94 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
 
 ## Project layout
 
@@ -332,7 +332,7 @@ The app shows these to users too:
 - **Payout waits until the end time.** pm-AMM markets can only resolve after they end, even if price touched earlier.
 - **Basis gap.** The strike may not equal the venue's exact liquidation price, and venues liquidate on their own mark price, not Pyth. The gap is shown on every quote, with a warning above 3%.
 - **Cushn resolves markets.** The pm-AMM makes the market creator the resolver. Cushn follows a fixed Pyth rule and publishes a proof for every result.
-- **A touched market can still be traded on-chain.** Cushn's app and Blink refuse it, but the pm-AMM program itself is permissionless until the market resolves.
+- **A touched market can still be traded on-chain.** Cushn's app, its buy endpoint and the Blink all refuse it (bug 11), but the pm-AMM program itself accepts swaps from anyone until the market resolves.
 - **Phoenix liquidation match.** Liquidation prices for Phoenix cross accounts matched Phoenix's own within 0.31%; an exact check on an isolated position is still open.
 - **The pm-AMM is not audited** and has a single upgrade key. Amounts are capped.
 

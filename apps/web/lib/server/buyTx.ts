@@ -48,6 +48,22 @@ export async function buyingPaused(): Promise<boolean | null> {
   }
 }
 
+/**
+ * BR-14: the market's status as Cushn's worker knows it. "Touched" exists only there (the chain
+ * learns the result at resolution), so every buy asks (bug 11). 'missing' = not a Cushn market;
+ * null = the worker can't be reached (callers fail closed, like the kill switch).
+ */
+export async function cushnMarketStatus(market: string): Promise<string | 'missing' | null> {
+  try {
+    const r = await fetch(`${WORKER}/proof/${market}`, { signal: AbortSignal.timeout(3_000) });
+    if (r.status === 404) return 'missing';
+    if (!r.ok) return null;
+    return ((await r.json()) as { market: { status: string } }).market.status;
+  } catch {
+    return null;
+  }
+}
+
 export interface BuyQuoteOut {
   usdcInRaw: string;
   feeRaw: string;
@@ -101,6 +117,15 @@ export async function prepareBuyTx(p: {
   // V-09 kill switch (fail closed: if we can't check it, don't build a buy).
   const paused = await buyingPaused();
   if (paused !== false) return fail(423, 'BUYING_PAUSED', 'New cover is paused');
+
+  // BR-14 (bug 11): no new cover once price has touched the strike, even though the chain would
+  // still accept the swap until the market resolves.
+  const status = await cushnMarketStatus(p.market);
+  if (status === null) return fail(503, 'BUY_UNAVAILABLE', "Can't check this market right now");
+  if (status === 'missing') return fail(404, 'NO_MARKET', 'Not a Cushn market');
+  if (status === 'touched') return fail(409, 'MARKET_TOUCHED', 'Price already touched the strike'); // BR-14, E-06
+  if (status !== 'live' && status !== 'created')
+    return fail(409, 'MARKET_CLOSED', 'This market just closed to new cover'); // V-07, E-06
 
   try {
     const amm = ammClient();
