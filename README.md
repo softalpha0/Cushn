@@ -151,7 +151,7 @@ So the real risk is many covers on the same asset and direction hitting together
 | Piece | What it does | Status |
 |---|---|---|
 | **Exposure limits** | Caps open cover (what Cushn pays if every open cover hits) per asset and direction, because a crash hits those together, and in total. Bigger buys are refused or reduced; the app says why. Live on [/stats](https://cushn-web-6euh.vercel.app/stats) under "Cushn's limits". | **Built** (Feature 26). Devnet: $2,000 per asset and direction, $5,000 total; changed with `pnpm --filter worker admin limits cap-open-side=… cap-open-total=…` |
-| **Outside depositors** | Anyone can add USDC to a Cushn market's pool and claim their share after it settles. pm-AMM keeps a separate LP position per wallet, so Cushn never holds depositors' money. Depositors earn what traders pay when price doesn't touch, and take the loss when it does. More depositors means deeper pools and higher limits. | Next (Feature 27) |
+| **Outside depositors** | Anyone can add USDC to a Cushn market's pool at [/back](https://cushn-web-6euh.vercel.app/back) and claim their share after it settles. pm-AMM keeps a separate LP position per wallet, so Cushn never holds depositors' money. Depositors earn what traders pay when price doesn't touch, and take the loss when it does. Deposits make a market's pool deeper, so bigger covers cost less. | **Built** (Feature 27), $1–$1,000 per deposit on devnet. Next step: let deposits raise the exposure limits |
 | **Hedging** | When Cushn has sold a lot of "SOL falls to $66" cover, a SOL short on a perp exchange makes money in the same crash that makes the covers pay. Cushn computes the short size per asset from its open cover. | Planned (Feature 28): devnet shows the plan only, because placing real perp orders needs mainnet and real money |
 
 Today the pools are funded by Cushn alone and the limits are small on purpose.
@@ -213,7 +213,7 @@ What Cushn does and doesn't promise. Rule numbers point to `PRODUCT.md` Part C.
 
 | Promise | How it holds |
 |---|---|
-| Cushn never holds your money | Every buy and redeem is a transaction your wallet signs; money moves between your wallet and the pm-AMM program. |
+| Cushn never holds your money | Every buy, redeem, deposit and claim is a transaction your wallet signs; money moves between your wallet and the pm-AMM program. Depositors' money sits in their own pm-AMM LP position. |
 | A win pays exactly $1 per YES token | pm-AMM redeems YES 1:1 in USDC when a market resolves YES (BR-02). |
 | You never get less cover than shown | The buy is sized so the YES you receive covers at least the payout on the quote (bug 1 fix); the price can't move more than your slippage (1% by default, BR-13). |
 | Results follow a fixed public rule | Touched means a Pyth price at or past the strike with tight confidence and a fresh timestamp (BR-10). Each result has a proof page with the price and the resolve transaction. |

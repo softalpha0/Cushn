@@ -382,3 +382,52 @@ describe('GET /exposure (Feature 26)', () => {
     expect(up.roomTokens).toBe(0);
   });
 });
+
+describe('GET /lp-markets (Feature 27)', () => {
+  it('lists open markets and ones ended in the last 14 days, newest first', async () => {
+    const base = {
+      asset: 'SOL' as const,
+      direction: 'down' as const,
+      seedUsdc: '500',
+    };
+    const NOW = Date.UTC(2026, 11, 7, 12, 0);
+    await db.insert(schema.markets).values([
+      {
+        ...base,
+        pubkey: 'Open1111111111111111111111111111111111111111',
+        marketId: 1n,
+        strike: '61',
+        endTs: new Date(NOW + 3_600_000),
+        status: 'live',
+        createTx: 'c1',
+      },
+      {
+        ...base,
+        pubkey: 'Recent11111111111111111111111111111111111111',
+        marketId: 2n,
+        strike: '62',
+        endTs: new Date(NOW - 86_400_000),
+        status: 'resolved',
+        outcome: 'no',
+        createTx: 'c2',
+      },
+      {
+        ...base,
+        pubkey: 'Old111111111111111111111111111111111111111111',
+        marketId: 3n,
+        strike: '63',
+        endTs: new Date(NOW - 20 * 86_400_000),
+        status: 'resolved',
+        outcome: 'yes',
+        createTx: 'c3',
+      },
+    ]);
+    const res = await server({ nowMs: () => NOW }).inject({ method: 'GET', url: '/lp-markets' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((m: { pubkey: string }) => m.pubkey)).toEqual([
+      'Open1111111111111111111111111111111111111111',
+      'Recent11111111111111111111111111111111111111',
+    ]);
+    expect(res.json()[1]).toMatchObject({ strike: '62', outcome: 'no', status: 'resolved' });
+  });
+});

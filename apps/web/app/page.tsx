@@ -127,6 +127,22 @@ export default function LandingPage() {
             <MoneyFlow />
           </div>
 
+          <section
+            aria-labelledby="earn-title"
+            className="rounded-md border border-border bg-surface p-4"
+          >
+            <h2 id="earn-title" className="font-heading text-h2 font-semibold">
+              {t('landing.backTitle')}
+            </h2>
+            <p className="mt-2 text-muted">{t('landing.backText')}</p>
+            <Link
+              href="/back"
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-text underline-offset-4 hover:underline"
+            >
+              {t('landing.backLink')} <span aria-hidden="true">&nbsp;→</span>
+            </Link>
+          </section>
+
           <section aria-labelledby="results-title" className="py-8">
             <h2 id="results-title" className="font-heading text-h2 font-semibold">
               {t('landing.resolutionsTitle')}

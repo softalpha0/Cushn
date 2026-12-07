@@ -407,6 +407,88 @@ export class CushnPmAmm {
     return { signature, usdcRaw };
   }
 
+  /**
+   * Feature 27 (outside depositors): an UNSIGNED deposit of `amountRaw` USDC into a market's pool.
+   * pm-AMM gives the depositor their own LP position (PDA [lp, market, owner]); Cushn never holds it.
+   */
+  async buildDepositTx(
+    depositor: PublicKey,
+    market: PublicKey,
+    m: MarketAccount,
+    amountRaw: bigint,
+  ) {
+    const ix = await this.sdk.ix.depositLiquidity({
+      signer: depositor,
+      market,
+      amount: amountRaw,
+      collateralMint: m.collateralMint,
+    });
+    const { blockhash, lastValidBlockHeight } =
+      await this.connection.getLatestBlockhash('confirmed');
+    const tx = new Transaction({ feePayer: depositor, blockhash, lastValidBlockHeight }).add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: CU.HEAVY }),
+      ix,
+    );
+    return { tx, lastValidBlockHeight };
+  }
+
+  /** Feature 27: an UNSIGNED claim of a depositor's share after resolution (same steps as reclaim). */
+  async buildLpClaimTx(owner: PublicKey, market: PublicKey, m: MarketAccount) {
+    const ixs = await this.buildReclaimIxs(owner, market, m);
+    const { blockhash, lastValidBlockHeight } =
+      await this.connection.getLatestBlockhash('confirmed');
+    const tx = new Transaction({ feePayer: owner, blockhash, lastValidBlockHeight }).add(...ixs);
+    return { tx, lastValidBlockHeight };
+  }
+
+  /**
+   * Feature 27: the USDC a depositor's claim would pay now, by simulation (nothing is sent).
+   * null = nothing left to claim (already claimed, or the simulation fails).
+   */
+  async simulateLpClaim(
+    owner: PublicKey,
+    market: PublicKey,
+    m: MarketAccount,
+  ): Promise<bigint | null> {
+    const ixs = await this.buildReclaimIxs(owner, market, m);
+    const { blockhash } = await this.connection.getLatestBlockhash('confirmed');
+    const sim = await this.connection.simulateTransaction(
+      new VersionedTransaction(
+        new TransactionMessage({
+          payerKey: owner,
+          recentBlockhash: blockhash,
+          instructions: ixs,
+        }).compileToLegacyMessage(),
+      ),
+      { sigVerify: false, replaceRecentBlockhash: true },
+    );
+    if (sim.value.err) return null;
+    const paid = parseReclaimLogs(sim.value.logs ?? []);
+    return paid > 0n ? paid : null;
+  }
+
+  /**
+   * Feature 27: which of these markets the owner has an LP position in, with USDC deposited.
+   * One getMultipleAccountsInfo call per 100 markets to find them, then a fetch for each found.
+   */
+  async lpPositions(owner: PublicKey, markets: PublicKey[]): Promise<Map<string, bigint>> {
+    const out = new Map<string, bigint>();
+    for (let i = 0; i < markets.length; i += 100) {
+      const chunk = markets.slice(i, i + 100);
+      const infos = await this.connection.getMultipleAccountsInfo(
+        chunk.map((mk) => this.sdk.lpPosition(mk, owner)),
+      );
+      await Promise.all(
+        chunk.map(async (mk, j) => {
+          if (!infos[j]) return;
+          const lp = await this.sdk.fetchLpPosition(mk, owner);
+          if (lp) out.set(mk.toBase58(), BigInt(lp.collateralDeposited.toString()));
+        }),
+      );
+    }
+    return out;
+  }
+
   /** Add liquidity (whole USDC). */
   async deposit(market: PublicKey, usdc: number): Promise<string> {
     if (!(usdc > 0)) throw new Error(`Deposit must be > 0 USDC`);

@@ -1238,6 +1238,8 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `howItWorks.title` | How Cushn works |
 | `howItWorks.risksTitle` | The risks, plainly |
 | `howItWorks.backToApp` | Back to Cushn |
+| `back.*` (S-15 `/back`, Feature 27) | Back a market · Earn what traders pay by taking the other side of their cover… · How backing works (4 steps: your own wallet, no touch → you get your share, touch → you get back less, collect after the end) · risk line (warn colour) · Markets you can back ($25 / $50 / $100 chips, “Back with $50”) · Markets you backed (You added $X · Running / settling / Collect $Y / Collected) |
+| `landing.backTitle` / `backText` / `backLink`, `settings.back`, `money.depositors` | Want to earn instead? card on S-01 · link on S-12 · paragraph on S-13 *(Feature 27)* |
 | `builder.exposureNote` / `builder.exposureFull` | Reduced to {room}: Cushn limits how much cover on {asset} {falling/rising} is open at once… · Cushn has sold as much cover on {asset} {dir} as its limits allow right now… *(Feature 26)* |
 | `error.exposureFull` | Cushn can only take {room} more of this cover right now… Pick a smaller amount. Nothing was sent. *(Feature 26, code `EXPOSURE_FULL`)* |
 | `stats.limitsTitle`, `limitsSide`, `limitsTotal`, `limitsOf`, `limitsNote` | Cushn's limits · {asset} {dir} · All open cover · {open} of {cap} · Open cover is what Cushn would pay if every open cover hit… *(Feature 26: S-10 section with a meter per limit, warn colour from 90%)* |

@@ -414,6 +414,47 @@ export const copy = {
     'Limits on open cover. Cushn adds up what it would pay if every open cover hit, for each asset and direction (all “SOL falls to” cover together, because a crash hits them all at once) and in total. When a limit is full, the app sells a smaller amount or none until markets end. The live numbers are on Stats.',
   'money.seeStats': "See Cushn's money on Stats: seeded, could still pay out, back to Cushn",
 
+  // S-15 Back a market (Feature 27, outside depositors)
+  'back.title': 'Back a market',
+  'back.intro':
+    'Earn what traders pay by taking the other side of their cover. You add test USDC to one market’s pool, next to Cushn’s $500.',
+  'back.howTitle': 'How backing works',
+  'back.how1':
+    'Your money goes into that market’s pool on Solana, recorded under your own wallet. Cushn never holds it.',
+  'back.how2':
+    'If price doesn’t touch the strike, the pool keeps what traders paid. You get your money back plus your share of it.',
+  'back.how3':
+    'If price touches, the pool pays the traders first. You get back less than you put in, and in a big move you can lose most of it.',
+  'back.how4': 'Your money stays in until the market ends. Then you collect your share here.',
+  'back.risk':
+    'The market program isn’t audited, and this is test money on devnet. Only back what you’re fine losing.',
+  'back.openTitle': 'Markets you can back',
+  'back.openEmpty': 'No markets are open right now. A new one opens when a trader needs cover.',
+  'back.marketTitle': '{asset} {move} {strike}',
+  'back.sold': '{payout} of cover sold · ends in {countdown}',
+  'back.amountLabel': 'How much to add',
+  'back.cta': 'Back with {amount}',
+  'back.connect': 'Connect your wallet to back a market',
+  'back.mineTitle': 'Markets you backed',
+  'back.mineEmpty': 'You haven’t backed a market yet.',
+  'back.mineError': 'Can’t load your backed markets right now.',
+  'back.youAdded': 'You added {amount}',
+  'back.stateOpen': 'Running · ends {time}',
+  'back.stateSettling': 'Ended · settling, usually a few minutes',
+  'back.stateDone': 'Collected, or nothing left to collect',
+  'back.claim': 'Collect {amount}',
+  'back.success': 'You added {amount} to this market.',
+  'back.claimed': '{amount} is on its way to your wallet.',
+  'back.noUsdc': 'Not enough test USDC. Tap “Get 1,000 test USDC” on Positions. Nothing was sent.',
+  'back.closed': 'This market just closed. Pick another. Nothing was sent.',
+  'settings.back': 'Back a market and earn',
+  'landing.backTitle': 'Want to earn instead?',
+  'landing.backText':
+    'Back a market: add test USDC to a pool and earn what traders pay when price doesn’t touch. You take the loss when it does.',
+  'landing.backLink': 'Back a market',
+  'money.depositors':
+    'Anyone can add to these pools too: see Back a market. Depositors earn what traders pay when price doesn’t touch and take the loss when it does, and the pool money stays on Solana under their own wallet.',
+
   // S-13 How it works (DESIGN Part E §4 S-13 and §8 FAQ)
   'howItWorks.title': 'How Cushn works',
   'howItWorks.risksTitle': 'The risks, plainly',

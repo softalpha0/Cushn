@@ -109,6 +109,12 @@ export function SettingsScreen() {
         )}
       </section>
       <Link
+        href="/back"
+        className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
+      >
+        {t('settings.back')}
+      </Link>
+      <Link
         href="/how-it-works"
         className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
       >

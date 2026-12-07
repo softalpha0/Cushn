@@ -201,6 +201,29 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     },
   );
 
+  // GET /lp-markets (Feature 27): Cushn markets an outside depositor may hold a position in:
+  // still open, or ended in the last 14 days, newest first (max 100). Public.
+  app.get('/lp-markets', async (_req, reply) => {
+    const since = new Date(now() - 14 * 86_400_000);
+    const rows = (await deps.db
+      .select()
+      .from(schema.markets)
+      .where(sql`${schema.markets.outcome} is null or ${schema.markets.endTs} > ${since}`)
+      .orderBy(desc(schema.markets.endTs))
+      .limit(100)) as (typeof schema.markets.$inferSelect)[];
+    return reply.header('cache-control', 'public, max-age=15').send(
+      rows.map((m) => ({
+        pubkey: m.pubkey,
+        asset: m.asset,
+        direction: m.direction,
+        strike: formatStrike(toBase6(m.strike)),
+        endTs: Math.floor(m.endTs.getTime() / 1000),
+        status: m.status,
+        outcome: m.outcome,
+      })),
+    );
+  });
+
   app.get('/config', async (_req, reply) => {
     const [row] = await deps.db.select().from(schema.config).where(eq(schema.config.id, 1));
     if (!row)
