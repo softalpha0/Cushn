@@ -63,6 +63,8 @@ export interface Exposure {
   sides: { asset: Asset; direction: Direction; openRaw: string }[];
   /** With asset + direction: the most cover that side can still take, in whole USDC. */
   roomTokens?: number;
+  /** Feature 28: open cover per untouched market, for the hedge plan. */
+  markets?: { asset: Asset; direction: Direction; strikeRaw: string; openRaw: string }[];
 }
 export const fetchExposure = (asset?: Asset, direction?: Direction) =>
   call<Exposure>(

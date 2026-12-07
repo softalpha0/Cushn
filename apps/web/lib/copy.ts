@@ -347,6 +347,19 @@ export const copy = {
   'stats.limitsOf': '{open} of {cap}',
   'stats.limitsNote':
     'Open cover is what Cushn would pay if every open cover hit. A crash hits every cover on the same asset and direction at once, so Cushn caps each of those, and the total. When a limit is full, new cover waits until markets end.',
+  'stats.hedgeTitle': 'How Cushn would hedge',
+  'stats.hedgeIntro':
+    'Cushn’s pool is USDC, but what it owes moves with the price: “falls to” cover pays when the price drops. So the hedge is on the asset itself: a short that gains what those covers pay if price reaches their strikes. “Rises to” cover needs a long, and the two cancel out.',
+  'stats.hedgeOpen': '{asset}: {down} if every “falls to” hits · {up} if every “rises to” hits',
+  'stats.hedgeShort': 'Short {units} {asset} (about {usd})',
+  'stats.hedgeLong': 'Long {units} {asset} (about {usd})',
+  'stats.hedgeNone': 'No hedge needed: they cancel out',
+  'stats.hedgeCost':
+    'If {asset} moves 5% the other way, this hedge loses about {cost}. That’s why Cushn would hedge only the net, not every cover in full.',
+  'stats.hedgeEmpty': 'No open cover to hedge right now.',
+  'stats.hedgeLoading': 'Loading prices…',
+  'stats.hedgeDevnet':
+    'Plan only. On devnet no orders are placed: hedging for real needs mainnet perps and real money.',
   'stats.resultYes': 'Touched · paid',
   'stats.resultNo': 'Not touched',
   'error.statsUnavailable': "Can't load stats right now.",
@@ -412,6 +425,9 @@ export const copy = {
   'money.limitsTitle': 'What stops one crash from draining Cushn?',
   'money.limits':
     'Limits on open cover. Cushn adds up what it would pay if every open cover hit, for each asset and direction (all “SOL falls to” cover together, because a crash hits them all at once) and in total. When a limit is full, the app sells a smaller amount or none until markets end. The live numbers are on Stats.',
+  'money.hedgeTitle': 'Can Cushn hedge a crash?',
+  'money.hedge':
+    'Yes, on the asset, not the stablecoin. “SOL falls to” cover pays when SOL drops, so a SOL short gains at the same time. If $100 is owed when SOL falls from $72 to $66 (8.33%), a $1,200 short gains $100 at that point. A full hedge costs money when price goes the other way, so Cushn would hedge only what’s left after “falls to” and “rises to” cover cancel out. Stats shows the plan from live numbers. On devnet it’s a plan only, no orders.',
   'money.seeStats': "See Cushn's money on Stats: seeded, could still pay out, back to Cushn",
 
   // S-15 Back a market (Feature 27, outside depositors)

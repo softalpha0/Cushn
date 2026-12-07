@@ -381,6 +381,27 @@ describe('GET /exposure (Feature 26)', () => {
     ).json();
     expect(up.roomTokens).toBe(0);
   });
+
+  it('lists open cover per untouched market for the hedge plan (Feature 28)', async () => {
+    const touched = { ...market(2, 'SOL', 'down'), status: 'touched' as const };
+    const [a, b] = await db
+      .insert(schema.markets)
+      .values([market(1, 'SOL', 'down'), touched])
+      .returning({ id: schema.markets.id });
+    await db
+      .insert(schema.covers)
+      .values([
+        cover(1, a!.id, '100'),
+        cover(2, a!.id, '20'),
+        cover(3, a!.id, '50', true),
+        cover(4, b!.id, '80'),
+      ]);
+    const body = (await server().inject({ method: 'GET', url: '/exposure' })).json();
+    // Touched market: already owed, not hedged. Internal cover: not counted.
+    expect(body.markets).toEqual([
+      { asset: 'SOL', direction: 'down', strikeRaw: '61000000', openRaw: '120000000' },
+    ]);
+  });
 });
 
 describe('GET /lp-markets (Feature 27)', () => {

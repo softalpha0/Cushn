@@ -126,4 +126,33 @@ describe('S-10 reserves panel (Feature 23)', () => {
       screen.getByText(/A crash hits every cover on the same asset and direction/),
     ).toBeTruthy();
   });
+
+  it('Feature 28: shows the hedge plan from live open cover and price, marked plan only', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/api/prices')) return new Response(JSON.stringify({ SOL: '72000000' }));
+        if (u.includes('/exposure'))
+          return new Response(
+            JSON.stringify({
+              capSide: 2000,
+              capTotal: 5000,
+              totalRaw: '100000000',
+              sides: [{ asset: 'SOL', direction: 'down', openRaw: '100000000' }],
+              markets: [
+                { asset: 'SOL', direction: 'down', strikeRaw: '66000000', openRaw: '100000000' },
+              ],
+            }),
+          );
+        return new Response(JSON.stringify(stats));
+      }),
+    );
+    renderStats();
+    expect(await screen.findByRole('heading', { name: 'How Cushn would hedge' })).toBeTruthy();
+    // $100 if SOL falls 72 → 66: 100 × 72 / 6 = $1,200 short = 16.67 SOL; 5% of 1,200 = $60
+    expect(await screen.findByText('Short 16.67 SOL (about $1,200.00)')).toBeTruthy();
+    expect(screen.getByText(/this hedge loses about \$60\.00/)).toBeTruthy();
+    expect(screen.getByText(/Plan only\. On devnet no orders are placed/)).toBeTruthy();
+  });
 });

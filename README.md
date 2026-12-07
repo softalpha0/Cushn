@@ -151,10 +151,21 @@ So the real risk is many covers on the same asset and direction hitting together
 | Piece | What it does | Status |
 |---|---|---|
 | **Exposure limits** | Caps open cover (what Cushn pays if every open cover hits) per asset and direction, because a crash hits those together, and in total. Bigger buys are refused or reduced; the app says why. Live on [/stats](https://cushn-web-6euh.vercel.app/stats) under "Cushn's limits". | **Built** (Feature 26). Devnet: $2,000 per asset and direction, $5,000 total; changed with `pnpm --filter worker admin limits cap-open-side=… cap-open-total=…` |
-| **Outside depositors** | Anyone can add USDC to a Cushn market's pool at [/back](https://cushn-web-6euh.vercel.app/back) and claim their share after it settles. pm-AMM keeps a separate LP position per wallet, so Cushn never holds depositors' money. Depositors earn what traders pay when price doesn't touch, and take the loss when it does. Deposits make a market's pool deeper, so bigger covers cost less. | **Built** (Feature 27), $1–$1,000 per deposit on devnet. Next step: let deposits raise the exposure limits |
-| **Hedging** | When Cushn has sold a lot of "SOL falls to $66" cover, a SOL short on a perp exchange makes money in the same crash that makes the covers pay. Cushn computes the short size per asset from its open cover. | Planned (Feature 28): devnet shows the plan only, because placing real perp orders needs mainnet and real money |
+| **Outside depositors** | Anyone can add USDC to a Cushn market's pool at [/back](https://cushn-web-6euh.vercel.app/back) and collect their share after it settles. pm-AMM keeps a separate LP position per wallet, so Cushn never holds depositors' money. Depositors earn what traders pay when price doesn't touch, and take the loss when it does. Deposits make a market's pool deeper, so bigger covers cost less. | **Built** (Feature 27), $1–$1,000 per deposit on devnet. Next step: let deposits raise the exposure limits |
+| **Hedging** | When Cushn has sold a lot of "SOL falls to $66" cover, a SOL short on a perp exchange makes money in the same crash that makes the covers pay. Cushn computes the short size per asset from its open cover and the live price. Live on [/stats](https://cushn-web-6euh.vercel.app/stats) under "How Cushn would hedge". | **Plan built** (Feature 28). Devnet shows the plan only: placing real perp orders needs mainnet and real money |
 
-Today the pools are funded by Cushn alone and the limits are small on purpose.
+Today most pool money is Cushn's seed and the limits are small on purpose.
+
+**How the hedge works.** The pool holds USDC, and you can't hedge a stablecoin. You don't need to: what Cushn owes depends on the asset's price, so the hedge is on the asset. With SOL at $72 and $100 owed if it falls to $66:
+
+1. Distance to the strike: 72 − 66 = $6, which is 6 ÷ 72 = 8.33%.
+2. Short size that earns $100 on that move: 100 ÷ 0.0833 = $1,200, or 1,200 ÷ 72 = 16.67 SOL.
+3. If SOL touches $66, the short is up 16.67 × $6 = $100. The worker already watches the price, so it would close the short at the touch and the gain covers the payout.
+4. The catch: if SOL rises 5% instead, the short loses 1,200 × 5% = $60, more than the cover earned. So Cushn hedges only the net: "rises to" cover needs a long, and it cancels against the "falls to" shorts. Exposure limits keep that net small.
+
+The code is `hedgePlan()` in `packages/core/src/hedge.ts` (distances under 1% count as 1%, and markets already touched are left out because that money is already owed).
+
+**What backers can expect.** If a cover costs $8 for a $100 payout, the price says there's about an 8% chance of a touch. Over 100 such covers, about 92 don't touch (+92 × $8 = $736) and about 8 do (−8 × $92 = $736). At fair prices that nets to about zero. So backers earn from the fee, from traders paying a little extra for cover, and from the hedge trimming crash weeks. They don't earn 8% a week. `/back` says plainly that backers lose when price touches.
 
 ## Diagrams
 

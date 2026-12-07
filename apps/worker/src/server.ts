@@ -191,11 +191,36 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
         );
         roomTokens = room > 0n ? Number(room / 1_000_000n) : 0;
       }
+      // Feature 28: open cover per market that hasn't touched yet, for the hedge plan on /stats.
+      const perMarket = (await deps.db
+        .select({
+          asset: schema.markets.asset,
+          direction: schema.markets.direction,
+          strike: schema.markets.strike,
+          tokens: sql<string>`coalesce(sum(${schema.covers.tokens}), 0)`,
+        })
+        .from(schema.covers)
+        .innerJoin(schema.markets, eq(schema.covers.marketId, schema.markets.id))
+        .where(
+          sql`${schema.markets.outcome} is null and ${schema.markets.status} <> 'touched' and ${schema.covers.isInternal} = false`,
+        )
+        .groupBy(
+          schema.markets.id,
+          schema.markets.asset,
+          schema.markets.direction,
+          schema.markets.strike,
+        )) as { asset: string; direction: string; strike: string; tokens: string }[];
       return reply.header('cache-control', 'no-store').send({
         capSide: cfg.capOpenSide,
         capTotal: cfg.capOpenTotal,
         totalRaw: totalRaw.toString(),
         sides: sides.map((s) => ({ ...s, openRaw: s.openRaw.toString() })),
+        markets: perMarket.map((m) => ({
+          asset: m.asset,
+          direction: m.direction,
+          strikeRaw: toBase6(String(m.strike)).toString(),
+          openRaw: toBase6(String(m.tokens)).toString(),
+        })),
         ...(roomTokens !== undefined ? { roomTokens } : {}),
       });
     },

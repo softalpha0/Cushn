@@ -7,3 +7,4 @@ export * from './size';
 export * from './fees';
 export * from './gap';
 export * from './pricing';
+export * from './hedge';

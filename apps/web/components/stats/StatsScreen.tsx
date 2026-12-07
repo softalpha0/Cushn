@@ -5,6 +5,7 @@ import { toBase } from 'core';
 import Link from 'next/link';
 import { RecentResults } from '@/components/landing/RecentResults';
 import { ExposureLimits } from './ExposureLimits';
+import { HedgePlan } from './HedgePlan';
 import { t } from '@/lib/copy';
 import { formatCount, formatCountdown, formatPrice, formatTime, formatUsd } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
@@ -83,6 +84,7 @@ export function StatsScreen() {
         </section>
       )}
       <ExposureLimits />
+      <HedgePlan />
       {d?.live && now !== null && (
         <section className="grid gap-3" aria-labelledby="live-title">
           <h2 id="live-title" className="font-heading text-h2 font-bold">
