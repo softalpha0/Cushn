@@ -14,11 +14,6 @@ export function coverTitle(c: CoverView): string {
   });
 }
 
-/** Tokens are 6-dp; show whole tokens when exact ("100"), else 2 decimals ("99.85"). */
-export function formatTokens(raw: bigint): string {
-  return raw % 1_000_000n === 0n ? (raw / 1_000_000n).toString() : (Number(raw) / 1e6).toFixed(2);
-}
-
 /**
  * Live line (Feature 25, F-23): "Now $67.20 · $1.20 (1.8%) to the strike", with an arrow showing
  * which way price must go. Warn colour within 2% of the strike, like the meter's "near" state.
@@ -67,9 +62,7 @@ export function CoverCard({
         <h3 className="font-heading text-h2 font-semibold">{coverTitle(c)}</h3>
         <StatusBadge status={c.status} />
       </div>
-      <p className="figure text-small">
-        {t('cover.yourCover', { tokens: formatTokens(tokens), payout: formatUsd(tokens) })}
-      </p>
+      <p className="figure text-small">{t('cover.yourCover', { payout: formatUsd(tokens) })}</p>
       {c.status === 'live' && <LiveDistance cover={c} price={price} />}
       <p className="figure flex items-center gap-2 text-small text-muted">
         {c.status === 'live' && (

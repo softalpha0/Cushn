@@ -32,7 +32,26 @@ describe('S-01 landing page', () => {
     render(<LandingPage />);
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]?.textContent).toBe('Liquidation cover for Solana perps.');
+    expect(h1s[0]?.textContent).toBe('Get your margin back if price hits your liquidation level.');
+  });
+
+  it('tells a first-time visitor who it is for, an example, and what they need (Dec 7)', () => {
+    render(<LandingPage />);
+    expect(screen.getByText('For leveraged traders on Solana')).toBeTruthy();
+    expect(screen.getByText('SOL touches $66 before then: you get $100.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Is this for you?' })).toBeTruthy();
+    const need = screen
+      .getByRole('heading', { name: 'What you need to try it' })
+      .closest('section')!;
+    expect(within(need).getByText(/no real money is used/)).toBeTruthy();
+    expect(within(need).getByText(/Get 1,000 test USDC/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is bought until you confirm in your wallet/)).toBeTruthy();
+  });
+
+  it('keeps market jargon off the page: no pm-AMM outside the footer, no YES tokens', () => {
+    const { container } = render(<LandingPage />);
+    const main = container.querySelector('main')!.textContent!;
+    expect(main).not.toMatch(/pm-AMM|\bYES\b|per cover|per token/);
   });
 
   it('opens the connect sheet from the primary button (S-02)', async () => {
@@ -58,7 +77,7 @@ describe('S-01 landing page', () => {
     render(<LandingPage />);
     expect(screen.getByRole('heading', { name: 'Where the money comes from' })).toBeTruthy();
     expect(screen.getByText(/You still get liquidated on your exchange/)).toBeTruthy();
-    expect(screen.getByText(/the pool pays you \$1 per cover/)).toBeTruthy();
+    expect(screen.getByText(/the pool pays you the amount you chose/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /See it with numbers/ }).getAttribute('href')).toBe(
       '/how-it-works#money',
     );
@@ -108,7 +127,7 @@ describe('S-01 landing page', () => {
     render(<LandingPage />);
     const meter = screen.getByRole('img');
     expect(meter.getAttribute('aria-label')).toBe(
-      'Example: SOL at $150.00, covered at $143.50. $6.50 (4.3%) until cover pays',
+      'Example: SOL at $72.00, covered at $66.00. $6.00 (8.3%) until cover pays',
     );
   });
 

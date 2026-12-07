@@ -420,7 +420,7 @@ Global = used on many screens · Page = one screen · Feature = holds product lo
 ## S-01 Landing
 `/` · Visitor · Goal: understand Cushn in 5 seconds and decide to connect.
 
-**Layout:** hero (headline, sub-line, primary CTA, secondary link, cushion meter illustration with a live SOL example) → live stats (3 C-13 tiles) → how it works (3 numbered steps) → where the money comes from (3 points + link to the S-13 example; added Dec 4) → latest resolutions (up to 5 C-14 rows) → risks link → footer (links: How it works, Stats, GitHub, X).
+**Layout:** hero (headline, sub-line, primary CTA, secondary link, cushion meter illustration with a live SOL example) → live stats (3 C-13 tiles) → **Dec 7:** kicker, plainer headline and sub-line, an example card (pay $8.16, get $100 if SOL touches $66), a hint under the CTA, then “Is this for you?” and “What you need to try it” cards → how it works (3 numbered steps) → where the money comes from (3 points + link to the S-13 example; added Dec 4) → latest resolutions (up to 5 C-14 rows) → risks link → footer (links: How it works, Stats, GitHub, X).
 
 ```
 ┌───────────────────────────────┐
@@ -551,7 +551,7 @@ Sort: not-covered first, then by distance to liquidation (closest first). Distan
 │ Strike                        │  C-08
 │ [ − ]   $143.50   [ + ]       │
 │ Best match · 0.2% from your liq│
-│ How much to cover             │  C-02
+│ How much you get back         │  C-02
 │ (50%) (75%) [100%]            │
 │ ┌───────────────────────────┐ │  C-06
 │ │ You pay          $6.12    │ │
@@ -732,7 +732,7 @@ Tiles (C-13): users · covers · volume · fees · paid out. Note under tiles: `
 | Asset | C-02 chips SOL / ETH / BTC | Required | `manual.errorAsset` |
 | Side | C-02 chips Long / Short | Required | `manual.errorSide` |
 | Liquidation price | C-16, `$` prefix, decimal | > 0; long: below current price; short: above; within 50% of price | `manual.errorLiqSide`, `manual.errorLiqRange`, `manual.errorNumber` |
-| Margin to cover | C-16, `$` prefix | 1 – 10,000 | `manual.errorMargin` |
+| Your margin | C-16, `$` prefix, help `manual.marginHelp` | 1 – 10,000 | `manual.errorMargin` |
 
 Current price shown under the asset chips. Validation runs on blur and on submit; spaces trimmed; commas accepted as thousands separators; letters rejected.
 
@@ -988,8 +988,14 @@ interface Quote {
 ### S-01 Landing
 | Key | Text |
 |---|---|
-| `hero.title` | Liquidation cover for Solana perps. |
-| `hero.sub` | Pay a little. Keep your margin if the wick comes. |
+| `hero.kicker` | For leveraged traders on Solana *(Dec 7 plain-words pass)* |
+| `hero.title` | Get your margin back if price hits your liquidation level. *(Dec 7 plain-words pass)* |
+| `hero.sub` | Cushn is liquidation cover for perps on Phoenix and Jupiter. You pay a small, fixed amount now. If price reaches the level you pick before your cover ends, you get paid in USDC. *(Dec 7 plain-words pass)* |
+| `landing.exampleTitle`, `landing.example1`–`4` | Example · You have a SOL long with $100 margin… · You pay $8.16 now… · SOL touches $66 before then: you get $100. · It doesn't: you've spent $8.16… *(Dec 7 plain-words pass)* |
+| `landing.ctaHint` | Connect to see your positions and pick cover. Nothing is bought until you confirm in your wallet. *(Dec 7 plain-words pass)* |
+| `landing.forYouTitle`, `forYou1`–`3` | Is this for you? · leveraged long or short on Phoenix or Jupiter Perps · worried a wick could liquidate you · rather pay a small, known amount *(Dec 7 plain-words pass)* |
+| `landing.needTitle`, `need1`–`3` | What you need to try it · a Solana wallet · free test money (devnet, “Get 1,000 test USDC”, faucet.solana.com) · “Cover manually” if no position *(Dec 7 plain-words pass)* |
+| `footer.builtOn` | Built on Solana with pm-AMM markets and Pyth prices. *(the only place the interface names pm-AMM)* |
 | `landing.cta` | Connect wallet |
 | `landing.goToPositions` | Go to your positions |
 | `landing.howItWorks` | How it works |
@@ -997,7 +1003,7 @@ interface Quote {
 | `positions.venuePhoenix` / `positions.venueJupiter` | Phoenix / Jupiter |
 | `positions.crossNotSupported` | This cross-margin account has other positions, so its liquidation price depends on all of them. Cover it manually. *(changed Dec 3: single-position cross accounts are now coverable, BR-01)* |
 | `positions.crossSingleNote` | Cross margin: this price moves if you open more positions or withdraw cash. *(added Dec 3, under "Not covered" on a coverable cross card)* |
-| `landing.step1` / `step2` / `step3` | Connect your wallet · Pick cover for a position · Get USDC if price touches your strike |
+| `landing.step1` / `step2` / `step3` | Connect your wallet · Pick a position, how long to cover it, and how much you want back · Get paid in USDC if price hits your level before the end time *(Dec 7 plain-words pass)* |
 | `landing.statsUsers` / `statsCovers` / `statsPaid` | Traders · Covers bought · Paid out |
 | `landing.resolutionsTitle` | Latest results |
 | `landing.noResolutions` | No results yet. The first ones will show here with their proof. |
@@ -1063,7 +1069,7 @@ interface Quote {
 | Key | Text |
 |---|---|
 | `builder.title` | Cover {asset} {side} |
-| `builder.header` | Liq {liq} · Margin {margin} |
+| `builder.header` | Liquidation {liq} · Your margin {margin} *(Dec 7 plain-words pass)* |
 | `builder.meterCaption` | {amount} ({pct}) until cover pays |
 | `builder.lengthLabel` | Cover length |
 | `builder.length.5m` … `30d` | 5 min · 15 min · 1 hour · 4 hours · 24 hours · 7 days · 30 days |
@@ -1078,9 +1084,11 @@ interface Quote {
 | `builder.gapWarn` | Big gap: price could liquidate you without touching this strike. |
 | `builder.beyondLiqWarn` | This strike is past your liquidation price. You could be liquidated before cover pays. |
 | `builder.gapContinue` | I understand, continue |
-| `builder.coverageLabel` | How much to cover |
+| `builder.coverageLabel` | How much you get back if price hits *(Dec 7 plain-words pass)*; chips read “$100 · 100%” |
+| `builder.coverageHint` | Part of your margin. More back costs more. *(Dec 7 plain-words pass)* |
+| `builder.summary` | You pay {total} now. If {asset} {falls to/rises to} {strike} before {time}, you get {payout}. If not, you get nothing back. *(Dec 7 plain-words pass)*; first line of C-06 |
 | `builder.youPay` | You pay |
-| `builder.paidIfHit` | Paid if hit |
+| `builder.paidIfHit` | You get if hit *(Dec 7 plain-words pass)* |
 | `builder.fee` | Fee (2%) |
 | `builder.multiple` | If hit, that pays {x} what you pay. *(Feature 25: under the quote rows; payout ÷ cost rounded down, whole from 10x up, else one decimal)* |
 | `builder.payoutAt` | Paid out at |
@@ -1097,10 +1105,10 @@ interface Quote {
 | Key | Text |
 |---|---|
 | `review.title` | Review your cover |
-| `review.question` | {asset} touches {strike} before {time} |
+| `review.question` | You get paid if {asset} touches {strike} before {time} *(Dec 7 plain-words pass)* |
 | `review.networkFee` | Network fee |
 | `review.payoutNote` | Paid out at the end time, not the moment price touches. |
-| `review.disclosureCheck` | I understand cover pays at the end time, the pm-AMM is unaudited, and Cushn settles markets using Pyth prices. |
+| `review.disclosureCheck` | I understand cover pays after the end time, the market program it uses isn’t audited, and Cushn settles markets using Pyth prices. *(Dec 7 plain-words pass)* |
 | `review.readRisks` | Read the risks |
 | `review.disclosureAccept` | I understand — back to review |
 | `review.confirm` | Confirm in wallet |
@@ -1134,8 +1142,8 @@ interface Quote {
 | `cover.endsIn` | Ends in {countdown} *(Feature 25: on live cards, a small pulsing safe-colour dot before it)* |
 | `cover.liveNow` | Now {price} · {amount} ({pct}) to the strike *(Feature 25: live cards on S-07, ↘ for down / ↗ for up, warn colour within 2%)* |
 | `cover.liveAtStrike` | Now {price} · at the strike |
-| `cover.yourCover` | Your cover · {tokens} = {payout} if hit |
-| `cover.howResolves` | Pyth {asset}/USD at or {below/above} {strike} before the end → YES. |
+| `cover.yourCover` | Your cover · {payout} if hit *(Dec 7 plain-words pass)*: no token count |
+| `cover.howResolves` | Pays if the Pyth {asset}/USD price is at or {below/above} {strike} before the end. *(Dec 7 plain-words pass)* |
 | `cover.touched` | Price touched {strike}. You'll be paid at the end time, in {countdown}. |
 | `cover.resolving` | Settling this market. Usually takes a few minutes. |
 | `cover.expired` | Ended — price never reached {strike}. |
@@ -1172,7 +1180,7 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `proof.noTouch` | Price never reached the strike before the end. Result: NO. |
 | `proof.share` | Copy link |
 | `proof.question` / `result` / `touchPrice` / `touchTime` / `feed` / `resolveTx` / `marketAddress` / `createTx` | Market · Result · Touch price · Touch time · Price feed · Resolve transaction · Market address · Created *(row labels, added Dec 2)* |
-| `proof.resultYes` | YES — price touched the strike |
+| `proof.resultYes` | Touched: price reached the strike *(Dec 7 plain-words pass)*; the rule reads “Touched if…”, no-touch reads “Result: not touched.” |
 | `proof.feedOnchain` | Pyth {asset}/USD price account on Solana *(links the mainnet account; Dec 2)* |
 
 ### S-10 Stats
@@ -1197,7 +1205,8 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | Key | Text |
 |---|---|
 | `manual.title` | Cover manually |
-| `manual.asset` / `side` / `liq` / `margin` | Asset · Side · Liquidation price · Margin to cover |
+| `manual.asset` / `side` / `liq` / `margin` | Asset · Side · Liquidation price · Your margin *(Dec 7 plain-words pass)* |
+| `manual.marginHelp` | The money you opened this position with. Next, you choose how much of it you want paid back. *(Dec 7 plain-words pass)* |
 | `manual.liqHelp` | Find it on your exchange's position screen. |
 | `manual.currentPrice` | Current price {price} |
 | `manual.continue` | Continue to cover |
@@ -1247,7 +1256,7 @@ Every message: what happened · money line · next step.
 |---|---|---|
 | E-01 | `error.E-01` | You cancelled in your wallet. Nothing was sent. |
 | E-02 | `error.E-02` | You need {need} USDC. You have {have}. Nothing was sent. |
-| E-02 (devnet) | `error.E-02devnet` | You need {need} test USDC (pm-AMM mUSDC). You have {have}. Circle devnet USDC does not work here. Nothing was sent. *(Feature 24)* |
+| E-02 (devnet) | `error.E-02devnet` | You need {need} test USDC. You have {have}. Tap “Get 1,000 test USDC”; other devnet USDC doesn’t work here. Nothing was sent. *(Feature 24; Dec 7 plain-words pass)* |
 | E-03 | `error.E-03` | Your wallet is on the wrong network. Switch to Solana {cluster}. |
 | E-04 | `error.E-04` | Add about 0.01 SOL to pay network fees. Nothing was sent. |
 | E-05 | `error.E-05` | The price changed to {new}. Nothing was sent. Confirm the new price? |

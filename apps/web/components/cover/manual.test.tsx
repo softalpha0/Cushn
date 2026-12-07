@@ -33,7 +33,7 @@ describe('S-11 Manual cover', () => {
     await waitFor(() => expect(screen.getByText('Current price $150.00')).toBeTruthy());
     fireEvent.click(screen.getByRole('radio', { name: 'Long' }));
     type('Liquidation price', '140');
-    type('Margin to cover', '100');
+    type('Your margin', '100');
     fireEvent.click(screen.getByRole('button', { name: 'Continue to cover' }));
     expect(router.push).toHaveBeenCalledTimes(1);
     const href = router.push.mock.calls[0]![0] as string;
@@ -73,9 +73,9 @@ describe('S-11 Manual cover', () => {
 
   it('keeps typed values when coming back (A-33)', () => {
     const { unmount } = renderWithWallet(<ManualCover />);
-    type('Margin to cover', '250');
+    type('Your margin', '250');
     unmount();
     renderWithWallet(<ManualCover />);
-    expect((screen.getByLabelText('Margin to cover') as HTMLInputElement).value).toBe('250');
+    expect((screen.getByLabelText('Your margin') as HTMLInputElement).value).toBe('250');
   });
 });

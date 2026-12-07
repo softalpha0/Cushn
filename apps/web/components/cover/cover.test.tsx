@@ -109,6 +109,15 @@ describe('S-04 Cover builder', () => {
     expect(screen.getByText('$100.00')).toBeTruthy();
     expect(screen.getByText(/0\.2[0-9]?% from your liq/)).toBeTruthy();
     expect(screen.getByText('Open market', { selector: 'p' })).toBeTruthy();
+    // Dec 7 plain-words pass: one sentence says what the trader is buying, cost includes the fee.
+    expect(
+      screen.getByText(
+        /^You pay \$6\.24 now\. If SOL falls to \$143\.50 before .+, you get \$100\.00\. If not, you get nothing back\.$/,
+      ),
+    ).toBeTruthy();
+    // Size chips show dollars back, not just a percent of margin.
+    expect(screen.getByRole('radio', { name: '$100 · 100%' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '$50 · 50%' })).toBeTruthy();
   });
 
   it('shows a clear message for a broken link', () => {

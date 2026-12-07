@@ -12,7 +12,7 @@ import { priceOf, usePrices } from '@/lib/prices';
 import { useNow } from '@/lib/useNow';
 import { RedeemButton } from './RedeemButton';
 import { ShareBlinkButton } from './ShareBlinkButton';
-import { coverTitle, formatTokens } from './CoverCard';
+import { coverTitle } from './CoverCard';
 import { useCovers } from './useCovers';
 
 /** S-08 Cover detail: meter, countdown, end time, your cover, cost, buys, how it resolves. */
@@ -89,9 +89,7 @@ export function CoverDetail({ market }: { market: string }) {
       <dl className="grid gap-2 rounded-md border border-border bg-surface p-4 text-small">
         <div className="flex justify-between gap-4">
           <dt className="text-muted">{t('cover.yourCoverLabel')}</dt>
-          <dd className="figure">
-            {t('cover.payoutLine', { tokens: formatTokens(tokens), payout: formatUsd(tokens) })}
-          </dd>
+          <dd className="figure">{t('cover.payoutLine', { payout: formatUsd(tokens) })}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">{t('cover.youPaid')}</dt>

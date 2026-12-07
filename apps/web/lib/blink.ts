@@ -149,7 +149,7 @@ export function blinkCard(m: BlinkMarket, cluster: 'devnet' | 'mainnet-beta') {
   return {
     title: `Cushn cover: ${m.asset} ${move} ${blinkStrike(m)}`,
     description:
-      `Pays $1 per token if ${m.asset} ${touch} ${blinkStrike(m)} or beyond (Pyth price) before ${blinkTime(m.endTs)}. ` +
+      `Pick how much you want back. If ${m.asset} ${touch} ${blinkStrike(m)} or beyond (Pyth price) before ${blinkTime(m.endTs)}, you get that amount. ` +
       `If it doesn't, the cover expires and pays nothing. You redeem in Cushn → My covers.${net}`,
   };
 }

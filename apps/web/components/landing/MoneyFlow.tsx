@@ -4,7 +4,7 @@ import { t, type CopyKey } from '@/lib/copy';
 /**
  * "Where the money comes from" (DESIGN S-01 and S-13): who pays a winning cover and where the
  * trader's money goes. Landing shows the three points; /how-it-works adds the worked example.
- * Example numbers match the README: 100 covers at $0.08, a $500 seed.
+ * Example numbers match the README: $100 back for $8, a $500 seed.
  */
 const POINTS = ['money.p1', 'money.p2', 'money.p3'] as const satisfies readonly CopyKey[];
 
@@ -14,6 +14,7 @@ const EXAMPLE_ROWS = [
   ['money.rowPayout', 'money.payoutTouched', 'money.payoutNot'],
   ['money.rowBack', 'money.backTouched', 'money.backNot'],
   ['money.rowTrader', 'money.traderTouched', 'money.traderNot'],
+  ['money.rowCushn', 'money.cushnTouched', 'money.cushnNot'],
 ] as const satisfies readonly (readonly [CopyKey, CopyKey, CopyKey])[];
 
 export function MoneyFlow({ full = false }: { full?: boolean }) {

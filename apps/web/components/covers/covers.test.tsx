@@ -73,7 +73,7 @@ describe('S-07 My covers', () => {
     expect(screen.getByRole('heading', { name: /Past \(1\)/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show past covers' })).toBeTruthy();
     expect(screen.getAllByText('SOL below $66.00')).toHaveLength(2); // past is collapsed
-    expect(screen.getAllByText('Your cover · 99.85 = $99.85 if hit').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Your cover · $99.85 if hit').length).toBeGreaterThan(0);
   });
   it('Feature 25: a live cover shows the price now and how far it is from the strike', async () => {
     covers = [cover('M1', 'live'), cover('M2', 'expired', -9000)];
@@ -97,12 +97,14 @@ describe('S-08 Cover detail', () => {
       expect(screen.getByRole('heading', { name: 'SOL below $66.00' })).toBeTruthy(),
     );
     expect(screen.getByText('Ends in 42:10')).toBeTruthy();
-    expect(screen.getByText('99.85 = $99.85 if hit')).toBeTruthy();
+    expect(screen.getByText('$99.85 if hit')).toBeTruthy();
     expect(screen.getByText('$1.96 · fee $0.04')).toBeTruthy();
     expect(screen.getByRole('link', { name: /ozCr…XY/ }).getAttribute('href')).toContain(
       'ozCrF689abcdefXY',
     );
-    expect(screen.getByText('Pyth SOL/USD at or below $66.00 before the end → YES.')).toBeTruthy();
+    expect(
+      screen.getByText('Pays if the Pyth SOL/USD price is at or below $66.00 before the end.'),
+    ).toBeTruthy();
   });
   it('live cover: "Share as Blink" copies the /blink link for this market (Feature 22)', async () => {
     covers = [cover('M1', 'live', 2530)];

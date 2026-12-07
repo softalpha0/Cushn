@@ -168,18 +168,16 @@ export function ManualCover() {
               onBlur={() => blur(f)}
               aria-invalid={errorFor(f) ? true : undefined}
               aria-describedby={
-                [errorFor(f) && `manual-${f}-error`, f === 'liq' && 'manual-liq-help']
+                [errorFor(f) && `manual-${f}-error`, `manual-${f}-help`]
                   .filter(Boolean)
                   .join(' ') || undefined
               }
               className={inputClass}
             />
           </div>
-          {f === 'liq' && (
-            <p id="manual-liq-help" className="text-small text-muted">
-              {t('manual.liqHelp')}
-            </p>
-          )}
+          <p id={`manual-${f}-help`} className="text-small text-muted">
+            {t(f === 'liq' ? 'manual.liqHelp' : 'manual.marginHelp')}
+          </p>
           {fieldError(f)}
         </div>
       ))}

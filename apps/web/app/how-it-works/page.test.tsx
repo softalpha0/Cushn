@@ -13,6 +13,7 @@ describe('S-13 How it works', () => {
     // Seed $500 + $8 paid in = $508 pool. Touched: $100 out, $408 back. Not touched: $508 back.
     expect(row('Pool pays the trader')).toBe('$100.00$0.00');
     expect(row('Back to Cushn')).toBe('$408.00$508.00');
+    expect(row('For Cushn')).toBe('Down $92.00Up $8.00, plus $0.08 of the fee');
     expect(screen.getByRole('heading', { name: 'So who pays a win?' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: /See Cushn's money on Stats/ }).getAttribute('href'),

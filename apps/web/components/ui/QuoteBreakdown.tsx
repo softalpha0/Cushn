@@ -27,6 +27,8 @@ export interface QuoteBreakdownProps {
   timeZone?: string;
   /** 'polite' only after a user-driven change, so 5-second refreshes aren't read aloud (A-23). */
   announce?: 'polite' | 'off';
+  /** Plain-words line on top: "You pay $8.16 now. If SOL falls to $66 … you get $100." (Dec 7) */
+  summary?: string;
 }
 
 function Row({
@@ -75,6 +77,7 @@ export function QuoteBreakdown({
   now,
   timeZone,
   announce = 'off',
+  summary,
 }: QuoteBreakdownProps) {
   const showNumbers = quote && (state === 'ready' || state === 'refreshing' || state === 'expired');
   const stale = state === 'expired';
@@ -92,6 +95,11 @@ export function QuoteBreakdown({
       {state === 'unavailable' && <p className="text-muted">{t('error.quoteUnavailable')}</p>}
       {showNumbers && (
         <div className="transition-colors duration-[var(--dur-base)]">
+          {summary && (
+            <p className={`mb-3 text-body font-semibold ${stale ? 'text-faint' : 'text-text'}`}>
+              {summary}
+            </p>
+          )}
           <dl>
             <Row
               label={t('builder.youPay')}

@@ -40,7 +40,7 @@ const market = (over: object = {}) => ({
 });
 
 describe('S-09 proof page', () => {
-  it('YES: shows the rule, touch price ± confidence, feed and resolve tx', async () => {
+  it('Touched: shows the rule, touch price ± confidence, feed and resolve tx', async () => {
     body = {
       market: market(),
       rule: { maxConfBps: 50, maxAgeSecs: 10, feedSource: 'pyth' },
@@ -54,15 +54,15 @@ describe('S-09 proof page', () => {
       },
     };
     renderWithWallet(<ProofView market="Mkt1111111111111111111111111111111111111111" />);
-    await waitFor(() => expect(screen.getByText('YES — price touched the strike')).toBeTruthy());
-    expect(screen.getByText(/YES if Pyth SOL\/USD is at or below \$143\.50/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Touched: price reached the strike')).toBeTruthy());
+    expect(screen.getByText(/Touched if Pyth SOL\/USD is at or below \$143\.50/)).toBeTruthy();
     expect(screen.getByText('$143.4800 ± $0.0500')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Pyth SOL\/USD · ef0d…b56d/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /reso…4444/ }).getAttribute('href')).toContain(
       'resolve33334444',
     );
   });
-  it('NO: says the price never reached the strike', async () => {
+  it('Not touched: says the price never reached the strike', async () => {
     body = {
       market: market({ outcome: 'no' }),
       rule: { maxConfBps: 50, maxAgeSecs: 10, feedSource: 'pyth' },

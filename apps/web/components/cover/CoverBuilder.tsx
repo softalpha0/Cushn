@@ -499,10 +499,14 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
         </p>
         <ChipGroup
           label={t('builder.coverageLabel')}
-          options={COVERAGE_OPTIONS.map((c) => ({ value: c, label: `${c}%` }))}
+          options={COVERAGE_OPTIONS.map((c) => ({
+            value: c,
+            label: `$${coverSize(margin, c, length, caps).tokens.toLocaleString('en-US')} · ${c}%`,
+          }))}
           value={coverage}
           onChange={changed(setCoverage)}
         />
+        <p className="mt-2 text-small text-muted">{t('builder.coverageHint')}</p>
         {size.capped && (
           <p className="mt-2 text-small text-warn">
             {t('builder.capNote', { cap: String(size.cap) })}
@@ -517,6 +521,18 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
           announce={announce}
           nextRefreshIn={nextRefreshIn}
           openingSecs={open.kind === 'opening' ? Math.max(0, now - open.since) : 0}
+          summary={
+            quote.data && strike !== null
+              ? t('builder.summary', {
+                  total: formatUsd(BigInt(quote.data.usdcInRaw) + BigInt(quote.data.feeRaw)),
+                  asset,
+                  move: t(direction === 'down' ? 'builder.moveDown' : 'builder.moveUp'),
+                  strike: formatPrice(asset, strike),
+                  time: formatTime(quote.data.endTs, { now }),
+                  payout: formatUsd(BigInt(size.tokens) * 1_000_000n),
+                })
+              : undefined
+          }
           quote={
             quote.data
               ? {

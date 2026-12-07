@@ -92,9 +92,9 @@ The short version: **Cushn takes the other side of every cover**, the way an opt
 - **Price doesn't touch:** covers pay nothing. Cushn takes back the whole pool, including what traders paid.
 - **Fee:** 2% on each buy. Half goes to Cushn as the market's creator.
 
-### Example: 100 covers at $0.08
+### Example: $100 back for $8
 
-A trader has $100 margin and buys 100 covers: $8.00, plus a $0.16 fee.
+A trader has $100 margin and wants $100 back if price hits. In pm-AMM terms that is 100 YES tokens at $0.08: $8.00, plus a $0.16 fee. The app never shows tokens; it shows “You pay $8.16 now. If SOL falls to $66 before …, you get $100.”
 
 | | Price touches | Price doesn't touch |
 |---|---|---|
@@ -103,10 +103,17 @@ A trader has $100 margin and buys 100 covers: $8.00, plus a $0.16 fee.
 | Pool pays the trader | $100.00 | $0.00 |
 | Back to Cushn | $408.00 (about $92 less than it put in) | $508.00 |
 | For the trader | Liquidated, but gets $100 back: out $8.16, not $100 | Keeps the position; the cover cost $8.16 |
+| For Cushn | Down $92.00 | Up $8.00, plus $0.08 of the fee |
 
 ### So who pays a win?
 
-Cushn, through the pool it funds. The price of a cover follows the chance of a touch: a strike close to the current price costs more, a far one costs less. Over many markets, the wins Cushn pays and the covers that expire roughly balance out, and Cushn keeps its share of the fee. That is also why amounts are capped: Cushn carries this risk, and no single market should be able to drain it.
+Cushn, through the pool it funds. The price of a cover follows the chance of a touch: a strike close to the current price costs more, a far one costs less. Paying $8 for $100 means about an 8% chance of a touch:
+
+1. In 100 markets like this, about 92 don't touch: Cushn keeps 92 × $8 = $736.
+2. About 8 touch: Cushn pays 8 × $92 = $736.
+3. So it roughly breaks even and earns its share of the 2% fee.
+
+If touches happen more often than the price says (for example, traders buying just before a crash), Cushn loses money. That is the real risk of this model, the same one an option seller carries, and the reason amounts are capped and a touched market is closed to new cover (bug 11).
 
 ### The real devnet numbers (Dec 4, 2026, test money)
 

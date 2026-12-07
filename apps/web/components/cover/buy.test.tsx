@@ -74,8 +74,7 @@ describe('S-05 Review sheet', () => {
       error: t('error.E-02devnet', { need: '$0.70', have: '$0.00' }),
       errorAction: <button type="button">Get 1,000 test USDC</button>,
     });
-    expect(screen.getByRole('alert').textContent).toContain('test USDC (pm-AMM mUSDC)');
-    expect(screen.getByRole('alert').textContent).toContain('Circle devnet USDC does not work');
+    expect(screen.getByRole('alert').textContent).toContain('other devnet USDC doesn’t work here');
     expect(screen.getByRole('button', { name: 'Get 1,000 test USDC' })).toBeTruthy();
   });
 

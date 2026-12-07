@@ -8,15 +8,33 @@ export const copy = {
   'nav.connect': 'Connect',
 
   // §4 S-01 Landing
-  'hero.title': 'Liquidation cover for Solana perps.',
-  'hero.sub': 'Pay a little. Keep your margin if the wick comes.',
+  'hero.kicker': 'For leveraged traders on Solana',
+  'hero.title': 'Get your margin back if price hits your liquidation level.',
+  'hero.sub':
+    'Cushn is liquidation cover for perps on Phoenix and Jupiter. You pay a small, fixed amount now. If price reaches the level you pick before your cover ends, you get paid in USDC.',
+  'landing.exampleTitle': 'Example',
+  'landing.example1': 'You have a SOL long with $100 margin. You get liquidated near $66.',
+  'landing.example2': 'You pay $8.16 now for cover that ends Friday.',
+  'landing.example3': 'SOL touches $66 before then: you get $100.',
+  'landing.example4': "It doesn't: you've spent $8.16, and your position carries on as before.",
+  'landing.ctaHint':
+    'Connect to see your positions and pick cover. Nothing is bought until you confirm in your wallet.',
+  'landing.forYouTitle': 'Is this for you?',
+  'landing.forYou1': 'You have a leveraged long or short on Phoenix or Jupiter Perps.',
+  'landing.forYou2': "You're worried a sudden wick could liquidate you.",
+  'landing.forYou3': "You'd rather pay a small, known amount than lose your whole margin.",
+  'landing.needTitle': 'What you need to try it',
+  'landing.need1': 'A Solana wallet: Solflare or Phantom.',
+  'landing.need2':
+    'Free test money. This is a test version on Solana devnet, so no real money is used. After you connect, tap “Get 1,000 test USDC”. For network fees, get devnet SOL at faucet.solana.com.',
+  'landing.need3': 'No open position? Tap “Cover manually” and type one in to try it.',
   'landing.openInSolflare': 'Open in Solflare',
   'landing.cta': 'Connect wallet',
   'landing.goToPositions': 'Go to your positions',
   'landing.howItWorks': 'How it works',
   'landing.step1': 'Connect your wallet',
-  'landing.step2': 'Pick cover for a position',
-  'landing.step3': 'Get USDC if price touches your strike',
+  'landing.step2': 'Pick a position, how long to cover it, and how much you want back',
+  'landing.step3': 'Get paid in USDC if price hits your level before the end time',
   'landing.statsUsers': 'Traders',
   'landing.statsCovers': 'Covers bought',
   'landing.statsPaid': 'Paid out',
@@ -67,9 +85,13 @@ export const copy = {
 
   // §4 S-04 builder (used by C-06 quote breakdown)
   'builder.youPay': 'You pay',
-  'builder.paidIfHit': 'Paid if hit',
+  'builder.paidIfHit': 'You get if hit',
   'builder.fee': 'Fee (2%)',
   'builder.multiple': 'If hit, that pays {x} what you pay.',
+  'builder.summary':
+    'You pay {total} now. If {asset} {move} {strike} before {time}, you get {payout}. If not, you get nothing back.',
+  'builder.moveDown': 'falls to',
+  'builder.moveUp': 'rises to',
   'builder.payoutAt': 'Paid out at',
   'builder.nextPrice': 'New price in {s}s',
   'builder.quoteExpired': 'This price is out of date.',
@@ -147,7 +169,9 @@ export const copy = {
   'manual.long': 'Long',
   'manual.short': 'Short',
   'manual.liq': 'Liquidation price',
-  'manual.margin': 'Margin to cover',
+  'manual.margin': 'Your margin',
+  'manual.marginHelp':
+    'The money you opened this position with. Next, you choose how much of it you want paid back.',
   'manual.liqHelp': "Find it on your exchange's position screen.",
   'manual.currentPrice': 'Current price {price}',
   'manual.continue': 'Continue to cover',
@@ -164,7 +188,7 @@ export const copy = {
   // §4 S-04 Builder (DESIGN Part E)
   'common.back': 'Back',
   'builder.title': 'Cover {asset} {side}',
-  'builder.header': 'Liq {liq} · Margin {margin}',
+  'builder.header': 'Liquidation {liq} · Your margin {margin}',
   'builder.lengthLabel': 'Cover length',
   'builder.length.5m': '5 min',
   'builder.length.15m': '15 min',
@@ -181,7 +205,8 @@ export const copy = {
   'builder.newMarketTag': 'New market · opens in about 30 seconds',
   'builder.tooClose': 'Too close to the current price',
   'builder.gapContinue': 'I understand, continue',
-  'builder.coverageLabel': 'How much to cover',
+  'builder.coverageLabel': 'How much you get back if price hits',
+  'builder.coverageHint': 'Part of your margin. More back costs more.',
   'builder.openMarket': 'Open market',
   'builder.capReached': 'No new markets today. Pick an open one.',
   'builder.review': 'Review cover',
@@ -195,11 +220,11 @@ export const copy = {
 
   // §4 S-05 Review (DESIGN Part E)
   'review.title': 'Review your cover',
-  'review.question': '{asset} touches {strike} before {time}',
+  'review.question': 'You get paid if {asset} touches {strike} before {time}',
   'review.networkFee': 'Network fee',
   'review.payoutNote': 'Paid out at the end time, not the moment price touches.',
   'review.disclosureCheck':
-    'I understand cover pays at the end time, the pm-AMM is unaudited, and Cushn settles markets using Pyth prices.',
+    'I understand cover pays after the end time, the market program it uses isn’t audited, and Cushn settles markets using Pyth prices.',
   'review.readRisks': 'Read the risks',
   'review.confirm': 'Confirm in wallet',
   'review.waitingWallet': 'Waiting for your wallet…',
@@ -216,7 +241,7 @@ export const copy = {
   // §5 Errors used by the buy flow
   'error.E-02': 'You need {need} USDC. You have {have}. Nothing was sent.',
   'error.E-02devnet':
-    'You need {need} test USDC (pm-AMM mUSDC). You have {have}. Circle devnet USDC does not work here. Nothing was sent.',
+    'You need {need} test USDC. You have {have}. Tap “Get 1,000 test USDC”; other devnet USDC doesn’t work here. Nothing was sent.',
   'faucet.getUsdc': 'Get 1,000 test USDC',
   'faucet.getting': 'Asking the faucet…',
   'faucet.sent': '1,000 test USDC is on its way. It arrives in a few seconds.',
@@ -225,7 +250,7 @@ export const copy = {
   'faucet.getSol': 'Get devnet SOL for fees (faucet.solana.com, pick Devnet)',
   'faucet.cardTitle': 'Get free test money',
   'faucet.cardBody':
-    'Cushn runs on devnet for now. Covers are paid in pm-AMM test USDC, and fees in devnet SOL. Both are free.',
+    'Cushn runs on Solana devnet for now, with free test money: test USDC for cover, devnet SOL for network fees.',
   'error.E-04': 'Add about 0.01 SOL to pay network fees. Nothing was sent.',
   'error.E-05': 'The price changed to {new}. Nothing was sent. Confirm the new price?',
   'error.E-06':
@@ -268,14 +293,14 @@ export const copy = {
   'cover.endsIn': 'Ends in {countdown}',
   'cover.liveNow': 'Now {price} · {amount} ({pct}) to the strike',
   'cover.liveAtStrike': 'Now {price} · at the strike',
-  'cover.yourCover': 'Your cover · {tokens} = {payout} if hit',
+  'cover.yourCover': 'Your cover · {payout} if hit',
   'cover.yourCoverLabel': 'Your cover',
-  'cover.payoutLine': '{tokens} = {payout} if hit',
+  'cover.payoutLine': '{payout} if hit',
   'cover.youPaid': 'You paid',
   'cover.paidLine': '{cost} · fee {fee}',
   'cover.bought': 'Bought',
   'cover.howResolvesTitle': 'How this resolves',
-  'cover.howResolves': 'Pyth {asset}/USD at or {dir} {strike} before the end → YES.',
+  'cover.howResolves': 'Pays if the Pyth {asset}/USD price is at or {dir} {strike} before the end.',
   'cover.touched': "Price touched {strike}. You'll be paid at the end time, in {countdown}.",
   'cover.resolving': 'Settling this market. Usually takes a few minutes.',
   'cover.expired': 'Ended — price never reached {strike}.',
@@ -315,14 +340,14 @@ export const copy = {
   // §4 S-09 Proof (DESIGN Part E)
   'proof.title': 'Market proof',
   'proof.rule':
-    'YES if Pyth {asset}/USD is at or {dir} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ {age} s.',
+    'Touched if Pyth {asset}/USD is at or {dir} {strike} at any moment before {time}, using prices with confidence ≤ 0.5% and age ≤ {age} s.',
   'proof.live': 'No result yet. This page fills in when the market ends.',
   'proof.awaitingResolution': 'Price touched the strike. The market settles at {time}.',
-  'proof.noTouch': 'Price never reached the strike before the end. Result: NO.',
+  'proof.noTouch': 'Price never reached the strike before the end. Result: not touched.',
   'proof.share': 'Copy link',
   'proof.question': 'Market',
   'proof.result': 'Result',
-  'proof.resultYes': 'YES — price touched the strike',
+  'proof.resultYes': 'Touched: price reached the strike',
   'proof.touchPrice': 'Touch price',
   'proof.touchTime': 'Touch time',
   'proof.feed': 'Price feed',
@@ -340,11 +365,11 @@ export const copy = {
   'money.p2':
     'What you pay goes into that market’s pool, next to the $500 Cushn puts in when it opens the market. The pool sits on-chain, not with Cushn.',
   'money.p3':
-    "If price touches your strike, the pool pays you $1 per cover after the end time. If it doesn't, your cover pays nothing and Cushn takes back what's left in the pool.",
+    "If price touches your strike before the end time, the pool pays you the amount you chose. If it doesn't, you get nothing back and Cushn keeps what you paid.",
   'money.fullExample': 'See it with numbers',
-  'money.exampleTitle': 'Example: 100 covers at $0.08',
+  'money.exampleTitle': 'Example: $100 back for $8',
   'money.exampleIntro':
-    'A trader with $100 margin buys 100 covers for $8.00, plus the 2% fee ($0.16; half goes to Cushn for opening the market). Cushn seeded the market with $500.',
+    'A trader with $100 margin wants $100 back if price hits. The price is $8.00, plus the 2% fee ($0.16; half goes to Cushn for opening the market). Cushn seeded the market with $500.',
   'money.colTouched': 'Price touches',
   'money.colNot': "Price doesn't touch",
   'money.rowSeed': 'Cushn puts in',
@@ -352,6 +377,7 @@ export const copy = {
   'money.rowPayout': 'Pool pays the trader',
   'money.rowBack': 'Back to Cushn',
   'money.rowTrader': 'For the trader',
+  'money.rowCushn': 'For Cushn',
   'money.seedTouched': '$500.00',
   'money.seedNot': '$500.00',
   'money.paidTouched': '$8.00',
@@ -362,9 +388,11 @@ export const copy = {
   'money.backNot': '$508.00',
   'money.traderTouched': 'Liquidated, but gets $100 back: out $8.16, not $100',
   'money.traderNot': 'Keeps the position; the cover cost $8.16',
+  'money.cushnTouched': 'Down $92.00',
+  'money.cushnNot': 'Up $8.00, plus $0.08 of the fee',
   'money.otherSideTitle': 'So who pays a win?',
   'money.otherSide':
-    'Cushn does, through the pool it funds: it takes the other side of every cover. The price of a cover follows the chance of a touch, so a strike close to the price costs more and a far one costs less. Over many markets the wins Cushn pays and the covers that expire roughly balance out, and Cushn earns its share of the fee. Amounts are capped so no single market can drain it.',
+    'Cushn does, through the pool it funds: it takes the other side of every cover. The price follows the chance of a touch. Paying $8 for $100 means about an 8% chance: in 100 markets like this, Cushn keeps $8 in about 92 (92 × $8 = $736) and pays $92 in about 8 (8 × $92 = $736). So it roughly breaks even and earns its share of the fee. If touches happen more often than the price says, Cushn loses money. That is its real risk, and why amounts are capped.',
   'money.basis':
     'Cover pays on the Pyth price touching your strike, not on your exchange’s own liquidation. The quote shows the gap between the two.',
   'money.seeStats': "See Cushn's money on Stats: seeded, could still pay out, back to Cushn",
@@ -375,7 +403,7 @@ export const copy = {
   'howItWorks.backToApp': 'Back to Cushn',
   'faq.q1': 'Is this insurance?',
   'faq.a1':
-    'No. Cover is a position in a prediction market that pays 1 USDC per cover if price touches your strike before the end time.',
+    'No. You pay a fixed amount for a set time. If price touches your strike before the end time, you get the amount you chose; if not, you get nothing back. Cushn takes the other side.',
   'faq.q2': 'When do I get paid?',
   'faq.a2': 'At the end time, even if price touched earlier. You redeem in My covers.',
   'faq.q3': "What if I'm liquidated without the strike being touched?",
@@ -386,12 +414,13 @@ export const copy = {
     'Cushn settles each market from Pyth prices using a fixed rule. Every result has a public proof page.',
   'faq.q5': 'What are the risks?',
   'faq.a5':
-    "The pm-AMM isn't audited, payouts wait until the end time, and Cushn settles markets. Amounts are capped while we're new.",
+    "The market program Cushn uses isn't audited, payouts wait until the end time, and Cushn settles markets. Amounts are capped while we're new.",
   'faq.q6': 'What does it cost?',
   'faq.a6': 'The price shown when you choose cover, plus a 2% fee and a tiny Solana network fee.',
 
   // Footer
   'footer.github': 'GitHub',
+  'footer.builtOn': 'Built on Solana with pm-AMM markets and Pyth prices.',
   'footer.home': 'Cushn home',
 } as const;
 

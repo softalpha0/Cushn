@@ -38,7 +38,7 @@ const card = (over: object = {}) => ({
   type: 'action',
   icon: 'https://cushn.app/icons/icon-512.png',
   title: 'Cushn cover: SOL drops to $66.00',
-  description: 'Pays $1 per token if SOL falls to $66.00 … pays nothing.',
+  description: 'Pick how much you want back. If SOL falls to $66.00 … pays nothing.',
   label: 'Buy cover',
   links: {
     actions: [

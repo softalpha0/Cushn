@@ -80,7 +80,7 @@ describe('Blink helpers (Feature 22)', () => {
   it('card text: what it pays, when, and that it can pay nothing', () => {
     const c = blinkCard(M, 'devnet');
     expect(c.title).toBe('Cushn cover: SOL drops to $57.00');
-    expect(c.description).toContain('Pays $1 per token if SOL falls to $57.00');
+    expect(c.description).toContain('If SOL falls to $57.00 or beyond');
     expect(c.description).toContain('before 23:00 UTC, Dec 3');
     expect(c.description).toContain('expires and pays nothing');
     expect(c.description).toContain('Devnet test market');
