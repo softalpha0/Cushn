@@ -53,12 +53,34 @@ export async function buyingPaused(): Promise<boolean | null> {
  * learns the result at resolution), so every buy asks (bug 11). 'missing' = not a Cushn market;
  * null = the worker can't be reached (callers fail closed, like the kill switch).
  */
-export async function cushnMarketStatus(market: string): Promise<string | 'missing' | null> {
+export async function cushnMarket(
+  market: string,
+): Promise<{ status: string; asset: string; direction: string } | 'missing' | null> {
   try {
     const r = await fetch(`${WORKER}/proof/${market}`, { signal: AbortSignal.timeout(3_000) });
     if (r.status === 404) return 'missing';
     if (!r.ok) return null;
-    return ((await r.json()) as { market: { status: string } }).market.status;
+    const { status, asset, direction } = (
+      (await r.json()) as { market: { status: string; asset: string; direction: string } }
+    ).market;
+    return { status, asset, direction };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Feature 26: how much more cover (whole USDC) this asset + direction can take before Cushn's
+ * exposure limits; null when the worker can't be reached (callers fail closed).
+ */
+export async function exposureRoom(asset: string, direction: string): Promise<number | null> {
+  try {
+    const r = await fetch(`${WORKER}/exposure?asset=${asset}&direction=${direction}`, {
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!r.ok) return null;
+    const room = ((await r.json()) as { roomTokens?: number }).roomTokens;
+    return typeof room === 'number' ? room : null;
   } catch {
     return null;
   }
@@ -120,12 +142,21 @@ export async function prepareBuyTx(p: {
 
   // BR-14 (bug 11): no new cover once price has touched the strike, even though the chain would
   // still accept the swap until the market resolves.
-  const status = await cushnMarketStatus(p.market);
-  if (status === null) return fail(503, 'BUY_UNAVAILABLE', "Can't check this market right now");
-  if (status === 'missing') return fail(404, 'NO_MARKET', 'Not a Cushn market');
+  const info = await cushnMarket(p.market);
+  if (info === null) return fail(503, 'BUY_UNAVAILABLE', "Can't check this market right now");
+  if (info === 'missing') return fail(404, 'NO_MARKET', 'Not a Cushn market');
+  const { status } = info;
   if (status === 'touched') return fail(409, 'MARKET_TOUCHED', 'Price already touched the strike'); // BR-14, E-06
   if (status !== 'live' && status !== 'created')
     return fail(409, 'MARKET_CLOSED', 'This market just closed to new cover'); // V-07, E-06
+
+  // Feature 26: exposure limits, so one crash can't take more than Cushn can pay.
+  const room = await exposureRoom(info.asset, info.direction);
+  if (room === null) return fail(503, 'BUY_UNAVAILABLE', "Can't check Cushn's limits right now");
+  if (p.tokens > room)
+    return fail(409, 'EXPOSURE_FULL', `Cushn can take ${room} more of this cover right now`, {
+      room: String(room),
+    });
 
   try {
     const amm = ammClient();

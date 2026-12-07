@@ -41,11 +41,13 @@ describe('cover link helpers', () => {
 describe('S-04 Cover builder', () => {
   const NOW = new Date(Date.UTC(2026, 11, 2, 14, 20, 0));
   let markets: object[] = [];
+  let roomTokens: number | undefined;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     markets = [];
+    roomTokens = undefined;
     search.value = 'asset=SOL&side=long&liq=143.2&margin=100&venue=phoenix&lev=10';
     vi.stubGlobal(
       'fetch',
@@ -65,6 +67,10 @@ describe('S-04 Cover builder', () => {
             newMarkets: { today: 0, limit: 5 },
           });
         if (url.includes('/markets?')) return json(markets);
+        if (url.includes('/exposure?'))
+          return roomTokens === undefined
+            ? json({ error: { code: 'X', message: 'x' } }, 503)
+            : json({ capSide: 2000, capTotal: 5000, totalRaw: '0', sides: [], roomTokens });
         if (url.startsWith('/api/quote'))
           return json({
             usdcInRaw: '6120000',
@@ -118,6 +124,26 @@ describe('S-04 Cover builder', () => {
     // Size chips show dollars back, not just a percent of margin.
     expect(screen.getByRole('radio', { name: '$100 · 100%' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '$50 · 50%' })).toBeTruthy();
+  });
+
+  it("Feature 26: shrinks the size to the room left under Cushn's limits, and blocks when full", async () => {
+    roomTokens = 40;
+    const { unmount } = renderWithWallet(<CoverBuilder />);
+    await waitFor(() =>
+      expect(
+        screen.getByText(/^Reduced to \$40\.00: Cushn limits how much cover on SOL falling/),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByRole('radio', { name: '$40 · 100%' })).toBeTruthy();
+    unmount();
+    roomTokens = 0;
+    renderWithWallet(<CoverBuilder />);
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(/Cushn has sold as much cover on SOL falling as its limits allow/)
+          .length,
+      ).toBeGreaterThan(0),
+    );
   });
 
   it('shows a clear message for a broken link', () => {

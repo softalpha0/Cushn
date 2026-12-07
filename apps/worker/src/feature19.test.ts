@@ -142,6 +142,8 @@ describe('preflight (read-only readiness check)', () => {
       capLong: 25,
       capWalletMkt: 50,
       maxOpenLongExpiry: 2,
+      capOpenSide: 2000,
+      capOpenTotal: 5000,
       defaultsFor: 'mainnet-beta',
     }),
     paused: async () => false,

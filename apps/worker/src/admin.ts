@@ -11,6 +11,7 @@ import { readEnv } from './env';
  * Limits (Feature 19: mainnet seed and caps are settings, not code; BR-06, BR-07):
  *   pnpm --filter worker admin limits                         → show them
  *   pnpm --filter worker admin limits seed=100 cap-short=25   → change some of them
+ *   pnpm --filter worker admin limits cap-open-side=2000 cap-open-total=5000 (Feature 26)
  * Runs with the worker's DATABASE_URL (apps/worker/.env), so only someone with the database
  * secret can use it. The app picks the change up within ~30 s.
  */
@@ -40,6 +41,8 @@ export const LIMIT_KEYS = {
   'cap-long': 'capLong',
   'cap-wallet': 'capWalletMkt',
   'max-long-open': 'maxOpenLongExpiry',
+  'cap-open-side': 'capOpenSide',
+  'cap-open-total': 'capOpenTotal',
 } as const;
 export type Limits = {
   [K in (typeof LIMIT_KEYS)[keyof typeof LIMIT_KEYS]]: K extends 'seedUsdc' ? string : number;
@@ -84,6 +87,8 @@ export async function readLimits(db: any): Promise<Limits & { defaultsFor: strin
     capLong: row.capLong,
     capWalletMkt: row.capWalletMkt,
     maxOpenLongExpiry: row.maxOpenLongExpiry,
+    capOpenSide: row.capOpenSide,
+    capOpenTotal: row.capOpenTotal,
     defaultsFor: row.defaultsFor,
   };
 }
@@ -106,6 +111,8 @@ export function formatLimits(cluster: string, l: Limits): string {
     `  cap-long=${l.capLong}           max cover per purchase, 7 and 30 day lengths`,
     `  cap-wallet=${l.capWalletMkt}         max cover per wallet per market`,
     `  max-long-open=${l.maxOpenLongExpiry}       max open 7/30 day markets`,
+    `  cap-open-side=${l.capOpenSide}      max open cover per asset and direction (USDC if all hit)`,
+    `  cap-open-total=${l.capOpenTotal}     max open cover across all markets (USDC if all hit)`,
   ].join('\n');
 }
 

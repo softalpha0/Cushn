@@ -50,6 +50,7 @@ import { useNow } from '@/lib/useNow';
 import {
   WorkerError,
   fetchConfig,
+  fetchExposure,
   fetchMarkets,
   requestMarket,
   type MarketView,
@@ -112,6 +113,12 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
     queryKey: ['worker-config'],
     queryFn: fetchConfig,
     refetchInterval: 30_000,
+  });
+  // Feature 26: room left under Cushn's exposure limits for this asset + direction.
+  const exposure = useQuery({
+    queryKey: ['exposure', asset, direction],
+    queryFn: () => fetchExposure(asset, direction),
+    refetchInterval: 15_000,
   });
   const markets = useQuery({
     queryKey: ['markets', asset, direction],
@@ -194,7 +201,13 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
   const caps = config.data
     ? { short: config.data.caps.short, long: config.data.caps.long }
     : DEFAULT_CAPS;
-  const size = coverSize(margin, coverage, length, caps);
+  const room = exposure.data?.roomTokens ?? null;
+  const withRoom = (tokens: number) => (room !== null ? Math.min(tokens, room) : tokens);
+  const baseSize = coverSize(margin, coverage, length, caps);
+  const exposureLimited = room !== null && room < baseSize.tokens;
+  const size = { ...baseSize, tokens: withRoom(baseSize.tokens) };
+  const exposureFull = room === 0;
+  const dirWord = t(direction === 'down' ? 'builder.dirDown' : 'builder.dirUp');
   const gap = strike !== null ? basisGap({ strike, liq, side }) : null;
   const capReached = config.data?.newMarkets
     ? config.data.newMarkets.today >= config.data.newMarkets.limit
@@ -339,6 +352,11 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
         return { text: t('error.E-06'), blocked: true };
       case 'BUYING_PAUSED':
         return { text: t('banner.buyingPaused'), blocked: true };
+      case 'EXPOSURE_FULL': // Feature 26
+        return {
+          text: t('error.exposureFull', { room: usd(BigInt(extra.room ?? '0') * 1_000_000n) }),
+          blocked: true,
+        };
       default:
         return { text: t('error.generic'), blocked: false };
     }
@@ -501,20 +519,35 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
           label={t('builder.coverageLabel')}
           options={COVERAGE_OPTIONS.map((c) => ({
             value: c,
-            label: `$${coverSize(margin, c, length, caps).tokens.toLocaleString('en-US')} · ${c}%`,
+            label: `$${withRoom(coverSize(margin, c, length, caps).tokens).toLocaleString('en-US')} · ${c}%`,
           }))}
           value={coverage}
           onChange={changed(setCoverage)}
         />
         <p className="mt-2 text-small text-muted">{t('builder.coverageHint')}</p>
-        {size.capped && (
+        {exposureFull ? (
+          <p className="mt-2 text-small text-warn">
+            {t('builder.exposureFull', { asset, dir: dirWord })}
+          </p>
+        ) : (
+          exposureLimited && (
+            <p className="mt-2 text-small text-warn">
+              {t('builder.exposureNote', {
+                room: formatUsd(BigInt(size.tokens) * 1_000_000n),
+                asset,
+                dir: dirWord,
+              })}
+            </p>
+          )
+        )}
+        {size.capped && !exposureLimited && (
           <p className="mt-2 text-small text-warn">
             {t('builder.capNote', { cap: String(size.cap) })}
           </p>
         )}
       </div>
 
-      {(market || open.kind === 'opening') && now !== null && (
+      {(market || open.kind === 'opening') && now !== null && !exposureFull && (
         <QuoteBreakdown
           state={state}
           now={now}
@@ -587,13 +620,15 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
                   ? t('offline.disabled')
                   : paused
                     ? t('banner.buyingPaused')
-                    : capReached
-                      ? t('builder.capReached')
-                      : rateWait > 0
-                        ? t('error.E-12', { s: String(rateWait) })
-                        : strike === null
-                          ? t('meter.noData')
-                          : undefined
+                    : exposureFull
+                      ? t('builder.exposureFull', { asset, dir: dirWord })
+                      : capReached
+                        ? t('builder.capReached')
+                        : rateWait > 0
+                          ? t('error.E-12', { s: String(rateWait) })
+                          : strike === null
+                            ? t('meter.noData')
+                            : undefined
               }
               onClick={() => void openMarket()}
             >
@@ -611,9 +646,11 @@ function Builder({ target }: { target: NonNullable<ReturnType<typeof parseCoverT
                   ? t('offline.disabled')
                   : paused
                     ? t('banner.buyingPaused')
-                    : gap?.warn && !gapAccepted
-                      ? t('builder.gapContinue')
-                      : undefined
+                    : exposureFull
+                      ? t('builder.exposureFull', { asset, dir: dirWord })
+                      : gap?.warn && !gapAccepted
+                        ? t('builder.gapContinue')
+                        : undefined
               }
               disabled={state !== 'ready' && state !== 'refreshing'}
               onClick={() => (connected ? void openReview() : openConnect())}

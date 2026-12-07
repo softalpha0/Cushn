@@ -54,6 +54,20 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const fetchConfig = () => call<WorkerConfig>('/config');
+
+/** Feature 26: open cover against Cushn's limits (USDC paid if every open cover hits). */
+export interface Exposure {
+  capSide: number;
+  capTotal: number;
+  totalRaw: string;
+  sides: { asset: Asset; direction: Direction; openRaw: string }[];
+  /** With asset + direction: the most cover that side can still take, in whole USDC. */
+  roomTokens?: number;
+}
+export const fetchExposure = (asset?: Asset, direction?: Direction) =>
+  call<Exposure>(
+    asset && direction ? `/exposure?asset=${asset}&direction=${direction}` : '/exposure',
+  );
 export const fetchMarkets = (asset: Asset, direction: Direction) =>
   call<MarketView[]>(`/markets?asset=${asset}&direction=${direction}`);
 

@@ -71,6 +71,8 @@ export function MoneyFlow({ full = false }: { full?: boolean }) {
           </div>
           <h3 className="font-heading text-body font-semibold">{t('money.otherSideTitle')}</h3>
           <p className="text-small text-muted">{t('money.otherSide')}</p>
+          <h3 className="font-heading text-body font-semibold">{t('money.limitsTitle')}</h3>
+          <p className="text-small text-muted">{t('money.limits')}</p>
           <p className="text-small text-muted">{t('money.basis')}</p>
           <Link
             href="/stats"

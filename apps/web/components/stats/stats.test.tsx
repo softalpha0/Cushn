@@ -45,7 +45,18 @@ beforeEach(() => {
   };
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify(stats))),
+    vi.fn(async (url: string) =>
+      String(url).includes('/exposure')
+        ? new Response(
+            JSON.stringify({
+              capSide: 2000,
+              capTotal: 5000,
+              totalRaw: '1950000000',
+              sides: [{ asset: 'SOL', direction: 'down', openRaw: '1900000000' }],
+            }),
+          )
+        : new Response(JSON.stringify(stats)),
+    ),
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -97,5 +108,22 @@ describe('S-10 reserves panel (Feature 23)', () => {
     renderStats();
     expect(await screen.findByText('$300.66')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: "Cushn's money" })).toBeNull();
+  });
+  it("Feature 26: shows Cushn's limits per asset and direction and in total", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <StatsScreen />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: "Cushn's limits" })).toBeTruthy();
+    expect(screen.getByText('SOL falling')).toBeTruthy();
+    expect(screen.getByText('$1,900.00 of $2,000.00')).toBeTruthy();
+    expect(screen.getByText('$1,950.00 of $5,000.00')).toBeTruthy();
+    expect(screen.getByRole('meter', { name: 'SOL falling' }).getAttribute('aria-valuenow')).toBe(
+      '95',
+    );
+    expect(
+      screen.getByText(/A crash hits every cover on the same asset and direction/),
+    ).toBeTruthy();
   });
 });

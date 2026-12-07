@@ -207,6 +207,14 @@ export const copy = {
   'builder.gapContinue': 'I understand, continue',
   'builder.coverageLabel': 'How much you get back if price hits',
   'builder.coverageHint': 'Part of your margin. More back costs more.',
+  'builder.dirDown': 'falling',
+  'builder.dirUp': 'rising',
+  'builder.exposureNote':
+    'Reduced to {room}: Cushn limits how much cover on {asset} {dir} is open at once, so one crash can’t take more than it can pay.',
+  'builder.exposureFull':
+    'Cushn has sold as much cover on {asset} {dir} as its limits allow right now. More opens up as markets end.',
+  'error.exposureFull':
+    'Cushn can only take {room} more of this cover right now, so one crash can’t take more than it can pay. Pick a smaller amount. Nothing was sent.',
   'builder.openMarket': 'Open market',
   'builder.capReached': 'No new markets today. Pick an open one.',
   'builder.review': 'Review cover',
@@ -333,6 +341,12 @@ export const copy = {
   'stats.reclaimedSub': 'from {count} settled markets',
   'stats.reservesNote':
     'Payouts come from each market’s own pool on Solana (Cushn’s seed plus what traders paid), not from a promise. Every result has a public proof.',
+  'stats.limitsTitle': "Cushn's limits",
+  'stats.limitsSide': '{asset} {dir}',
+  'stats.limitsTotal': 'All open cover',
+  'stats.limitsOf': '{open} of {cap}',
+  'stats.limitsNote':
+    'Open cover is what Cushn would pay if every open cover hit. A crash hits every cover on the same asset and direction at once, so Cushn caps each of those, and the total. When a limit is full, new cover waits until markets end.',
   'stats.resultYes': 'Touched · paid',
   'stats.resultNo': 'Not touched',
   'error.statsUnavailable': "Can't load stats right now.",
@@ -395,6 +409,9 @@ export const copy = {
     'Cushn does, through the pool it funds: it takes the other side of every cover. The price follows the chance of a touch. Paying $8 for $100 means about an 8% chance: in 100 markets like this, Cushn keeps $8 in about 92 (92 × $8 = $736) and pays $92 in about 8 (8 × $92 = $736). So it roughly breaks even and earns its share of the fee. If touches happen more often than the price says, Cushn loses money. That is its real risk, and why amounts are capped.',
   'money.basis':
     'Cover pays on the Pyth price touching your strike, not on your exchange’s own liquidation. The quote shows the gap between the two.',
+  'money.limitsTitle': 'What stops one crash from draining Cushn?',
+  'money.limits':
+    'Limits on open cover. Cushn adds up what it would pay if every open cover hit, for each asset and direction (all “SOL falls to” cover together, because a crash hits them all at once) and in total. When a limit is full, the app sells a smaller amount or none until markets end. The live numbers are on Stats.',
   'money.seeStats': "See Cushn's money on Stats: seeded, could still pay out, back to Cushn",
 
   // S-13 How it works (DESIGN Part E §4 S-13 and §8 FAQ)

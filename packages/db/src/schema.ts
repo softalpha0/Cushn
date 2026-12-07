@@ -74,6 +74,9 @@ export const config = pgTable('config', {
   seedUsdc: numeric('seed_usdc', { precision: 18, scale: 6 }).notNull().default('20'),
   maxNewMarketsPerDay: integer('max_new_markets_per_day').notNull().default(10),
   maxOpenLongExpiry: integer('max_open_long_expiry').notNull().default(2),
+  /** Feature 26 (0006_exposure.sql): max open cover per asset + direction, and in total. */
+  capOpenSide: integer('cap_open_side').notNull().default(2000),
+  capOpenTotal: integer('cap_open_total').notNull().default(5000),
   volSolBps: integer('vol_sol_bps').notNull().default(8000),
   volEthBps: integer('vol_eth_bps').notNull().default(6000),
   volBtcBps: integer('vol_btc_bps').notNull().default(5000),

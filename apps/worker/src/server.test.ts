@@ -315,3 +315,70 @@ describe('kill switch (Feature 15, AC-17)', () => {
     expect((await app.inject({ method: 'GET', url: '/config' })).json().buyingPaused).toBe(false);
   });
 });
+
+describe('GET /exposure (Feature 26)', () => {
+  const market = (n: number, asset: 'SOL' | 'ETH', direction: 'down' | 'up', outcome?: 'yes') => ({
+    pubkey: `Mkt${String(n).repeat(40)}`.slice(0, 44),
+    marketId: BigInt(n),
+    asset,
+    direction,
+    strike: String(60 + n),
+    endTs: new Date(Date.UTC(2026, 11, 9, 12, 0)),
+    seedUsdc: '500',
+    status: outcome ? ('resolved' as const) : ('live' as const),
+    outcome: outcome ?? null,
+    createTx: `create${n}`,
+  });
+  const cover = (n: number, marketId: number, tokens: string, isInternal = false) => ({
+    wallet: 'Wallet1111111111111111111111111111111111111',
+    marketId,
+    tokens,
+    costUsdc: '1',
+    feeUsdc: '0.02',
+    buyTx: `buy${n}`,
+    isInternal,
+  });
+
+  it('sums open cover per asset and direction, skips settled and internal, and gives room', async () => {
+    const [a, b, c] = await db
+      .insert(schema.markets)
+      .values([market(1, 'SOL', 'down'), market(2, 'ETH', 'up'), market(3, 'SOL', 'down', 'yes')])
+      .returning({ id: schema.markets.id });
+    await db.insert(schema.covers).values([
+      cover(1, a!.id, '1500'),
+      cover(2, a!.id, '300', true), // Cushn's own wallet: not counted
+      cover(3, b!.id, '250'),
+      cover(4, c!.id, '900'), // settled market: no longer open
+    ]);
+    const res = await server().inject({
+      method: 'GET',
+      url: '/exposure?asset=SOL&direction=down',
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.capSide).toBe(2000);
+    expect(body.capTotal).toBe(5000);
+    expect(body.totalRaw).toBe('1750000000');
+    expect(body.sides).toEqual(
+      expect.arrayContaining([
+        { asset: 'SOL', direction: 'down', openRaw: '1500000000' },
+        { asset: 'ETH', direction: 'up', openRaw: '250000000' },
+      ]),
+    );
+    // SOL down: 2,000 side limit − 1,500 open = 500 left (total room 3,250 is larger).
+    expect(body.roomTokens).toBe(500);
+  });
+
+  it('the total limit can be the tighter one, and room never goes below 0', async () => {
+    await db.update(schema.config).set({ capOpenTotal: 1600 }).where(eq(schema.config.id, 1));
+    const [a] = await db
+      .insert(schema.markets)
+      .values([market(1, 'SOL', 'down')])
+      .returning({ id: schema.markets.id });
+    await db.insert(schema.covers).values([cover(1, a!.id, '1700')]);
+    const up = (
+      await server().inject({ method: 'GET', url: '/exposure?asset=SOL&direction=up' })
+    ).json();
+    expect(up.roomTokens).toBe(0);
+  });
+});

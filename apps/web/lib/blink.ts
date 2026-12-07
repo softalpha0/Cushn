@@ -100,10 +100,12 @@ export function blinkErrorText(
       return 'The price moved more than 1%. Reload the card to see the new price.';
     case 'NOT_ENOUGH_USDC':
       return cluster === 'devnet'
-        ? 'Not enough test USDC (pm-AMM mUSDC) in this wallet. Circle devnet USDC does not work here. Get 1,000 free in Cushn → Positions.'
+        ? 'Not enough test USDC in this wallet. Other devnet USDC does not work here. Get 1,000 free in Cushn → Positions.'
         : 'Not enough USDC in this wallet for that cover.';
     case 'NOT_ENOUGH_SOL':
       return 'Keep at least 0.01 SOL in this wallet for network fees.';
+    case 'EXPOSURE_FULL':
+      return `Cushn can only take $${extra.room ?? '0'} more of this cover right now (its limits stop one crash from taking more than it can pay). Pick a smaller payout.`;
     case 'NO_LIQUIDITY':
       return 'Not enough liquidity for that size. Try a smaller payout.';
     case 'WALLET_CAP':

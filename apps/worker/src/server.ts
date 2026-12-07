@@ -149,6 +149,58 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     });
   });
 
+  // GET /exposure (Feature 26): open cover (USDC paid if every open cover hits) per asset and
+  // direction and in total, against Cushn's limits, so one crash can't take more than it can pay.
+  // ?asset=SOL&direction=down adds roomTokens: the most cover that side can still take. Public.
+  app.get<{ Querystring: { asset?: string; direction?: string } }>(
+    '/exposure',
+    async (req, reply) => {
+      const [cfg] = await deps.db.select().from(schema.config).where(eq(schema.config.id, 1));
+      if (!cfg)
+        return reply
+          .code(503)
+          .send({ error: { code: 'NO_CONFIG', message: 'Config row missing' } });
+      const rows = (await deps.db
+        .select({
+          asset: schema.markets.asset,
+          direction: schema.markets.direction,
+          tokens: sql<string>`coalesce(sum(${schema.covers.tokens}), 0)`,
+        })
+        .from(schema.covers)
+        .innerJoin(schema.markets, eq(schema.covers.marketId, schema.markets.id))
+        .where(sql`${schema.markets.outcome} is null and ${schema.covers.isInternal} = false`)
+        .groupBy(schema.markets.asset, schema.markets.direction)) as {
+        asset: string;
+        direction: string;
+        tokens: string;
+      }[];
+      const sides = rows.map((r) => ({
+        asset: r.asset,
+        direction: r.direction,
+        openRaw: toBase6(String(r.tokens)),
+      }));
+      const totalRaw = sides.reduce((a, s) => a + s.openRaw, 0n);
+      const capSideRaw = BigInt(cfg.capOpenSide) * 1_000_000n;
+      const capTotalRaw = BigInt(cfg.capOpenTotal) * 1_000_000n;
+      const { asset, direction } = req.query;
+      let roomTokens: number | undefined;
+      if (asset && direction) {
+        const side = sides.find((s) => s.asset === asset && s.direction === direction);
+        const room = [capSideRaw - (side?.openRaw ?? 0n), capTotalRaw - totalRaw].reduce((a, b) =>
+          a < b ? a : b,
+        );
+        roomTokens = room > 0n ? Number(room / 1_000_000n) : 0;
+      }
+      return reply.header('cache-control', 'no-store').send({
+        capSide: cfg.capOpenSide,
+        capTotal: cfg.capOpenTotal,
+        totalRaw: totalRaw.toString(),
+        sides: sides.map((s) => ({ ...s, openRaw: s.openRaw.toString() })),
+        ...(roomTokens !== undefined ? { roomTokens } : {}),
+      });
+    },
+  );
+
   app.get('/config', async (_req, reply) => {
     const [row] = await deps.db.select().from(schema.config).where(eq(schema.config.id, 1));
     if (!row)

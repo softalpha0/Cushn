@@ -1238,6 +1238,10 @@ The card texts below come from the Action itself (`apps/web/lib/blink.ts`, same 
 | `howItWorks.title` | How Cushn works |
 | `howItWorks.risksTitle` | The risks, plainly |
 | `howItWorks.backToApp` | Back to Cushn |
+| `builder.exposureNote` / `builder.exposureFull` | Reduced to {room}: Cushn limits how much cover on {asset} {falling/rising} is open at once… · Cushn has sold as much cover on {asset} {dir} as its limits allow right now… *(Feature 26)* |
+| `error.exposureFull` | Cushn can only take {room} more of this cover right now… Pick a smaller amount. Nothing was sent. *(Feature 26, code `EXPOSURE_FULL`)* |
+| `stats.limitsTitle`, `limitsSide`, `limitsTotal`, `limitsOf`, `limitsNote` | Cushn's limits · {asset} {dir} · All open cover · {open} of {cap} · Open cover is what Cushn would pay if every open cover hit… *(Feature 26: S-10 section with a meter per limit, warn colour from 90%)* |
+| `money.limitsTitle` / `money.limits` | What stops one crash from draining Cushn? · Limits on open cover… *(Feature 26, S-13)* |
 | `money.title` | Where the money comes from *(added Dec 4; S-01 and S-13)* |
 | `money.p1` / `p2` / `p3` | You still get liquidated on your exchange… · What you pay goes into that market’s pool, next to the $500 Cushn puts in… · If price touches your strike, the pool pays you $1 per cover after the end time… *(full text in `lib/copy.ts`)* |
 | `money.fullExample` | See it with numbers |

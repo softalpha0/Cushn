@@ -27,6 +27,7 @@
 - [Try it](#try-it)
 - [How it works](#how-it-works)
 - [Where the money comes from](#where-the-money-comes-from)
+- [How it scales: liquidity and crash risk](#how-it-scales-liquidity-and-crash-risk)
 - [Diagrams](#diagrams)
 - [Guarantees](#guarantees)
 - [Verified on-chain evidence](#verified-on-chain-evidence)
@@ -135,6 +136,26 @@ For the 22 settled markets, Cushn put in $11,000.00 and got back $10,369.44, so 
 - It doesn't follow partial liquidations.
 - The payout is redeemable **after the end time**, not at the moment of the touch.
 
+## How it scales: liquidity and crash risk
+
+A reader asked the right question: if 500 traders each buy $500 of cover, that is $250,000 Cushn could owe. Where does that money come from?
+
+**What it really takes.** Cushn only pays covers that get hit, so it doesn't need $250,000 in cash. It needs enough to survive the worst crash it chooses to be ready for. Step by step, with 500 traders at $500 cover each, paying $100 each:
+
+1. Cushn takes in 500 × $100 = $50,000.
+2. Normal week, 10% hit: 50 × $500 = $25,000 paid out, so Cushn is up $25,000.
+3. Crash, 60% of the long covers hit at once: 300 × $500 = $150,000 paid out, so Cushn is down $100,000.
+
+So the real risk is many covers on the same asset and direction hitting together. Three things deal with it:
+
+| Piece | What it does | Status |
+|---|---|---|
+| **Exposure limits** | Caps open cover (what Cushn pays if every open cover hits) per asset and direction, because a crash hits those together, and in total. Bigger buys are refused or reduced; the app says why. Live on [/stats](https://cushn-web-6euh.vercel.app/stats) under "Cushn's limits". | **Built** (Feature 26). Devnet: $2,000 per asset and direction, $5,000 total; changed with `pnpm --filter worker admin limits cap-open-side=… cap-open-total=…` |
+| **Outside depositors** | Anyone can add USDC to a Cushn market's pool and claim their share after it settles. pm-AMM keeps a separate LP position per wallet, so Cushn never holds depositors' money. Depositors earn what traders pay when price doesn't touch, and take the loss when it does. More depositors means deeper pools and higher limits. | Next (Feature 27) |
+| **Hedging** | When Cushn has sold a lot of "SOL falls to $66" cover, a SOL short on a perp exchange makes money in the same crash that makes the covers pay. Cushn computes the short size per asset from its open cover. | Planned (Feature 28): devnet shows the plan only, because placing real perp orders needs mainnet and real money |
+
+Today the pools are funded by Cushn alone and the limits are small on purpose.
+
 ## Diagrams
 
 **Architecture**
@@ -200,6 +221,7 @@ What Cushn does and doesn't promise. Rule numbers point to `PRODUCT.md` Part C.
 | No new cover on a decided market | The app and the Blink refuse markets that are touched, settled or have under 60 s left (BR-14). |
 | Existing covers keep working if Cushn pauses | The kill switch stops new cover only; viewing and redeeming still work (BR-16). |
 | Amounts are capped | 500 tokens per buy (200 for 7d/30d), 1,000 per wallet per market (BR-07). |
+| One crash can't take more than the limits | Open cover is capped per asset and direction ($2,000 on devnet) and in total ($5,000); bigger buys are refused, and if the limits can't be checked, every buy is (BR-07b, Feature 26). |
 
 Cushn does **not** promise that the venue liquidates you at the strike (see *basis gap* below) or that cover pays if price stops short of the strike.
 
