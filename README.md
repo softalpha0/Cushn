@@ -14,7 +14,7 @@
 |---|---|
 | What problem? | A leveraged trader can lose all their margin to one short wick, even if price recovers a minute later. |
 | Who has it? | Anyone holding a leveraged long or short on Phoenix or Jupiter Perps. |
-| Does it work? | Yes, on devnet: 17 covers bought by real wallets, markets settled on-chain, $655.64 paid out to winners (live numbers below). |
+| Does it work? | Yes, on devnet: 21 covers bought by real wallets, markets settled on-chain, $705.89 paid out to winners (live numbers below). |
 | Why better? | You keep the position and cap the loss. No stop-loss to get wicked out of, no custody: you sign every transaction. |
 | Would someone use it? | It reads your open positions and prices cover in one screen; buying takes one signature, from the app or from a shared link (Blink). |
 
@@ -115,18 +115,19 @@ Cushn, through the pool it funds. The price of a cover follows the chance of a t
 
 If touches happen more often than the price says (for example, traders buying just before a crash), Cushn loses money. That is the real risk of this model, the same one an option seller carries, and the reason amounts are capped and a touched market is closed to new cover (bug 11).
 
-### The real devnet numbers (Dec 4, 2026, test money)
+### The real devnet numbers (Dec 7, 2026, test money)
 
 From the live worker's `/stats` and the app's Stats page:
 
 | | Amount |
 |---|---|
-| Cushn seeded | $9,000.00 into 18 markets |
-| Traders paid | $74.88 in 19 covers (+ $1.50 fees) |
+| Cushn seeded | $11,500.00 into 23 markets |
+| Traders paid | $176.74 in 21 covers (+ $3.53 fees) |
 | Paid out to traders | $705.89 |
-| Back to Cushn | $8,367.49 from 18 markets |
+| Back to Cushn | $10,369.44 from 22 settled markets |
+| Still open | 1 market, could still pay out $150.00 |
 
-Money in ($9,074.88) matches money out ($9,073.38) plus the fees. On devnet Cushn is down about $632, because several test markets were touched on purpose with the devnet-only `dev-touch` tool (see the honest note under [Verified on-chain evidence](#verified-on-chain-evidence)).
+For the 22 settled markets, Cushn put in $11,000.00 and got back $10,369.44, so on devnet it is down about $631. That is because several test markets were touched on purpose with the devnet-only `dev-touch` tool (see the honest note under [Verified on-chain evidence](#verified-on-chain-evidence)).
 
 ### What this does not do
 
@@ -206,17 +207,17 @@ Cushn does **not** promise that the venue liquidates you at the strike (see *bas
 
 All on **Solana devnet**, program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (pm-AMM). Click any link to check it on Solana Explorer.
 
-**Live totals** from `GET https://cushn-worker.onrender.com/stats` (Dec 3, 2026; Cushn's own wallets excluded):
+**Live totals** from `GET https://cushn-worker.onrender.com/stats` (Dec 7, 2026; Cushn's own wallets excluded):
 
-| Traders | Covers | Volume | Fees to Cushn | Paid out to winners |
+| Traders | Covers | Volume | Fees (2%) | Paid out to winners |
 |---|---|---|---|---|
-| 2 | 17 | $73.47 | $1.47 | $655.64 |
+| 2 | 21 | $176.74 | $3.53 | $705.89 |
 
 | Cushn's money | Amount |
 |---|---|
-| Seeded into markets | $7,500.00 across 15 markets |
-| Could still pay out (open markets) | $646.52 in 4 markets |
-| Back to Cushn after settlement | $4,886.71 from 11 markets |
+| Seeded into markets | $11,500.00 across 23 markets |
+| Could still pay out (open markets) | $150.00 in 1 market |
+| Back to Cushn after settlement | $10,369.44 from 22 markets |
 
 **One full cycle: bought, touched, settled YES, redeemed** (market [`HqLqtrRS…`](https://explorer.solana.com/address/HqLqtrRS5iHkvLxTyLCkFTwVv4dqBMWkmhUiSCJA8oBG?cluster=devnet), SOL down to $66, 5 minutes)
 
@@ -351,7 +352,7 @@ To let the worker open devnet markets (the keeper), set `AUTHORITY_KEYPAIR=../..
 | Type check (TypeScript strict) | `pnpm typecheck` |
 | Formatting (Prettier) | `pnpm format:check` (fix with `pnpm format`) |
 
-CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 173 tests and the worker 94 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
+CI runs all of these plus `pnpm build` on every push ([workflow](.github/workflows/ci.yml)). The web app has 178 tests and the worker 94 (run against PGlite, an in-memory Postgres); `packages/core` has the maths tests (strike grid, expiry schedule, sizing, fees, basis gap, and the worked example). A test also fails the build if any screen uses words Cushn must not use, such as "insurance" or "guarantee".
 
 ## Project layout
 
@@ -419,6 +420,8 @@ The app shows these to users too:
 | Dec 3, 2026 | Feature 24 done: a tester had Circle devnet USDC, which pm-AMM markets don't accept. Positions and the "not enough USDC" error now offer one-tap pm-AMM test USDC and a devnet SOL faucet link. |
 | Dec 4, 2026 | Feature 23 done: "Cushn's money" on `/stats` (seeded, could still pay out, back to Cushn). |
 | Dec 4, 2026 | Feature 25 done: payout multiple on quotes and Blink sizes, live price and distance to the strike on live covers, and "Open for cover now" on `/stats`, after comparing World's Up or Down screens. |
+| Dec 4, 2026 | "Where the money comes from" on the landing page, `/how-it-works` and in this README, after a tester asked who pays a winning cover. |
+| Dec 7, 2026 | Plain-words pass after a reader's review: the landing page says who Cushn is for, gives an example and lists what you need; the builder opens with "You pay $X now. If SOL falls to $Y before …, you get $Z."; pm-AMM, YES and token counts are off every screen. |
 | Dec 3, 2026 | Feature 21 started: temporary `/dev` pages removed, git history checked for secrets (none), this README finalised. |
 
 ## Credits and disclosures
